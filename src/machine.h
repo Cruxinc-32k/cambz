@@ -629,6 +629,10 @@ extern int	ansi_get_y () ;
 #define		Void			int
 #endif	/* Void */
 
+#ifndef	RCFILE
+#define		RCFILE			"infocom.rc"	/* CambZ: the generic build had none */
+#endif	/* RCFILE */
+
 #ifndef	HUGE
 #define		HUGE
 #endif	/* HUGE */

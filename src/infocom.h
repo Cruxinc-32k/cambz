@@ -21,11 +21,12 @@
 
 #define		__INFOCOM__
 
-#ifdef	__STDC__
-#define		dclproto(func,args) func args ;
-#else	/* __STDC__ */
+/*
+**	CambZ: never declare prototypes. Acorn's compiler has none, and with the
+**	generic "Void" of machine.h (int) a prototype "( Void )" would take one
+**	argument, so the host build would not be the same program.
+*/
 #define		dclproto(func,args) func () ;
-#endif	/* __STDC__ */
 
 #ifdef	__STDC__
 #include	<stdlib.h>
@@ -517,6 +518,7 @@ dclproto ( extern Void				raw_display,( char * ) )
 dclproto ( extern Void				hex_digit,( word,int ) )
 dclproto ( extern Void				hex_display,( word ) )
 dclproto ( extern byte				read_char,( Void ) )
+dclproto ( extern int				cz_input_char,( boolean ) )
 dclproto ( extern Void				out_char,( char ) )
 dclproto ( extern Void				more,( Void ) )
 dclproto ( extern word				allocate,( word,word ) )

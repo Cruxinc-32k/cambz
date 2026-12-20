@@ -1,0 +1,51 @@
+#!/bin/sh
+# Build CambZ on the host and play each test's commands in batch mode, comparing
+# the transcript with the one expected.
+#
+#   tools/check-host.sh            check every test
+#   tools/check-host.sh --update   make the transcripts the expected ones
+#
+# Each test is tests/NAME.cmds, the commands typed, and tests/NAME.out, the
+# transcript expected. The story for each is in the table below. The stories are
+# fetched by tools/fetch-stories.sh. Transcripts are left in build/host/.
+set -eu
+project_dirpath=$(cd "$(dirname "$0")/.." && pwd)
+cd "$project_dirpath"
+update=false
+[ "${1:-}" = "--update" ] && update=true
+
+stories_dirpath=external/stories
+[ -d "$stories_dirpath" ] || tools/fetch-stories.sh
+make --quiet build/cambz-host
+mkdir -p build/host
+
+story_for() {
+    case "$1" in
+        advent)  echo "$stories_dirpath/advent.z3" ;;
+        catseye) echo "$stories_dirpath/catseye.z3" ;;
+        dejavu)  echo "$stories_dirpath/dejavu.z3" ;;
+        czech)   echo "$stories_dirpath/czech/czech.z5" ;;
+        praxix)  echo "$stories_dirpath/praxix/praxix.z5" ;;
+        *)       echo "check-host: no story for test $1" >&2; exit 1 ;;
+    esac
+}
+
+failures=0
+for cmds_filepath in tests/*.cmds; do
+    name=$(basename "$cmds_filepath" .cmds)
+    out_filepath="build/host/$name.out"
+    # Saved games go in the current directory
+    (cd build/host && rm -f "$name"[0-9] &&
+        ASAN_OPTIONS=detect_leaks=0 ../cambz-host -b -i "../../$cmds_filepath" \
+            "../../$(story_for "$name")") > "$out_filepath" 2>&1 || true
+    if $update; then
+        cp "$out_filepath" "tests/$name.out"
+        echo "updated $name"
+    elif cmp -s "$out_filepath" "tests/$name.out"; then
+        echo "ok      $name"
+    else
+        echo "FAILED  $name: diff tests/$name.out $out_filepath"
+        failures=$((failures + 1))
+    fi
+done
+[ "$failures" -eq 0 ] || { echo "check-host: $failures failed" >&2; exit 1; }

@@ -101,6 +101,8 @@ boolean			pre_load			= FALSE ;
 boolean			no_more				= FALSE ;
 boolean			alternate_prompt	= FALSE ;
 boolean			xfer				= FALSE ;
+boolean			batch				= FALSE ;	/* CambZ: -b */
+FILE			*batch_input		= (FILE *)0 ;	/* CambZ: -i FILE */
 
 /*
 **	Opcode Jump Tables

@@ -23,21 +23,37 @@ char	*argv[] ;
 	extern int		sig_async ;
 	extern int		sig_action ;
 
+	extern boolean	batch ;
+	extern FILE		*batch_input ;
+
 	word			opt		= NO_OPTIONS ;
 	int				i ;
+	int				arg ;
+	char			*input_name	= (char *)0 ;
+	boolean			want_input ;
 
-	--argc ;
-	if (( argc == 1 ) || ( argc == 2 ))
+	/*
+	**	CambZ: options may be in several arguments, and "-i" takes the
+	**	next argument as the name of a file of commands. The story file
+	**	is the last argument.
+	*/
+
+	for ( arg = 1 ; ( arg < argc ) && ( argv[arg][0] == '-' ) ; arg++ )
 	{
-		if ( argc == 2 )
-		{
-			if ( argv[1][0] == '-' )
-			{
+				want_input = FALSE ;
 				i = 0 ;
-				while ( argv[1][++i] != '\0' )
+				while ( argv[arg][++i] != '\0' )
 				{
-					switch ( argv[1][i] )
+					switch ( argv[arg][i] )
 					{
+						case 'b':
+									batch = TRUE ;
+									echo_in = TRUE ;
+									no_more = TRUE ;
+									break ;
+						case 'i':
+									want_input = TRUE ;
+									break ;
 						case 'a':
 									attribute = TRUE ;
 									break ;
@@ -81,15 +97,24 @@ char	*argv[] ;
 									opt |= EXTENDED_VOCAB ;
 									break ;
 						default :
-									printf ( "Unrecognised Option: %c\n",argv[1][i] ) ;
+									printf ( "Unrecognised Option: %c\n",argv[arg][i] ) ;
 					}
 				}
+				if ( want_input && ( arg + 1 < argc ))
+					input_name = argv[++arg] ;
+	}
+	if ( arg == argc - 1 )
+	{
+		if ( input_name != (char *)0 )
+		{
+			if (( batch_input = fopen ( input_name,READ_STRING )) == (FILE *)0 )
+			{
+				printf ( "Failed to Open File %s\n",input_name ) ;
+				return ( 1 ) ;
 			}
-			else
-				usage ( argv[0] ) ;
 		}
 		INIT_SIGNAL () ;
-		if ( open_file ( argv[argc] ) )
+		if ( open_file ( argv[arg] ) )
 		{
 			if ( stop == FALSE )
 			{
@@ -123,7 +148,7 @@ char	*argv[] ;
 			close_file () ;
 		}
 		else
-			printf ( "Failed to Open File %s\n",argv[argc] ) ;
+			printf ( "Failed to Open File %s\n",argv[arg] ) ;
 	}
 	else
 		usage ( argv[0] ) ;
@@ -137,6 +162,6 @@ Void
 usage ( program_name )
 char	*program_name ;
 {
-	printf ( "Usage: %s [-adehamlnoprstvx] <filename>\n",program_name ) ;
+	printf ( "Usage: %s [-abdehlmnoprstvx] [-i commands] <filename>\n",program_name ) ;
 	exit ( 0 ) ;
 }

@@ -382,8 +382,13 @@ read_the_key ()
 
 	while ( ! done )
 	{
-		switch ( ch = GET_CH () )
+		switch ( ch = cz_input_char ( TRUE ) )
 		{
+			case EOF:
+						quit () ;
+						ch = '\r' ;
+						done = TRUE ;
+						break ;
 			case BELL:
 			case VERTICAL_TAB:
 			case '\b':

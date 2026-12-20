@@ -1,0 +1,118 @@
+
+
+
+
+
+What a horrid dream, all about compiling something. Thank heavens you've 
+finally woken up, even if you seem to have been sleep-walking. As you dizzily 
+shake your head, you can't help feeling this place is somehow familiar...
+
+DEJA VU
+An Interactive Demonstration
+Copyright (c) 1993 by Graham Nelson. All rights given away.
+Release 1 / Serial number 930921  (Compiled by Inform v634)
+
+Y2 Rock Room
+You are in a large room, with a passage to the south, a passage to the west, 
+and a wall of broken rock to the east. There is a large "Y2" on a rock in the 
+room's centre.
+
+Sitting on top of the Y2 rock is a featureless white cube.
+
+A little red car is parked here.
+
+
+ Y2 Rock Room                                               Score: 0/1          
+>look
+
+Y2 Rock Room
+You are in a large room, with a passage to the south, a passage to the west, 
+and a wall of broken rock to the east. There is a large "Y2" on a rock in the 
+room's centre.
+
+Sitting on top of the Y2 rock is a featureless white cube.
+
+A little red car is parked here.
+
+Bats flutter through the cave, startling you.
+
+
+ Y2 Rock Room                                               Score: 0/2          
+>inventory
+You are carrying:
+  an Elvish-made sword
+  a featureless white cube
+  a brass lantern (providing light)
+
+The floor shakes in a sudden earth tremor!
+
+
+ Y2 Rock Room                                               Score: 0/3          
+>examine cube
+(the featureless white cube)
+You see nothing special about the featureless white cube.
+
+Far away, you hear the hammering of dwarven anvils.
+
+
+ Y2 Rock Room                                               Score: 0/4          
+>wait
+Time passes.
+
+Far away, you hear the hammering of dwarven anvils.
+
+
+ Y2 Rock Room                                               Score: 0/5          
+>wait
+Time passes.
+
+
+ Y2 Rock Room                                               Score: 0/6          
+>wait
+Time passes.
+
+
+ Y2 Rock Room                                               Score: 0/7          
+>save
+Save Filename: dejavu1
+Ok.
+
+
+ Y2 Rock Room                                               Score: 0/7          
+>south
+
+Reservoir
+You are at the edge of a large underground reservoir. An opaque cloud of white 
+mist fills the room and rises rapidly upward. The lake is fed by a stream which
+tumbles out of a hole in the wall about 10 feet overhead and splashes noisily 
+into the water somewhere within the mist. The only passages go north and east.
+
+Growing from a tuft of mould is a single two-leafed clover.
+
+The floor shakes in a sudden earth tremor!
+
+
+ Reservoir                                                  Score: 5/8          
+>restore
+Restore Filename: dejavu1
+Ok.
+
+
+ Y2 Rock Room                                               Score: 0/7          
+>look
+
+Y2 Rock Room
+You are in a large room, with a passage to the south, a passage to the west, 
+and a wall of broken rock to the east. There is a large "Y2" on a rock in the 
+room's centre.
+
+Sitting on top of the Y2 rock is a featureless white cube.
+
+A little red car is parked here.
+
+
+ Y2 Rock Room                                               Score: 0/8          
+>quit
+
+ Y2 Rock Room                                               Score: 0/8          
+Are you sure you want to quit? y

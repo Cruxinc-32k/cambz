@@ -1,0 +1,16 @@
+operand
+arith
+comarith
+bitwise
+shift
+inc
+incchk
+array
+undo
+multiundo
+indirect
+streamtrip
+streamop
+throwcatch
+tables
+quit

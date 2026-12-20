@@ -1,0 +1,65 @@
+Saying your uncle Xevion is odd is an understatement. He is also 
+absent-minded.
+But when uncle Xevion asked you to run back to his house to retrieve his
+favorite necklace, you jumped at the chance. His house is never dull. When
+you go to pick up the necklace from the mantle, it falls off into the 
+fireplace.
+
+Miniventure #2 by Dave Bernazzani
+CATSEYE - an Interactive 10K Adventure
+Release 3 (041018) Inform v6.15 microform v1.1
+
+Living Room
+You are standing in the living room. It's actually more of
+a lab than a living room. But it does have a nice fireplace.
+There is a lab bench nearby. Exits lead off to the north, south and east.
+
+
+ Living Room                                                Score: 0/1          
+>look
+
+Living Room
+You are standing in the living room. It's actually more of
+a lab than a living room. But it does have a nice fireplace.
+There is a lab bench nearby. Exits lead off to the north, south and east.
+
+
+ Living Room                                                Score: 0/2          
+>inventory
+Carrying: 
+
+
+ Living Room                                                Score: 0/3          
+>examine me
+It's you.
+
+
+ Living Room                                                Score: 0/4          
+>north
+
+Sitting Room
+You are standing in a sitting room. There are shelves nearby.
+Exit to the south.
+
+
+ Sitting Room                                               Score: 0/5          
+>south
+
+Living Room
+You are standing in the living room. It's actually more of
+a lab than a living room. But it does have a nice fireplace.
+There is a lab bench nearby. Exits lead off to the north, south and east.
+
+
+ Living Room                                                Score: 0/6          
+>frobnicate
+Huh?
+
+
+ Living Room                                                Score: 0/6          
+>score
+Huh?
+
+
+ Living Room                                                Score: 0/6          
+>quit

@@ -421,7 +421,7 @@ read_char ()
 
 	if ( enhanced )
 	{
-		if (( in = GET_CH ()) == EOF )
+		if (( in = cz_input_char ( TRUE )) == EOF )
 		{
 			/*
 			**	If input is from file, handle EOF
@@ -438,7 +438,7 @@ read_char ()
 	}
 	else
 	{
-		if (( in = getchar ()) == EOF )
+		if (( in = cz_input_char ( FALSE )) == EOF )
 		{
 			/*
 			**	If input is from file, handle EOF
@@ -454,6 +454,25 @@ read_char ()
 	}
 	script_char ( ch ) ;
 	return ( ch ) ;
+}
+
+/*
+**	CambZ: the next character of input, or EOF. In batch mode with "-i FILE"
+**	it comes from the file; otherwise from GET_CH if "raw" (a single key,
+**	unechoed, where the platform has one), or getchar.
+*/
+
+int
+cz_input_char ( raw )
+boolean		raw ;
+{
+	extern FILE		*batch_input ;
+
+	if ( batch_input != (FILE *)0 )
+		return ( getc ( batch_input ) ) ;
+	if ( raw )
+		return ( GET_CH () ) ;
+	return ( getchar () ) ;
 }
 
 Void
@@ -515,7 +534,7 @@ more ()
 	if ( !no_more )
 	{
 		display ( "[MORE]" ) ;
-		in = GET_CH () ;
+		in = cz_input_char ( TRUE ) ;
 		display ( "\b\b\b\b\b\b      \b\b\b\b\b\b" ) ;
 	}
 }
@@ -593,6 +612,18 @@ seed_random ()
 	extern word		random1 ;
 	extern word		random2 ;
 
+	extern boolean	batch ;
+
+	if ( batch )
+	{
+		/*
+		**	CambZ: the same every time, so that a transcript can be checked.
+		*/
+
+		random1 = 0x1987 ;
+		random2 = 0x0623 ;
+		return ;
+	}
 	random1 = (word)(TIME_FUNCTION >> 16) ;
 	random2 = (word)TIME_FUNCTION ;
 }
