@@ -4,47 +4,115 @@
  At End Of Road                                             Score: 36/0         
 Welcome to Adventure! Do you need instructions? (y/n) >n
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >in
+ADVENTURE
+A Modern Classic
+Based on Adventure by Willie Crowther and Don Woods (1977)
+And prior adaptations by David M. Baggett (1993), Graham Nelson (1994), and 
+others
+Adapted once more by Jesse McGrew (2015)
+Release 1 / Serial number 151001 / ZILF 0.7 lib J3
+
+At End Of Road
+You are standing at the end of a road before a small brick building. Around you
+is a forest. A small stream flows out of the building and down a gully.
+
 
  At End Of Road                                             Score: 36/0         
-(Please type y or n) >get lamp
+> in
+Inside Building
+You are inside a building, a well house for a large spring.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >get keys
+There is a bottle here, containing some bottled water.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >out
+There is a shiny brass lamp nearby.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >south
+There is tasty food here.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >south
+There are some keys on the ground here.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >south
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >unlock grate with keys
+ Inside Building                                            Score: 36/1         
+> get lamp
+You pick up the brass lantern.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >open grate
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >down
+ Inside Building                                            Score: 36/2         
+> get keys
+You pick up the set of keys.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >inventory
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >score
+ Inside Building                                            Score: 36/3         
+> out
+At End Of Road
+You are standing at the end of a road before a small brick building. Around you
+is a forest. A small stream flows out of the building and down a gully.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >quit
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >y
+ At End Of Road                                             Score: 36/4         
+> south
+In A Valley
+You are in a valley in the forest beside a stream tumbling along a rocky bed.
 
- At End Of Road                                             Score: 36/0         
-(Please type y or n) >
+
+ In A Valley                                                Score: 36/5         
+> south
+At Slit In Streambed
+At your feet all the water of the stream splashes into a 2-inch slit in the 
+rock. Downstream the streambed is bare rock.
+
+
+ At Slit In Streambed                                       Score: 36/6         
+> south
+Outside Grate
+You are in a 20-foot depression floored with bare dirt. Set into the dirt is a 
+strong steel grate mounted in concrete. A dry streambed leads into the 
+depression.
+
+
+ Outside Grate                                              Score: 36/7         
+> unlock grate with keys
+Unlocked.
+
+
+ Outside Grate                                              Score: 36/8         
+> open grate
+You open the steel grate.
+
+
+ Outside Grate                                              Score: 36/9         
+> down
+Below the Grate
+You are in a small chamber beneath a 3x3 steel grate to the surface. A low 
+crawl over cobbles leads inward to the west.
+
+The grate stands open.
+
+
+ Below the Grate                                            Score: 36/10        
+> inventory
+You are carrying:
+   a set of keys
+   a brass lantern
+
+
+ Below the Grate                                            Score: 36/10        
+> get the frobnitz
+I don't know the word "frobnitz".
+
+
+ Below the Grate                                            Score: 36/10        
+> score
+In 10 turns, you've scored 36 points out of a possible 350.
+
+
+ Below the Grate                                            Score: 36/10        
+> quit
+In 10 turns, you scored 36 points out of a possible 350.
+Your score qualifies you as a Novice Class Adventurer.
+To achieve the next higher rating, you need 65 more points.
+
+
+ Below the Grate                                            Score: 36/10        
+Are you sure you want to quit? (y/n) >y
+
+Thanks for playing.

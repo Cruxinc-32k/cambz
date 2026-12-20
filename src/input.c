@@ -146,7 +146,7 @@ input ()
 
 	in_buf_strt = base_ptr + param_stack[1] ;
 	word_buff_strt = base_ptr + param_stack[2] ;
-	last_char = read_line ( in_buf_strt ) ;
+	last_char = read_line ( in_buf_strt,data_head.z_code_version <= VERSION_4 ) ;
 
 	switch ( data_head.z_code_version )
 	{
@@ -168,8 +168,9 @@ input ()
 }
 
 word
-read_line ( buffer )
+read_line ( buffer,old_layout )
 byte_ptr	buffer ;
+boolean		old_layout ;
 {
 	register byte_ptr	char_ptr ;
 	register byte		buffer_size ;
@@ -179,10 +180,23 @@ byte_ptr	buffer ;
 	/*
 	**	The first byte of the buffer contains the buffer length.
 	**	The second byte contains the number of characters put in the buffer.
+	**
+	**	CambZ: that is so from version 5. In versions 1 to 4 ("old_layout")
+	**	the characters start at the second byte and end with a zero, and
+	**	there may be one fewer of them than the first byte says (Standard
+	**	1.1, section 15). Infocom's games read only the parse buffer, but
+	**	ZILF's and others read the text.
 	*/
 
 	buffer_size = *buffer++ ;
-	char_ptr = ++buffer ;
+	if ( old_layout )
+	{
+		if ( buffer_size > 0 )
+			--buffer_size ;
+		char_ptr = buffer ;
+	}
+	else
+		char_ptr = ++buffer ;
 	count = 0 ;
 	ch = read_char () ;
 	while (( ch != '\n' ) && ( ch < 0x80 ))
@@ -210,7 +224,7 @@ byte_ptr	buffer ;
 			**	Check to see if Buffer is full
 			*/
 
-			if ( count == buffer_size )
+			if ( count >= buffer_size )
 			{
 				/*
 				**	Flush remaining characters
@@ -231,7 +245,10 @@ byte_ptr	buffer ;
 	**	Record the number of characters in the buffer.
 	*/
 
-	*(--buffer) = count ;
+	if ( old_layout )
+		*char_ptr = 0 ;
+	else
+		*(--buffer) = count ;
 	return ( (word)ch ) ;
 }
 
@@ -315,7 +332,9 @@ byte_ptr	word_buff_strt ;
 
 	word_count = 0 ;
 	char_ptr = in_buf_strt + 1 ;
-	in_buf_end = in_buf_strt + 2 + *char_ptr++ ;
+	in_buf_end = char_ptr ;
+	while ( *in_buf_end != 0 )		/* CambZ: see read_line */
+		++in_buf_end ;
 	wd_ptr = word_buff_strt + 2 ;
 
 	i = 0 ;
@@ -409,7 +428,9 @@ byte_ptr	word_buff_strt ;
 
 	word_count = 0 ;
 	char_ptr = in_buf_strt + 1 ;
-	in_buf_end = in_buf_strt + 2 + *char_ptr++ ;
+	in_buf_end = char_ptr ;
+	while ( *in_buf_end != 0 )		/* CambZ: see read_line */
+		++in_buf_end ;
 	wd_ptr = word_buff_strt + 2 ;
 
 	i = 0 ;
