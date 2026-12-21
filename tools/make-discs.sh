@@ -8,10 +8,11 @@
 #   tools/make-discs.sh program   cambz-program.ssd: the program, its title,
 #                                 "install", which copies them to a hard disc
 #                                 or file server, and readme-txt
-#   tools/make-discs.sh games     GAME.ssd for each game, single-sided: the
-#                                 story, its picture as title-dat, "install",
-#                                 which copies it to a hard disc or file server
-#                                 beside CAMBZ, and readme-txt (see "play")
+#   tools/make-discs.sh games     GAME.ssd for each game, single-sided, made
+#                                 by cambz-disc: the story, its picture as
+#                                 title-dat, "install", which copies it to a
+#                                 hard disc or file server beside CAMBZ, and
+#                                 readme-txt
 #
 # The title screen, build/title/title-dat, is made by tools/make-title.py, and so
 # is each story's own picture, build/title/STORY-pic, from
@@ -132,83 +133,24 @@ program)
     add t.readme "$readme_filepath"
     ;;
 games)
-    # A disc for each game, as disc name, story, Panos name (at most 7
-    # characters on DFS) and disc title, without the program, which is on
-    # cambz-program.ssd. The game's picture is title-dat beside the story,
-    # which CambZ looks for there, so needs no type of its own on DFS; a game
-    # with no picture has CambZ's. With CAMBZ in drive 0, after *Panos:
+    # A disc for each game, made by cambz-disc (tools/cambz_disc): the story,
+    # its picture as title-dat, "install", which copies them to a hard disc
+    # or a file server beside CAMBZ, and readme-txt. The program is on
+    # cambz-program.ssd. With CAMBZ in drive 0, after *Panos:
     #     set dir dfs::1
     #     dfs::0.cambz advent-dat
-    # There is no command file of the game's name to play it: after a game
-    # run from a command file with the story's name (e.advent and d.advent),
-    # Panos fails each command file with "Channel" (PORTING.md).
     play() {
-        disc_name=$1 story_filepath=$2 name=$3 title=$4 save_note=$5
-        image_filepath=dist/$disc_name.ssd
-        picture_filepath=build/title/$(basename "$story_filepath" .z3)-pic
-        rm -f "$image_filepath"
-        disc create "$image_filepath" --title "$title"
-        # The installer copies the game from the current directory to a hard
-        # disc or a file server, beside CAMBZ. There the picture goes beside
-        # the story as $name-pic, so that games can share a directory; ADFS
-        # and NFS need no mapping for the type -pic.
-        install_filepath=build/title/$name-install-cmd
-        picture_copy=
-        [ -e "$picture_filepath" ] &&
-            picture_copy="$ copy title-dat -to <Dir>.$name-pic -force"
-        printf '%s\n' \
-            "$ .key Dir[adfs::0.\$.games]" \
-            "$ . Install $title from this disc, in the current directory, to a" \
-            "$ . hard disc or a file server, where CAMBZ is:" \
-            "$ .    install                         to adfs::0.\$.games" \
-            "$ .    install -dir nfs::\$.games      or to another directory" \
-            "$ create -dir <Dir>" \
-            "$ copy $name-dat -to <Dir> -force" \
-            ${picture_copy:+"$picture_copy"} \
-            "$ copy readme-txt -to <Dir>.$name-txt -force" \
-            "$ .echo $title is in <Dir>. To play it: set dir <Dir>, then: cambz $name-dat" \
-            > "$install_filepath"
-        # The readme, readme-txt, says how to play, install and save
-        readme_filepath=build/title/$name-readme-txt
-        {
-            printf '%s\n' \
-                "$title. Play on a Z-machine interpreter, such as CAMBZ." \
-                "" \
-                "To play with CAMBZ, with its disc in drive 0 and this disc in" \
-                "drive 1, type at the Panos prompt:" \
-                "   set dir dfs::1" \
-                "   dfs::0.cambz $name-dat" \
-                "Type commands at the > prompt and press RETURN. Type quit to leave." \
-                "" \
-                "To install on a hard disc or a file server, beside CAMBZ, with this" \
-                "disc in drive 1:" \
-                "   set dir dfs::1" \
-                "   install                     to adfs::0.\$.games, or" \
-                "   install -dir nfs::\$.games   to another directory" \
-                "and play it there:" \
-                "   set dir adfs::0.\$.games" \
-                "   cambz $name-dat" \
-                ""
-            printf '%s\n' "$save_note"
-        } > "$readme_filepath"
-        entries="d.$name $story_filepath|e.install $install_filepath|t.readme $readme_filepath"
-        [ -e "$picture_filepath" ] && entries="$entries|d.title $picture_filepath"
-        old_ifs=$IFS; IFS='|'; set -- $entries; IFS=$old_ifs
-        for entry in "$@"; do
-            set -- $entry
-            [ -s "$2" ] || { echo "make-discs: $2 is missing or empty" >&2; exit 1; }
-            disc put --meta-format none "$image_filepath::0.$1" "$2"
-        done
-        disc ls "$image_filepath::0" >/dev/null
-        echo "made $image_filepath"
+        disc_name=$1 story_filepath=$2 name=$3 title=$4; shift 4
+        uv run --quiet --locked cambz-disc --no-input --force \
+            -o "dist/$disc_name.ssd" "$story_filepath" \
+            --art "docs/images/stories/$(basename "$story_filepath" .z3).png" \
+            --dither threshold --name "$name" --title "$title" "$@"
     }
-    saves="To save, type save and a name ending in -dat, such as game1-dat;
-restore asks for it again. Games are saved in the current directory."
-    play adventure external/stories/advent.z3 advent ADVENTURE "$saves"
+    play adventure external/stories/advent.z3 advent ADVENTURE
     play catseye external/stories/catseye.z3 catseye "CATS EYE" \
-        "Cat's Eye is a short game, with no save or restore."
-    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU" "$saves"
-    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW "$saves"
+        --save-note "Cat's Eye is a short game, with no save or restore."
+    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU"
+    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW
     exit 0
     ;;
 *)

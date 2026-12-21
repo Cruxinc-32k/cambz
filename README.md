@@ -45,8 +45,30 @@ name ends in `-dat`, such as `game1-dat`. `copy readme-txt` shows a disc's
 readme.
 
 Any Z-machine story of versions 1 to 5 will play: give its Panos name, with the
-type `-dat`. A picture for it, made by `tools/make-title.py`, may go beside it
-with the type `-pic` (or, on a DFS floppy, as `title-dat`).
+type `-dat`. A picture for it may go beside it with the type `-pic` (or, on a
+DFS floppy, as `title-dat`).
+
+## A disc for another game
+
+`cambz-disc` makes a disc like those above from any story of versions 1 to 5
+and, if you like, a picture: the story, its picture, the installer and a readme.
+
+```
+uv run cambz-disc zork1.z3 --art cover.jpg --preview cover.png
+```
+
+It asks for anything not given as an option (the name on the disc, the title,
+the author, the year, a line about the game and whether it saves), offering a
+default from the story, and writes `NAME.ssd`. A Blorb (`.zblorb`) brings its
+own cover and details. `--no-input` takes the defaults without asking.
+
+Any picture Pillow reads will do. It is fitted to the screen's shape, 5 by 4
+(`--fit pad`, `crop` or `stretch`, `--align` to keep an edge, `--crop` to choose
+a part first), and made black and white: `threshold` for black and white art,
+`floyd` for photographs and paintings, `ordered` for a regular pattern that
+packs smaller, or `auto` to choose. `--preview` writes the screen as a PNG to
+look at first. `uv run cambz-disc --help` gives all the options;
+`uv tool install .` puts `cambz-disc` on your path.
 
 ## Building
 
@@ -75,6 +97,7 @@ most like Acorn's compiler:
 ```sh
 tools/check-host.sh             # build with make, play each test, compare transcripts
 tools/check-panos.sh            # play the same tests on Panos; the transcripts must match
+uv run pytest tests             # test cambz-disc
 ```
 
 The tests play Adventure, Cat's Eye and Déjà Vu, and the conformance tests
@@ -88,7 +111,7 @@ CZECH and Praxix, from `tests/NAME.cmds`, and compare each transcript with
 | `src/` | the interpreter; the Panos screen and keyboard are at the end of `czio.c` |
 | `original/` | the three ITF releases CambZ was chosen from, as they were |
 | `panos/` | the source disc's command files, `install` and `build` |
-| `tools/` | the build, the tests, the discs, the title pictures, and the tools that find and fix the compiler's faults |
+| `tools/` | the build, the tests, the discs, the title pictures, and the tools that find and fix the compiler's faults; `cambz_disc/`, the package of `cambz-disc` |
 | `tests/` | the commands and the expected transcripts |
 | `docs/` | why ITF 4.02 was chosen, and the pictures |
 

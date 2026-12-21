@@ -1,0 +1,332 @@
+"""Tests of cambz-disc, which makes a game's disc: uv run pytest tests"""
+import io
+import pathlib
+
+import pytest
+from click.testing import CliRunner
+from oaknut.dfs import DFS
+from PIL import Image
+
+from cambz_disc import cli, disc, picture, story as stories
+
+root_dirpath = pathlib.Path(__file__).resolve().parent.parent
+advent_filepath = root_dirpath / "external/stories/advent.z3"
+advent_art_filepath = root_dirpath / "docs/images/stories/advent.png"
+needs_stories = pytest.mark.skipif(not advent_filepath.exists(),
+                                   reason="no stories: tools/fetch-stories.sh fetches them")
+
+
+def z_code(version=3, length=4096):
+    """A story's bytes, enough to pass for one."""
+    code = bytearray(length)
+    code[0] = version
+    code[2:4] = (7).to_bytes(2, "big")
+    code[0x12:0x18] = b"261221"
+    return bytes(code)
+
+
+def chunk(kind, data):
+    data = bytes(data)
+    return kind.encode("latin-1") + len(data).to_bytes(4, "big") + data + (b"\0" if len(data) & 1 else b"")
+
+
+def make_blorb(code, cover=None, ifiction=None, exec_kind="ZCOD"):
+    """A Blorb: the resource index, the story, its cover, Fspc and IFmd."""
+    resources = [("Exec", 0, chunk(exec_kind, code))]
+    if cover is not None:
+        resources.append(("Pict", 1, chunk("PNG ", cover)))
+    index_length = 8 + 4 + 12 * len(resources)
+    at = 12 + index_length
+    entries, body = b"", b""
+    for usage, number, data in resources:
+        entries += usage.encode() + number.to_bytes(4, "big") + at.to_bytes(4, "big")
+        body += data
+        at += len(data)
+    rest = body
+    if cover is not None:
+        rest += chunk("Fspc", (1).to_bytes(4, "big"))
+    if ifiction is not None:
+        rest += chunk("IFmd", ifiction.encode("utf-8"))
+    form = b"IFRS" + chunk("RIdx", len(resources).to_bytes(4, "big") + entries) + rest
+    return b"FORM" + len(form).to_bytes(4, "big") + form
+
+
+IFICTION = """<?xml version="1.0" encoding="UTF-8"?>
+<ifindex version="1.0" xmlns="http://babel.ifarchive.org/protocol/iFiction/">
+ <story><bibliographic>
+  <title>D\u00e9j\u00e0 Vu</title>
+  <author>Ann Onymous</author>
+  <firstpublished>1999-04-01</firstpublished>
+  <headline>An Interactive Repetition</headline>
+  <description>The first paragraph.<br/>The second.</description>
+ </bibliographic></story>
+</ifindex>"""
+
+
+def png(size=(200, 160), colour=128):
+    out = io.BytesIO()
+    Image.new("L", size, colour).save(out, "PNG")
+    return out.getvalue()
+
+
+# The story
+
+def test_z_code_header():
+    story = stories.Story(code=z_code(5))
+    assert (story.version, story.release, story.serial) == (5, 7, "261221")
+
+
+@pytest.mark.parametrize("version", [6, 7, 8])
+def test_later_versions_refused(tmp_path, version):
+    filepath = tmp_path / "big.z8"
+    filepath.write_bytes(z_code(version))
+    with pytest.raises(stories.StoryError, match="versions 1 to 5"):
+        stories.read_story(filepath)
+
+
+def test_not_a_story_refused(tmp_path):
+    filepath = tmp_path / "notes.txt"
+    filepath.write_bytes(b"Hello" * 100)
+    with pytest.raises(stories.StoryError, match="not a Z-machine story"):
+        stories.read_story(filepath)
+
+
+def test_checksum():
+    code = bytearray(z_code(3, 256))
+    code[0x1A:0x1C] = (128).to_bytes(2, "big")            # 256 bytes, in words
+    code[0x40] = 5
+    code[0x1C:0x1E] = (5).to_bytes(2, "big")
+    assert stories.Story(code=bytes(code)).checksum_ok()
+    code[0x1C:0x1E] = (6).to_bytes(2, "big")
+    assert not stories.Story(code=bytes(code)).checksum_ok()
+
+
+def test_blorb(tmp_path):
+    code, cover = z_code(5), png()
+    filepath = tmp_path / "dejavu.zblorb"
+    filepath.write_bytes(make_blorb(code, cover, IFICTION))
+    story = stories.read_story(filepath)
+    assert story.code == code and story.cover == cover
+    assert (story.title, story.author, story.year) == ("D\u00e9j\u00e0 Vu", "Ann Onymous", "1999")
+    assert story.headline == "An Interactive Repetition"
+    assert story.description == "The first paragraph. The second."
+
+
+def test_glulx_blorb_refused(tmp_path):
+    filepath = tmp_path / "glulx.gblorb"
+    filepath.write_bytes(make_blorb(b"Glul" + bytes(100), exec_kind="GLUL"))
+    with pytest.raises(stories.StoryError, match="Glulx"):
+        stories.read_story(filepath)
+
+
+# Names and the readme
+
+@pytest.mark.parametrize("stem, name", [("advent", "advent"), ("moonglow", "moonglo"),
+                                        ("Cat's-Eye", "catseye"), ("2112", "story"), ("title", "story")])
+def test_default_name(stem, name):
+    assert disc.default_name(stem) == name
+    assert disc.name_problem(name) is None
+
+
+@pytest.mark.parametrize("name", ["Advent", "toolong1", "9lives", "title", "a-b"])
+def test_bad_names(name):
+    assert disc.name_problem(name)
+
+
+@pytest.mark.parametrize("title, disc_title", [("Cat's Eye", "CATS EYE"), ("D\u00e9j\u00e0 Vu", "DEJA VU"),
+                                               ("The Lurking Horror", "THE LURKING")])
+def test_default_disc_title(title, disc_title):
+    assert disc.default_disc_title(title) == disc_title
+
+
+def test_readme_as_the_discs_had_it():
+    lines = disc.readme("advent", "ADVENTURE", disc.SAVE_NOTE)
+    assert lines[0] == "ADVENTURE. Play on a Z-machine interpreter, such as CAMBZ."
+    assert "   dfs::0.cambz advent-dat" in lines
+    assert lines[-1] == "restore asks for it again. Games are saved in the current directory."
+    assert len(lines) == 19 and not disc.readme_problems(lines)
+
+
+def test_readme_too_long():
+    lines = disc.readme("advent", "Adventure", disc.SAVE_NOTE, "Will Crowther and Don Woods", "1977",
+                        "A cave. " * 40)
+    assert any("one screen shows 21" in problem for problem in disc.readme_problems(lines))
+
+
+def test_readme_in_ascii():
+    lines = disc.readme("dejavu", "D\u00e9j\u00e0 Vu", "Save \u2018often\u2019.")
+    assert lines[0].startswith("Deja Vu.") and lines[-1] == "Save 'often'."
+
+
+def test_installer_copies_the_picture_only_if_there_is_one():
+    assert "$ copy title-dat -to <Dir>.advent-pic -force" in disc.installer("advent", "ADVENTURE", True)
+    assert not any("title-dat" in line for line in disc.installer("advent", "ADVENTURE", False))
+
+
+# The picture
+
+def test_lzss_round_trip():
+    data = bytes(range(256)) * 3 + b"abcabcabcabc" + bytes(5000)
+    assert picture.unlzss(picture.lzss(data)) == data
+
+
+@pytest.mark.parametrize("size", [(1000, 800), (500, 500), (2000, 400), (100, 300)])
+@pytest.mark.parametrize("fit", picture.FITS)
+@pytest.mark.parametrize("dither", ["threshold", "floyd", "ordered"])
+def test_any_shape_fits_the_screen(size, fit, dither):
+    image, used = picture.screen_image(Image.new("RGB", size, (200, 30, 90)), dither, fit)
+    assert image.size == (picture.WIDTH, picture.HEIGHT) and image.mode == "1" and used == dither
+
+
+def test_pad_is_black():
+    image, _ = picture.screen_image(Image.new("L", (500, 500), 255), "threshold", "pad")
+    assert image.getpixel((0, 0)) == 0 and image.getpixel((320, 128)) == 255
+
+
+def test_transparency_is_black():
+    image, _ = picture.screen_image(Image.new("RGBA", (640, 512), (255, 255, 255, 0)), "threshold")
+    assert image.getbbox() is None
+
+
+def test_auto_chooses_floyd_for_a_smooth_picture():
+    gradient = Image.linear_gradient("L").resize((800, 640))
+    assert picture.choose_dither(gradient) == "floyd"
+
+
+@pytest.mark.skipif(not advent_art_filepath.exists(), reason="no art")
+def test_auto_chooses_threshold_for_stippled_art():
+    assert picture.choose_dither(Image.open(advent_art_filepath)) == "threshold"
+
+
+# The command
+
+def run(args, interactive=False, answers="", monkeypatch=None):
+    monkeypatch.setattr(cli, "terminal", lambda: interactive)
+    return CliRunner().invoke(cli.main, [str(arg) for arg in args], input=answers)
+
+
+def test_disc_from_a_blorb(tmp_path, monkeypatch):
+    code = z_code(5)
+    blorb_filepath = tmp_path / "dejavu.zblorb"
+    blorb_filepath.write_bytes(make_blorb(code, png((300, 300), 200), IFICTION))
+    output_filepath = tmp_path / "out.ssd"
+    result = run([blorb_filepath, "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    with DFS.from_file(output_filepath) as dfs:
+        assert dfs.title == "DEJA VU"
+        files = {f"{entry.directory}.{entry.filename}": entry for entry in dfs.files}
+        assert set(files) == {"d.dejavu", "e.install", "t.readme", "d.title"}
+        assert dfs.path("d.dejavu").read_bytes() == code
+        readme_text = dfs.path("t.readme").read_bytes().decode("ascii")
+    assert readme_text.startswith("Deja Vu. Play on a Z-machine interpreter, such as CAMBZ.\n"
+                                  "By Ann Onymous, 1999.\nAn Interactive Repetition\n\n")
+
+
+def test_questions(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "zork1.z3"
+    story_filepath.write_bytes(z_code(3))
+    output_filepath = tmp_path / "out.ssd"
+    # name (a bad one, then a good one), title, disc title, author, year, about, saves
+    answers = "Zork\nzork\nZork I\n\nInfocom\n1980\n\nn\n"
+    result = run([story_filepath, "-o", output_filepath], True, answers, monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert "a name is a lower-case letter" in result.output
+    with DFS.from_file(output_filepath) as dfs:
+        assert dfs.title == "ZORK I"
+        assert dfs.path("d.zork").read_bytes() == z_code(3)
+        readme_lines = dfs.path("t.readme").read_bytes().decode().splitlines()
+        assert not dfs.path("d.title").exists()
+    assert readme_lines[:2] == ["Zork I. Play on a Z-machine interpreter, such as CAMBZ.", "By Infocom, 1980."]
+    assert readme_lines[-1] == "Zork I has no save or restore."
+
+
+def test_will_not_replace_a_disc_unasked(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "zork1.z3"
+    story_filepath.write_bytes(z_code(3))
+    output_filepath = tmp_path / "out.ssd"
+    output_filepath.write_bytes(b"precious")
+    result = run([story_filepath, "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "--force" in result.output
+    assert output_filepath.read_bytes() == b"precious"
+
+
+def test_too_big_leaves_nothing(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "huge.z5"
+    story_filepath.write_bytes(z_code(5, 250_000))
+    output_filepath = tmp_path / "huge.ssd"
+    result = run([story_filepath, "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "the disc holds 798" in result.output
+    assert list(tmp_path.iterdir()) == [story_filepath]
+
+
+@needs_stories
+def test_adventure_as_make_discs_makes_it(tmp_path, monkeypatch):
+    output_filepath = tmp_path / "adventure.ssd"
+    result = run([advent_filepath, "--art", advent_art_filepath, "--name", "advent", "--title", "ADVENTURE",
+                  "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert "made 1-bit by threshold" in result.output
+    with DFS.from_file(output_filepath) as dfs:
+        assert dfs.path("d.advent").read_bytes() == advent_filepath.read_bytes()
+        installer_text = dfs.path("e.install").read_bytes().decode()
+    assert "$ copy title-dat -to <Dir>.advent-pic -force\n" in installer_text
+
+
+def test_a_blorb_headline_too_long_is_left_out(tmp_path, monkeypatch):
+    blorb_filepath = tmp_path / "long.zblorb"
+    blorb_filepath.write_bytes(make_blorb(z_code(5), None, IFICTION.replace(
+        "An Interactive Repetition", "Again and again. " * 20)))
+    output_filepath = tmp_path / "out.ssd"
+    result = run([blorb_filepath, "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert "leaves out the Blorb's headline" in result.output
+    with DFS.from_file(output_filepath) as dfs:
+        assert "Again" not in dfs.path("t.readme").read_bytes().decode()
+
+
+# Cropping
+
+def test_crop_box():
+    assert picture.crop_box("0,10%,100%,90%", 1000, 500) == (0, 50, 1000, 450)
+    assert picture.crop_box("10, 20, 110, 220", 1000, 500) == (10, 20, 110, 220)
+    for bad in ["1,2,3", "0,0,2000,10", "50,0,10,10", "a,0,10,10"]:
+        with pytest.raises(ValueError):
+            picture.crop_box(bad, 1000, 500)
+
+
+def halves(size, split):
+    """White in the first half, black in the second, split across or down."""
+    image = Image.new("L", size, 0)
+    image.paste(255, (0, 0, size[0] // 2, size[1]) if split == "across" else (0, 0, size[0], size[1] // 2))
+    return image
+
+
+@pytest.mark.parametrize("align, white", [("top", True), ("centre", True), ("bottom", False)])
+def test_crop_align_tall(align, white):
+    # 500 by 1000, white above: cropping to 500 by 400 keeps the top, middle or bottom
+    image, _ = picture.screen_image(halves((500, 1000), "down"), "threshold", "crop", align=align)
+    assert (image.getpixel((320, 2)) == 255) == white
+    if align == "centre":
+        assert image.getpixel((320, 250)) == 0
+
+
+@pytest.mark.parametrize("align, x", [("left", 160), ("centre", 320), ("right", 480)])
+def test_pad_align_wide(align, x):
+    # A square picture, padded to 5 by 4, sits left, centred or right
+    image, _ = picture.screen_image(Image.new("L", (400, 400), 255), "threshold", "pad", align=align)
+    left, _, right, _ = image.getbbox()
+    assert left <= x <= right and (right - left) == 512
+
+
+def test_crop_option(tmp_path, monkeypatch):
+    story_filepath, art_filepath = tmp_path / "zork1.z3", tmp_path / "art.png"
+    story_filepath.write_bytes(z_code(3))
+    halves((1000, 800), "down").save(art_filepath)
+    output_filepath = tmp_path / "out.ssd"
+    result = run([story_filepath, "--art", art_filepath, "--crop", "0,50%,100%,100%", "--preview",
+                  tmp_path / "p.png", "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert Image.open(tmp_path / "p.png").convert("L").getbbox() is None      # only the black half
+    result = run([story_filepath, "--art", art_filepath, "--crop", "0,0,5000,10", "-o", tmp_path / "x.ssd",
+                  "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "not within the picture" in result.output

@@ -1,0 +1,177 @@
+"""cambz-disc: make a game's disc for CambZ from a Z-machine story and a picture.
+
+    cambz-disc STORY [--art PICTURE] [options]
+
+Anything not given as an option is asked for, with a default from the story,
+unless --no-input is given or the input is not a terminal: then the defaults
+are taken. A Blorb gives the story, its cover and its details.
+"""
+import pathlib
+import sys
+
+import click
+from PIL import Image, UnidentifiedImageError
+
+from cambz_disc import disc, picture, story as stories
+
+
+def terminal():
+    """Whether there is someone at the keyboard to ask."""
+    return sys.stdin.isatty()
+
+
+def asker(interactive):
+    def ask(value, text, default, check=None, optional=False):
+        """The option's value if given, else the answer, else the default."""
+        if value is not None:
+            if check and check(value):
+                raise click.BadParameter(check(value), param_hint=text.lower())
+            return value
+        if not interactive:
+            return default
+        def proc(answer):
+            answer = answer.strip()
+            if check and check(answer):
+                raise click.UsageError(check(answer))
+            return answer
+        return click.prompt(text, default=default or ("" if optional else None),
+                            show_default=bool(default), value_proc=proc)
+    return ask
+
+
+@click.command(context_settings={"help_option_names": ["-h", "--help"]})
+@click.argument("story_filepath", metavar="STORY",
+                type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@click.option("--art", "art_filepath", type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path),
+              help="The picture to show while the story loads: any picture Pillow reads. "
+                   "Without it, a Blorb's cover is used, if it has one.")
+@click.option("--no-art", is_flag=True, help="No picture: CambZ shows its own.")
+@click.option("--name", help="The story's name on the disc, NAME-dat: at most 7 lower-case letters and digits.")
+@click.option("--title", help="The game's title, for the readme and the installer.")
+@click.option("--disc-title", help="The disc's title: at most 12 characters.")
+@click.option("--author", help="Who wrote the game, for the readme.")
+@click.option("--year", help="When it was first published, for the readme.")
+@click.option("--about", help="A sentence or two about the game, for the readme.")
+@click.option("--saves/--no-saves", default=None, help="Whether the game can be saved and restored.")
+@click.option("--save-note", help="What the readme says about saving, in place of the usual words.")
+@click.option("--dither", type=click.Choice(picture.DITHERS), default="auto", show_default=True,
+              help="How the picture is made black and white: threshold for black and white art, "
+                   "floyd for photographs and paintings, ordered for a regular pattern.")
+@click.option("--fit", type=click.Choice(picture.FITS), default="pad", show_default=True,
+              help="How a picture not the screen's shape (5 by 4) is fitted: with black either side, "
+                   "cut down, or stretched.")
+@click.option("--align", type=click.Choice(picture.ALIGNS), default="centre", show_default=True,
+              help="Which part of the picture --fit crop keeps, or where --fit pad puts it.")
+@click.option("--crop", metavar="LEFT,TOP,RIGHT,BOTTOM",
+              help="Show only this part of the picture, before fitting it: each edge in the "
+                   "picture's pixels or a percentage, such as 0,10%,100%,90%.")
+@click.option("--invert", is_flag=True, help="Swap black and white in the picture.")
+@click.option("--preview", "preview_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
+              help="Also write the picture as the screen shows it, as a PNG, to look at.")
+@click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
+              help="The disc image to write. [default: NAME.ssd]")
+@click.option("--force", is_flag=True, help="Replace the disc image if it is there already.")
+@click.option("--no-input", is_flag=True, help="Ask nothing: take the defaults.")
+def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
+         save_note, dither, fit, align, crop, invert, preview_filepath, output_filepath, force, no_input):
+    """Make an Acorn DFS disc image of a Z-machine STORY for CambZ on Panos.
+
+    The disc holds the story, its picture, an installer for a hard disc or a
+    file server, and a readme. STORY is Z-code, versions 1 to 5 (.z3, .z5,
+    .dat), or a Blorb (.zblorb), which can bring its cover and details.
+    """
+    try:
+        story = stories.read_story(story_filepath)
+    except (OSError, stories.StoryError) as error:
+        raise click.ClickException(str(error))
+    report_story(story, story_filepath)
+    picture_file = make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert,
+                                preview_filepath)
+    interactive = not no_input and terminal()
+    ask = asker(interactive)
+    stem = story_filepath.stem
+
+    name = ask(name, "Name on the disc", disc.default_name(stem), disc.name_problem)
+    title = ask(title, "Title", story.title or disc.default_title(stem))
+    disc_title = ask(disc_title, "Disc title", disc.default_disc_title(title), disc.disc_title_problem)
+    author = ask(author, "Author", story.author or "", optional=True) or None
+    year = ask(year, "Year", story.year or "", optional=True) or None
+    about_given = about is not None
+    about = ask(about, "About the game", story.headline or "", optional=True) or None
+    if save_note is None:
+        if saves is None:
+            saves = click.confirm("Can the game be saved?", default=True) if interactive else True
+        save_note = disc.SAVE_NOTE if saves else f"{title} has no save or restore."
+
+    readme_lines = disc.readme(name, title, save_note, author, year, about)
+    if disc.readme_problems(readme_lines) and about and not about_given and not interactive:
+        click.secho(f"the readme leaves out the Blorb's headline, which does not fit: {about}",
+                    fg="yellow", err=True)
+        about = None
+        readme_lines = disc.readme(name, title, save_note, author, year, about)
+    while problems := disc.readme_problems(readme_lines):
+        for problem in problems:
+            click.secho(problem, fg="red", err=True)
+        if not interactive:
+            raise click.ClickException("the readme does not fit")
+        about = click.prompt("About the game, shorter", default=about or "", show_default=False) or None
+        readme_lines = disc.readme(name, title, save_note, author, year, about)
+
+
+    if output_filepath is None:
+        output_filepath = pathlib.Path(f"{name}.ssd")
+    if output_filepath.exists() and not force:
+        if not (interactive and click.confirm(f"{output_filepath} is there already. Replace it?")):
+            raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
+    try:
+        free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file,
+                              readme_lines, disc.installer(name, title, picture_file is not None))
+    except disc.DiscError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"made {output_filepath}: {disc_title}, with {name}-dat"
+               f"{', its picture' if picture_file else ''}, install and readme; "
+               f"{free} sectors free")
+    click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
+               f"set dir dfs::1, then dfs::0.cambz {name}-dat")
+
+
+def report_story(story, story_filepath):
+    click.echo(f"{story_filepath.name}: version {story.version}, release {story.release}, "
+               f"serial {story.serial}, {len(story.code):,} bytes")
+    if story.title or story.author:
+        click.echo(f"  from its Blorb: {story.title or '?'}"
+                   f"{', by ' + story.author if story.author else ''}"
+                   f"{', ' + story.year if story.year else ''}"
+                   f"{', with a cover' if story.cover else ''}")
+    if not story.checksum_ok():
+        click.secho("  its checksum is wrong: the story may be damaged", fg="yellow", err=True)
+
+
+def make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert, preview_filepath):
+    """title-dat, from --art or the Blorb's cover, or None."""
+    if no_art:
+        return None
+    try:
+        if art_filepath:
+            image, source = Image.open(art_filepath), art_filepath.name
+        elif story.cover:
+            image, source = stories.open_cover(story.cover), "the Blorb's cover"
+        else:
+            return None
+        image.load()
+    except (OSError, UnidentifiedImageError) as error:
+        raise click.ClickException(f"cannot read the picture: {error}")
+    box = None
+    if crop:
+        try:
+            box = picture.crop_box(crop, image.width, image.height)
+        except ValueError as error:
+            raise click.BadParameter(str(error), param_hint="--crop")
+    screen, used = picture.screen_image(image, dither, fit, invert, box, align)
+    data, codes, packed = picture.title_file(screen)
+    click.echo(f"picture: {source}, {image.width} by {image.height}, made 1-bit by {used}: "
+               f"{codes:,} bytes of VDU codes in {packed:,}")
+    if preview_filepath:
+        picture.preview(screen).save(preview_filepath)
+        click.echo(f"preview: {preview_filepath}")
+    return data
