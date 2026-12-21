@@ -158,8 +158,11 @@ The Panos routines are at the end of `czio.c`, under `#ifndef HOST`, and
 transcripts stay the host's. How the VDU drivers and the keyboard are reached
 from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
-- **The screen** is MODE 3, 80 columns by 25 lines, written through `rawvdu:`.
-  The interpreter uses 79 columns: a character in the last column of a text
+- **The screen** is MODE 0, 80 columns by 32 lines, written through `rawvdu:`.
+  It was MODE 3, 25 lines, until version 5 games: MODE 3 leaves two blank scan
+  lines between lines of text, which break an upper window in inverse, such as
+  Zokoban's, into stripes. MODE 0 has the same characters with no gaps. The
+  interpreter uses 79 columns: a character in the last column of a text
   window's last line makes the VDU drivers scroll it at once.
 - **The windows** are VDU text windows (VDU 28), so the VDU drivers scroll the
   lower window by themselves. In versions 1 to 3 the status line, in inverse
@@ -189,7 +192,7 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 - Output is sent before each wait for a key (`FLUSH_IO`).
 - **The title screen** is a picture in MODE 0, drawn before the story is loaded
   (`INIT_IO` comes before `open_file` in `main`), so that it is on the screen
-  while the story loads, and replaced by MODE 3 when the game first uses the
+  while the story loads, and cleared (MODE 0 again) when the game first uses the
   screen. `tools/make-title.py` makes it on the host from `docs/images/`. It
   holds the VDU codes that draw the picture, compressed: each 8 by 8 cell is
   character 128 defined (VDU 23) and printed, hidden by the palette until the end
@@ -237,6 +240,11 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **The lower window's cursor, kept when a version 5 game writes in the upper
+  window** (`set_current_window` in `enhance.c`). ITF chose the upper window
+  first and saved the cursor after; on Panos choosing a window, a VDU text
+  window, moves the cursor into it, so the cursor saved was on the status line,
+  and after the first turn every line was written there. It is now saved first.
 - **`scan_table` compares the whole value with each byte** (`adv_compare2` in
   `plusfns.c`). It compared only the low byte, so 256 matched a zero byte
   (Praxix's `tables`). Panos's compiler, dropping the `(byte)` cast, gave the

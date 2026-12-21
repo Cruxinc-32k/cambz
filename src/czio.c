@@ -898,7 +898,9 @@ extern int		OSByte () PANOS_ASM ;
 extern int		BinaryTime () PANOS_ASM ;
 extern int		LoadFile () PANOS_ASM ;
 
-#define		PANOS_COLUMNS		80		/* the screen's width in MODE 3 */
+#define		PANOS_MODE			0		/* MODE 0: no gaps between the lines */
+#define		PANOS_COLUMNS		80		/* the screen's width */
+#define		PANOS_ROWS			32		/* and height */
 #define		PANOS_FKEYS			0xC0	/* the code of f0 */
 
 static FILE		*panos_vdu		= (FILE *)0 ;
@@ -1108,8 +1110,8 @@ panos_init_io ()
 	}
 	panos_screen = TRUE ;
 	own_keys = TRUE ;
-	screen_width = 79 ;
-	screen_height = 25 ;
+	screen_width = PANOS_COLUMNS - 1 ;
+	screen_height = PANOS_ROWS ;
 
 	/*
 	**	ESCAPE is an ordinary key, 27, until the end: Panos would end
@@ -1131,7 +1133,7 @@ panos_init_io ()
 }
 
 /*
-**	MODE 3, and the cursor at the bottom of the lower window.
+**	The screen's mode, and the cursor at the bottom of the lower window.
 */
 
 static Void
@@ -1140,7 +1142,7 @@ panos_begin ()
 	extern int		screen_height ;
 
 	panos_title_up = FALSE ;
-	panos_vdu2 ( 22,3 ) ;
+	panos_vdu2 ( 22,PANOS_MODE ) ;
 	panos_colours ( FALSE ) ;
 	panos_top = -1 ;
 	panos_bottom = -1 ;
@@ -1410,7 +1412,7 @@ char	c ;
 		case 2:
 				/*
 				**	Inverse text. Bold (3) and underlined (5) text are
-				**	shown as normal: MODE 3 has two colours.
+				**	shown as normal: MODE 0 has two colours.
 				*/
 
 				panos_inverse = TRUE ;
