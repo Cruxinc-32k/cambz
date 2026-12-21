@@ -93,7 +93,11 @@ Acorn's linker ignores case, and the Panos library defines `Stop`, `Name`,
   extend heap" or hang, though the same file compiles on a fresh machine. The
   cause is not known: Panos may not take back the memory of a program that
   failed, or the compiler may leave something behind. Test each suspect on a
-  fresh machine (`tools/probe-cc.sh`).
+  fresh machine (`tools/probe-cc.sh`). A test to tell them apart, not yet run:
+  make one compile fail, then look for files left on the disc, run a large
+  program other than the compiler, and compile a file known to be good. If the
+  other program runs out of heap too, it is Panos; if only the compiler goes
+  wrong, it is the compiler.
 
 `tools/audit-acorn-c.py` finds the n++, division and function-pointer faults
 in the source, and the unsigned shorts and right shifts that cc 1.6 compiles
