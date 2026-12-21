@@ -18,8 +18,8 @@ All are C source in the IF Archive, `if-archive/infocom/interpreters/old/` and
 | ZIP 2.0 | 1993 | 1-5 | ANSI | 319 KB | none stated |
 | Zterp 0.3 alpha | 1994 | 3-5 | ANSI | 51 KB | |
 
-Acorn's compiler takes only K&R C (see the chess project's
-`docs/acorn-c-on-panos.md`), which favours the first five. Of those only ITF 4.x
+Acorn's compiler takes only K&R C (see `c/compiler-faults.md` in the
+acorn-32016-notes repository), which favours the first five. Of those only ITF 4.x
 plays versions 4 and 5.
 
 ## How they were tested
