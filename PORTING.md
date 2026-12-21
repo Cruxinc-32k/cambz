@@ -258,12 +258,13 @@ transcripts stay the host's.
   palette until the end (VDU 19). The program loads the file with Panos's
   `LoadFile`, expands it (LZSS) in memory, and sends the codes to `rawvdu:` in
   one write (`panos_title` in `czio.c`), so it knows nothing of the picture, and
-  it reads the file through Panos, from any filing system. 24 KB of codes are
-  13.6 KB on the disc.
+  it reads the file through Panos, from any filing system. The picture, of a
+  punt below King's College, is 27 KB of codes and 16.0 KB on the disc.
 
-  At a real machine's speed the title takes 8.8 s: 2.7 s to load, 1.3 s to
-  expand and 4.8 s to draw. The game starts 49 s after the command, the program
-  taking 22 s to load and Adventure's story 18 s. The first version, which read
+  At a real machine's speed the earlier picture (24 KB of codes in 13.6 KB) took
+  8.8 s: 2.7 s to load, 1.3 s to expand and 4.8 s to draw. The punt appears 0.8
+  s later than it did, 32 s after the command, and the game starts at 50 s,
+  the program taking 22 s to load and Adventure's story 18 s. The first version, which read
   the file with `getc` and sent each byte as it was expanded, took 17.5 s to
   draw; why is in "Acorn's C library and the Tube", above.
 

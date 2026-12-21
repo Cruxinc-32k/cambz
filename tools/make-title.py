@@ -2,21 +2,21 @@
 
     uv run python -I tools/make-title.py [PICTURE] [--preview FILE.png]
 
-The picture (default docs/images/CambZ_ Retro Sci-Fi Planetary Frontier.png)
+The picture (default docs/images/CambZ Punting Beneath King's College.png)
 should be about 1.25 times as wide as it is high: MODE 0 is 640 by 256 pixels,
 each twice as tall as it is wide, so the screen is 640 by 512 in square units.
 It is reduced to 640 by 256 in grey with a box filter, which averages its
 stippled shading, and thresholded at half way. Reducing the stipple directly
 makes moire; dithering the grey again (Floyd-Steinberg or ordered) blurs the
-lettering. Both were tried.
+lettering, and Floyd-Steinberg packs 16% worse. Both were tried.
 
 The picture is then turned into the bytes a program sends to the VDU drivers
 to draw it, as Panos lets a program draw: MODE 0, the cursor off, logical
 colour 1 black (VDU 19) so that the picture appears whole, then each 8 by 8
 cell that is not all black as character 128, defined (VDU 23) and printed.
 A character printed keeps its pixels when it is defined again, so one will do;
-a cache of all 128 saved only 92 of 2120 definitions, the repeated cells being
-stars scattered over the sky, and compressed worse. A gap of one or two black
+for an earlier picture a cache of all 128 saved only 92 of 2120 definitions,
+and compressed worse. A gap of one or two black
 cells is spaces, a longer one a move of the cursor (VDU 31). The last cell of
 the last row is printed at the graphics cursor (VDU 5), as printing there with
 the text cursor would scroll the screen. Last, colour 1 is white again.
@@ -146,7 +146,7 @@ def main(argv):
         i = argv.index("--preview")
         preview_filepath = argv[i + 1]
         del argv[i:i + 2]
-    picture_filepath = argv[0] if argv else root_dirpath / "docs/images/CambZ_ Retro Sci-Fi Planetary Frontier.png"
+    picture_filepath = argv[0] if argv else root_dirpath / "docs/images/CambZ Punting Beneath King's College.png"
     image = mode0(picture_filepath)
     stream = vdu_stream(image)
     packed = lzss(stream)
