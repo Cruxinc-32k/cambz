@@ -15,7 +15,7 @@
 **		different for MSDOS Compilers ("byte_ptr" is huge).
 */
 
-byte			s_buffer[MAX_LINE_LENGTH] ;
+byte			s_buffer[MAX_LINE_LENGTH_N] ;
 byte			*s_buff_ptr ;
 static char		*score_str	= "Score: " ;
 static char		*time_str	= "Time:  " ;

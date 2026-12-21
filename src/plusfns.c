@@ -622,7 +622,7 @@ word	param4 ;
 {
 	extern byte_ptr		base_ptr ;
 
-	word				coded[PLUS_ENCODED_SIZE] ;
+	word				coded[PLUS_ENCODED_SIZE_N] ;
 	byte_ptr			ptr ;
 	register word		i ;
 
@@ -868,7 +868,7 @@ word	offset ;
 */
 
 boolean		saved = FALSE ;
-word		saved_stack_space[STACK_SIZE] ;
+word		saved_stack_space[STACK_SIZE_N] ;
 word		*saved_stack_var_ptr ;
 word		*saved_stack ;
 word		saved_pc_page ;

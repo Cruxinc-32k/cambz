@@ -15,7 +15,7 @@
 **		different for MSDOS Compilers ("byte_ptr" is huge).
 */
 
-byte	p_buff_strt[MAX_LINE_LENGTH] ;
+byte	p_buff_strt[MAX_LINE_LENGTH_N] ;
 byte	*p_buff_ptr ;
 byte	*p_buff_end ;
 

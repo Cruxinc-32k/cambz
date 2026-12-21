@@ -10,7 +10,7 @@
 #define		HEX_DISPLAY(n)		hex_display(n)
 #define		NEW_LINE()			new_line()
 
-#define		MAX_CHARS_PER_WORD	(PLUS_CHARS_PER_WORD)
+#define		MAX_CHARS_PER_WORD	(PLUS_CHARS_PER_WORD_N)
 #define		VOCAB_BUFFER_SIZE	(MAX_CHARS_PER_WORD+3)
 #define		BYTE_DISPLAY(x)		hex_digit((x),2)
 

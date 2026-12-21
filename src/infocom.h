@@ -78,31 +78,52 @@ typedef		byte_ptr		property ;
 #endif	/* FALSE */
 
 #ifndef	TRUE
-#define		TRUE						(!FALSE)
+#define		TRUE						1	/* CambZ: (!FALSE) broke Acorn's cc: see PORTING.md */
 #endif	/* TRUE */
 
 #define		BITS_PER_BYTE				((byte)8)
 #define		BYTE_MASK					((byte)0xFF)
 
-#define		BELL						((char)0x07)
-#define		VERTICAL_TAB				((char)0x0B)
+#define		BELL						0x07
+#define		VERTICAL_TAB				0x0B
 #define		LOCAL_VARS					((byte)0x10)
-#define		MAX_PARAMS					((byte)0x08)
+/*
+**	CambZ: Acorn's compiler never finishes compiling an array whose size has
+**	a cast in it, so each size used for an array has a plain twin, *_N, and
+**	the arrays use those.
+*/
+
+#define		MAX_PARAMS_N				8
+#define		STACK_SIZE_N				0x0400
+#define		TABLE_SIZE_N				0x0100
+#define		MAX_LINE_LENGTH_N			0x0200
+#define		STD_CHARS_PER_WORD_N		6
+#define		STD_ENCODED_SIZE_N			(STD_CHARS_PER_WORD_N/3)
+#define		PLUS_CHARS_PER_WORD_N		9
+#define		PLUS_ENCODED_SIZE_N			(PLUS_CHARS_PER_WORD_N/3)
+
+#define		MAX_PARAMS					((byte)MAX_PARAMS_N)
 
 #define		MAX_BYTES					((word)0xFE00)
-#define		STACK_SIZE					((word)0x0400)
+#define		STACK_SIZE					((word)STACK_SIZE_N)
 #define		BLOCK_SIZE					((word)0x0200)
-#define		TABLE_SIZE					((word)0x0100)
-#define		MAX_LINE_LENGTH				((word)0x0200)
+#define		TABLE_SIZE					((word)TABLE_SIZE_N)
+#define		MAX_LINE_LENGTH				((word)MAX_LINE_LENGTH_N)
 
 #define		MOST_SIGNIFICANT_BYTE(x)	(((word)(x) >> BITS_PER_BYTE) & BYTE_MASK)
 #define		LEAST_SIGNIFICANT_BYTE(x)	((word)(x) & BYTE_MASK)
 
-#define		VERSION_1					((byte)0x01)
-#define		VERSION_2					((byte)0x02)
-#define		VERSION_3					((byte)0x03)
-#define		VERSION_4					((byte)0x04)
-#define		VERSION_5					((byte)0x05)
+/*
+**	CambZ: no casts in constants used as case labels, which Acorn's
+**	compiler cannot compile (see PORTING.md). Likewise BELL, VERTICAL_TAB
+**	and the SH_ codes.
+*/
+
+#define		VERSION_1					0x01
+#define		VERSION_2					0x02
+#define		VERSION_3					0x03
+#define		VERSION_4					0x04
+#define		VERSION_5					0x05
 
 #define		MAX_VERSION					VERSION_5
 
@@ -111,11 +132,11 @@ typedef		byte_ptr		property ;
 
 #define		STD_PAGE(x)					((word)(x) >> BITS_PER_BYTE)
 #define		STD_OFFSET(x)				(((word)(x) & BYTE_MASK) << 1)
-#define		STD_CHARS_PER_WORD			((word)0x06)
+#define		STD_CHARS_PER_WORD			((word)STD_CHARS_PER_WORD_N)
 #define		STD_ENCODED_SIZE			((word)(STD_CHARS_PER_WORD/3))
 #define		PLUS_PAGE(x)				((word)(x) >> 7)
 #define		PLUS_OFFSET(x)				(((word)(x) & 0x7F) << 2)
-#define		PLUS_CHARS_PER_WORD			((word)0x09)
+#define		PLUS_CHARS_PER_WORD			((word)PLUS_CHARS_PER_WORD_N)
 #define		PLUS_ENCODED_SIZE			((word)(PLUS_CHARS_PER_WORD/3))
 
 /*
@@ -150,9 +171,9 @@ typedef		byte_ptr		property ;
 */
 
 #define		SH_EXIT						((int)-1)
-#define		SH_INIT						((int)0)
-#define		SH_NORMAL					((int)1)
-#define		SH_NO_IO					((int)2)
+#define		SH_INIT						0
+#define		SH_NORMAL					1
+#define		SH_NO_IO					2
 
 #define		SH_NO_SIGNAL				((int)0x00)
 #define		SH_CLOSE					((int)0x01)
@@ -624,36 +645,6 @@ dclproto ( extern Void				thinkc_use_window,( word ) )
 dclproto ( extern Void				thinkc_erase_window,( word,word ) )
 dclproto ( extern Void				thinkc_erase_to_eoln,( Void ) )
 
-#ifdef	AMIGAOS
-
-dclproto ( extern VOID				ConFlush,( VOID ) )
-dclproto ( extern VOID				ConCursorOn,( VOID ) )
-dclproto ( extern VOID				ConCursorOff,( VOID ) )
-dclproto ( extern VOID				ConCleanup,( VOID ) )
-dclproto ( extern BOOL				ConSetup,( VOID ) )
-dclproto ( extern UBYTE				ConGetChar,( VOID ) )
-dclproto ( extern char				ConParseChar,( VOID ) )
-dclproto ( extern VOID				ConWrite,( const char *,const int ) )
-dclproto ( extern VOID				ConMove,( const int,const int ) )
-
-dclproto ( extern Void				amiga_signal_init,( int ) )
-dclproto ( extern Void				amiga_signal_quit,( int ) )
-dclproto ( extern Void				amiga_init_io,( Void ) )
-dclproto ( extern Void				amiga_exit_io,( Void ) )
-dclproto ( extern Void				amiga_putchar,( char ) )
-dclproto ( extern Void				amiga_goto_xy,( int,int ) )
-dclproto ( extern int				amiga_get_x,( Void ) )
-dclproto ( extern int				amiga_get_y,( Void ) )
-dclproto ( extern Void				amiga_use_window,( int ) )
-dclproto ( extern Void				amiga_erase_window,( int,int ) )
-dclproto ( extern Void				amiga_save_cursor,( Void ) )
-dclproto ( extern Void				amiga_restore_cursor,( Void ) )
-dclproto ( extern Void				amiga_erase_to_eoln,( Void ) )
-dclproto ( extern int				amiga_time,( Void ) )
-dclproto ( extern int				amiga_kbd_hit,( Void ) )
-dclproto ( extern int				amiga_getch,( Void ) )
-
-#endif	/* AMIGAOS */
 
 /*
 **	File:	jump.c

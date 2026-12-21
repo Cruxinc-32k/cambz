@@ -5,6 +5,28 @@ What CambZ changes in the InfoTaskForce interpreter, and why. The original is
 "Copy the source of ITF 4.02 beta into src/, unchanged"), so `git diff` against
 that commit shows every change. Changes in the source are marked `CambZ:`.
 
+## Only two platforms
+
+CambZ builds for Panos and, for testing, for the host. The code for the original's
+other platforms (Unix terminals, MS-DOS, Amiga, Macintosh) was removed, which
+took the source from 316 KB to 200 KB, small enough for a double-sided DFS floppy
+and easier to read. It was removed mechanically, by:
+
+```sh
+unifdef -UUNIX -USYS_V -UBSD -UTURBOC -UMSC -UMSDOS -UAMIGAOS -UTHINKC -ULSC \
+    -UANSI_ESCAPE -UANSI_COLOR -UCURSES -UCURSES_COLOR -UTERMINFO -UTERMCAP \
+    -UWANT_COLOR -U__TURBOC__ FILE
+```
+
+`original/itf-4.02beta/` keeps it all.
+
+## File names
+
+A DFS floppy allows seven characters in a name, so four modules were renamed:
+`enhanced.c` is `enhance.c`, `plus_fns.c` is `plusfns.c`, `property.c` is
+`prop.c` and `variable.c` is `vars.c`. `infocom.c`, which has `main`, is `cambz.c`:
+Panos's linker names the program after the first module, so it is `cambz-rif`.
+
 ## For the host build
 
 - **`dclproto` never declares prototypes** (`infocom.h`). Under `__STDC__` it
@@ -12,6 +34,24 @@ that commit shows every change. Changes in the source are marked `CambZ:`.
   prototype `( Void )` takes one argument. Acorn's compiler has no prototypes, so
   without them the host builds the same program.
 - **A default `RCFILE`** (`machine.h`): the generic configuration had none.
+
+## For Acorn's compiler
+
+- **No casts in array sizes** (`infocom.h` and the arrays). Acorn's cc 1.6 never
+  finishes compiling an array whose size has a cast in it: `a[((unsigned char)8)+1]`
+  runs until stopped, while `a[8+1]` compiles in seconds. ITF's constants are
+  casts, such as `MAX_PARAMS`, `((byte)0x08)`. Each one used for a size now has a
+  plain twin, such as `MAX_PARAMS_N`, which the arrays use; elsewhere the cast
+  constant is unchanged. Found with `tools/try-cc.sh` and the files it compiled.
+  Beebium's developers traced it in the debugger to a fault of the compiler's
+  first pass: it follows a null pointer in the expression tree and recurses
+  without end, and a real machine does the same.
+- **`TRUE` is `1`**, not `(!FALSE)` (`infocom.h`). A static variable initialised
+  with a constant expression using `!` or `==`, followed by another initialised
+  variable, makes the compiler's second pass fail: `int a = (!0) ; int b = 80 ;`
+  gives "LLBE fails -- program failure in module pass2/Adump/3, please submit a
+  CSR", and `char a = (1==1) ; int b = 80 ;` the same with "Adump/2". `globals.c`
+  failed so, with "pass2/Stack".
 
 ## Batch mode, for testing
 

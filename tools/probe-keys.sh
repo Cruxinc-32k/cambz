@@ -27,7 +27,7 @@ ready() { console read --prompt "$1 ready>" --timeout 600; }
 console stop >/dev/null 2>&1 || true
 trap "console stop >/dev/null 2>&1 || true" EXIT
 rm -f "$floppy_filepath"
-tools/beebium.sh disc create "$floppy_filepath" --title "KEYS"
+tools/disc.sh create "$floppy_filepath" --title "KEYS"
 console launch --preset model-b-plus-32016-copro -- --speed "$SPEED" \
     --floppy "0:$project_dirpath/$floppy_filepath"
 console run "*Panos" --prompt "->" --timeout 120

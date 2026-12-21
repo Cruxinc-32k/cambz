@@ -81,11 +81,11 @@ header			data_head ;
 **	Stack Variables
 */
 
-word			param_stack[MAX_PARAMS+1] ;
-word			default_param_stack[MAX_PARAMS+1] ;
-word			stack_space[STACK_SIZE] ;
+word			param_stack[MAX_PARAMS_N+1] ;
+word			default_param_stack[MAX_PARAMS_N+1] ;
+word			stack_space[STACK_SIZE_N] ;
 
-word			*stack_base			= &stack_space[STACK_SIZE] ;
+word			*stack_base			= &stack_space[STACK_SIZE_N] ;
 word			*stack_var_ptr		= (word *)0 ;
 word			*stack				= (word *)0 ;
 

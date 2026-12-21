@@ -423,7 +423,7 @@ word	coded[] ;
 {
 	extern word			(*find_mode)() ;
 
-	word				data[STD_CHARS_PER_WORD] ;
+	word				data[STD_CHARS_PER_WORD_N] ;
 	word				mode ;
 	word				offset ;
 	register byte		ch ;
@@ -500,7 +500,7 @@ word	coded[] ;
 {
 	extern word			(*find_mode)() ;
 
-	word				data[PLUS_CHARS_PER_WORD] ;
+	word				data[PLUS_CHARS_PER_WORD_N] ;
 	word				mode ;
 	word				offset ;
 	register byte		ch ;

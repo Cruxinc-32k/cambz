@@ -15,7 +15,7 @@
 **		for MSDOS Compilers ("byte_ptr" is huge).
 */
 
-byte		ws_buff_strt[TABLE_SIZE] ;
+byte		ws_buff_strt[TABLE_SIZE_N] ;
 byte		*end_of_sentence ;
 word		num_vocab_words ;
 word		vocab_entry_size ;
@@ -310,8 +310,8 @@ std_parse_buffer ( in_buf_strt,word_buff_strt )
 byte_ptr	in_buf_strt ;
 byte_ptr	word_buff_strt ;
 {
-	word				coded[STD_ENCODED_SIZE] ;
-	byte				the_word[STD_CHARS_PER_WORD + 1] ;
+	word				coded[STD_ENCODED_SIZE_N] ;
+	byte				the_word[STD_CHARS_PER_WORD_N + 1] ;
 	boolean				white_space ;
 	register word		offset ;
 	register byte_ptr	in_buf_end ;
@@ -406,8 +406,8 @@ plus_parse_buffer ( in_buf_strt,word_buff_strt )
 byte_ptr	in_buf_strt ;
 byte_ptr	word_buff_strt ;
 {
-	word				coded[PLUS_ENCODED_SIZE] ;
-	byte				the_word[PLUS_CHARS_PER_WORD + 1] ;
+	word				coded[PLUS_ENCODED_SIZE_N] ;
+	byte				the_word[PLUS_CHARS_PER_WORD_N + 1] ;
 	boolean				white_space ;
 	register word		offset ;
 	register byte_ptr	in_buf_end ;
@@ -578,7 +578,7 @@ byte_ptr	*start ;
 word		length ;
 word		coded[] ;
 {
-	byte	the_word[PLUS_CHARS_PER_WORD + 1] ;
+	byte	the_word[PLUS_CHARS_PER_WORD_N + 1] ;
 
 	if (( length = scan_buffer ( start,length )) != 0 )
 	{
@@ -601,7 +601,7 @@ word		ignore_offset ;
 	register byte_ptr	in_buf_end ;
 	register byte_ptr	wd_ptr ;
 	byte_ptr			char_ptr ;
-	word				coded[PLUS_ENCODED_SIZE] ;
+	word				coded[PLUS_ENCODED_SIZE_N] ;
 
 	init_vocab ( vocab_strt ) ;
 	char_ptr = in_buf_strt + 1 ;
