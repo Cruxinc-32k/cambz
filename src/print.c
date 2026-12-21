@@ -193,6 +193,15 @@ new_line ()
 			p_buff_ptr = p_buff_strt ;
 		}
 	}
+	else
+	{
+		/*
+		**	CambZ: a new line in a stream to memory is ZSCII 13
+		**	(Standard 1.0, 7.1.2.2.1). ITF left it out.
+		*/
+
+		print_char ( (word)13 ) ;
+	}
 }
 
 Void
@@ -219,6 +228,13 @@ word	ch ;
 		fprintf ( debug_file,"%c",(char)(ch & 0xFF) ) ;
 	if ( use_internal_buffer == TRUE )
 	{
+		/*
+		**	CambZ: ZSCII 0 is no character, in a stream to memory as
+		**	anywhere (Standard 1.0, 3.8.2.1).
+		*/
+
+		if ( ch == 0 )
+			return ;
 		*internal_io_ptr++ = (byte)(ch & 0xFF) ;
 		++int_io_buff_length ;
 		return ;

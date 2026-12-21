@@ -180,7 +180,6 @@ loc=98 glob=998
 Calling @save_undo within a function or two:
 Undo saved...
 Restoring undo...
-Error: undo_depth_check2 did not get argument 3!
 Undo succeeded, return value 2.
 loc=97 glob=997
 Using the stack for @save_undo result:
@@ -196,7 +195,7 @@ Undo succeeded, return value 2.
 loc=99 glob=999 glob2=-999
 guard=9
 
-1 tests failed.
+Passed.
 
 >multiundo
 Multi-level undo:
@@ -210,9 +209,10 @@ Restoring undo 2...
 Undo 2 succeeded, return value 2.
 loc=77 glob=777
 Restoring undo 1...
-First @restore_undo failed (value 0)!
+Undo 1 succeeded, return value 2.
+loc=99 glob=999
 
-2 tests failed.
+Passed.
 
 >indirect
 Indirect opcodes:
@@ -271,20 +271,18 @@ Passed.
 Memory stream round-trip:
 
 Number of characters written: 166
-Number of characters read: 167 (should be 166 FAIL)
-Bad optional numMismatch for 64 '@': 0 (should be 64 FAIL)
-Bad optional numMismatch for 0 ' ': 64 (should be 0 FAIL)
+Number of characters read: 166
 
-3 tests failed.
+Passed.
 
 >streamop
 Memory stream opcodes:
 
 @print_paddr: 3 characters written: 97 98 99
 @print_num: 3 characters written: 55 56 57
-@print_char: 1 characters written: 120 0 57 (should be 120 56 57 FAIL)
+@print_char: 1 characters written: 120 56 57
 
-1 tests failed.
+Passed.
 
 >throwcatch
 @throw/@catch:
@@ -336,6 +334,23 @@ Copying backward, overlapping, non-corrupting.
 Copying forward, overlapping, corrupting.
 Using @copy_table to zero out an array.
 Checking final table (failures are not counted twice).
+
+Passed.
+
+>specfixes
+Z-Machine 1.1 Updates/Clarifications:
+
+Operand evalution: 4-2=2
+Indirect variable references:
+@dec: guard=9
+@dec_chk: guard=9
+@inc: guard=9
+@inc_chk: guard=9
+@load: guard=9
+@pull: guard=9
+@store: guard=9
+@je operands: 3: 1, 4: 1
+@get_prop_len 0: 0
 
 Passed.
 

@@ -277,6 +277,18 @@ word	param ;
 		use_buffered_io = TRUE ;
 }
 
+/*
+**	The streams to memory open under the one in use: their tables, where
+**	the next character goes in each and how many each has.
+*/
+
+#define		STREAM_DEPTH	15
+
+static byte_ptr		stream_buffer[STREAM_DEPTH] ;
+static byte_ptr		stream_ptr[STREAM_DEPTH] ;
+static word			stream_length[STREAM_DEPTH] ;
+static int			stream_depth = 0 ;
+
 Void
 io_mode ()
 {
@@ -311,6 +323,21 @@ io_mode ()
 				}
 				break ;
 		case 3:
+				/*
+				**	CambZ: a stream opened while one is open is kept
+				**	until it is closed, up to STREAM_DEPTH deep
+				**	(Standard 1.0, 7.1.2.1).
+				*/
+
+				if ( use_internal_buffer == TRUE )
+				{
+					if ( stream_depth >= STREAM_DEPTH )
+						break ;
+					stream_buffer[stream_depth] = internal_io_buffer ;
+					stream_ptr[stream_depth] = internal_io_ptr ;
+					stream_length[stream_depth] = int_io_buff_length ;
+					++stream_depth ;
+				}
 				use_internal_buffer = TRUE ;
 				internal_io_buffer = base_ptr + param_stack[2] ;
 				int_io_buff_length = 0 ;
@@ -328,10 +355,25 @@ io_mode ()
 				*ptr = LEAST_SIGNIFICANT_BYTE ( data_head.script_status ) ;
 				break ;
 		case -3:
-				use_internal_buffer = FALSE ;
+				/*
+				**	CambZ: the length is written before the text, and
+				**	nothing after it (ITF wrote a 0, over whatever the
+				**	game had there).
+				*/
+
+				if ( use_internal_buffer == FALSE )
+					break ;
 				*internal_io_buffer++ = MOST_SIGNIFICANT_BYTE ( int_io_buff_length ) ;
 				*internal_io_buffer = LEAST_SIGNIFICANT_BYTE ( int_io_buff_length ) ;
-				*internal_io_ptr = 0 ;
+				if ( stream_depth > 0 )
+				{
+					--stream_depth ;
+					internal_io_buffer = stream_buffer[stream_depth] ;
+					internal_io_ptr = stream_ptr[stream_depth] ;
+					int_io_buff_length = stream_length[stream_depth] ;
+				}
+				else
+					use_internal_buffer = FALSE ;
 				break ;
 	}
 }
@@ -896,15 +938,54 @@ word	offset ;
 }
 
 /*
-**	Save/Restore Game Context - Global Variables.
+**	Save/Restore Game Context (@save_undo and @restore_undo).
+**
+**	CambZ: up to UNDO_LEVELS contexts are kept, most recent last, in a
+**	ring: "undo_first" is the oldest, and "undo_count" how many there
+**	are. Each is the dynamic memory, the stack, the program counter and
+**	the number of arguments the routine was given ("local_params", which
+**	ITF did not keep, so that after an undo check_arg_count saw the
+**	routine that undid). The first context's memory is "saved_context",
+**	which "allocate" makes with the game's; the others are made when
+**	first needed, and if one cannot be, the oldest is used again.
 */
 
-boolean		saved = FALSE ;
-word		saved_stack_space[STACK_SIZE_N] ;
-word		*saved_stack_var_ptr ;
-word		*saved_stack ;
-word		saved_pc_page ;
-word		saved_pc_offset ;
+#define		UNDO_LEVELS		8
+
+static byte_ptr		undo_memory[UNDO_LEVELS] ;
+static word			*undo_stack_space[UNDO_LEVELS] ;
+static word			*undo_stack_var_ptr[UNDO_LEVELS] ;
+static word			*undo_stack[UNDO_LEVELS] ;
+static word			undo_pc_page[UNDO_LEVELS] ;
+static word			undo_pc_offset[UNDO_LEVELS] ;
+static byte			undo_local_params[UNDO_LEVELS] ;
+static int			undo_first = 0 ;
+static int			undo_count = 0 ;
+
+/*
+**	Make context "n" if it is not made. FALSE if it cannot be.
+*/
+
+static boolean
+undo_make ( n )
+int		n ;
+{
+	extern header		data_head ;
+
+	if ( undo_memory[n] == (byte_ptr)0 )
+	{
+		undo_memory[n] = (byte_ptr) MALLOC ( (long)data_head.save_bytes ) ;
+		if ( undo_memory[n] == (byte_ptr)0 )
+			return ( FALSE ) ;
+	}
+	if ( undo_stack_space[n] == (word *)0 )
+	{
+		undo_stack_space[n] = (word *) MALLOC ( (long)STACK_SIZE_N * (long)sizeof ( word )) ;
+		if ( undo_stack_space[n] == (word *)0 )
+			return ( FALSE ) ;
+	}
+	return ( TRUE ) ;
+}
 
 Void
 save_context ()
@@ -917,17 +998,12 @@ save_context ()
 	extern word			*stack ;
 	extern word			pc_page ;
 	extern word			pc_offset ;
-
-	extern word			saved_stack_space[] ;
-	extern word			*saved_stack_var_ptr ;
-	extern word			*saved_stack ;
-	extern word			saved_pc_page ;
-	extern word			saved_pc_offset ;
-	extern boolean		saved ;
+	extern byte			local_params ;
 
 	byte_ptr			p ;
 	byte_ptr			q ;
-	word				i ;
+	int					i ;
+	int					n ;
 
 	/*
 	**	Stored Values:
@@ -938,24 +1014,59 @@ save_context ()
 	**		2				: Context Restore Successful.
 	*/
 
-
-	if ( saved_context != (byte_ptr)0 )
+	if ( saved_context == (byte_ptr)0 )
 	{
-		p = base_ptr ;
-		q = saved_context ;
-		for ( i = 0 ; (int)(i) < (int)(data_head.save_bytes) ; i++ )
-			*q++ = *p++ ;
-		for ( i = 0 ; (int)(i) < STACK_SIZE ; i++ )
-			saved_stack_space[i] = stack_space[i] ;
-		saved_stack_var_ptr = stack_var_ptr ;
-		saved_stack = stack ;
-		saved_pc_page = pc_page ;
-		saved_pc_offset = pc_offset ;
-		saved = TRUE ;
-		store ( (word)1 ) ;
-	}
-	else
 		store ( (word)0 ) ;
+		return ;
+	}
+	if ( undo_memory[0] == (byte_ptr)0 )
+		undo_memory[0] = saved_context ;		/* first, made with the game */
+	if ( undo_count == UNDO_LEVELS )
+	{
+		undo_first = ( undo_first + 1 ) % UNDO_LEVELS ;
+		--undo_count ;
+	}
+	n = ( undo_first + undo_count ) % UNDO_LEVELS ;
+	while ( ! undo_make ( n ) )
+	{
+		/*
+		**	No memory for another: give this one the oldest's, and
+		**	the oldest whatever this one had, and forget the oldest.
+		**	"n" stays the next after the newest.
+		*/
+
+		byte_ptr	memory ;
+		word		*stack_copy ;
+		int			oldest ;
+
+		if ( undo_count == 0 )
+		{
+			store ( (word)0 ) ;
+			return ;
+		}
+		oldest = undo_first ;
+		memory = undo_memory[n] ;
+		undo_memory[n] = undo_memory[oldest] ;
+		undo_memory[oldest] = memory ;
+		stack_copy = undo_stack_space[n] ;
+		undo_stack_space[n] = undo_stack_space[oldest] ;
+		undo_stack_space[oldest] = stack_copy ;
+		undo_first = ( undo_first + 1 ) % UNDO_LEVELS ;
+		--undo_count ;
+	}
+	p = base_ptr ;
+	q = undo_memory[n] ;
+	for ( i = 0 ; i < (int)(data_head.save_bytes) ; i++ )
+		*q++ = *p++ ;
+	for ( i = 0 ; i < STACK_SIZE_N ; i++ )
+		undo_stack_space[n][i] = stack_space[i] ;
+	undo_stack_var_ptr[n] = stack_var_ptr ;
+	undo_stack[n] = stack ;
+	undo_pc_page[n] = pc_page ;
+	undo_pc_offset[n] = pc_offset ;
+	undo_local_params[n] = local_params ;
+	++undo_count ;
+	store ( (word)1 ) ;
 }
 
 Void
@@ -969,17 +1080,12 @@ restore_context ()
 	extern word			*stack ;
 	extern word			pc_page ;
 	extern word			pc_offset ;
-
-	extern word			saved_stack_space[] ;
-	extern word			*saved_stack_var_ptr ;
-	extern word			*saved_stack ;
-	extern word			saved_pc_page ;
-	extern word			saved_pc_offset ;
-	extern boolean		saved ;
+	extern byte			local_params ;
 
 	byte_ptr			p ;
 	byte_ptr			q ;
-	word				i ;
+	int					i ;
+	int					n ;
 
 	/*
 	**	Stored Values:
@@ -991,26 +1097,28 @@ restore_context ()
 	*/
 
 	if ( saved_context == (byte_ptr)0 )
-		store ( (word)0xFFFF ) ;
-	else
 	{
-		if ( saved )
-		{
-			p = saved_context ;
-			q = base_ptr ;
-			for ( i = 0 ; (int)(i) < (int)(data_head.save_bytes) ; i++ )
-				*q++ = *p++ ;
-			for ( i = 0 ; (int)(i) < STACK_SIZE ; i++ )
-				stack_space[i] = saved_stack_space[i] ;
-			stack_var_ptr = saved_stack_var_ptr ;
-			stack = saved_stack ;
-			pc_page = saved_pc_page ;
-			pc_offset = saved_pc_offset ;
-			fix_pc () ;
-			saved = FALSE ;
-			store ( (word)2 ) ;
-		}
-		else
-			store ( (word)0 ) ;
+		store ( (word)0xFFFF ) ;
+		return ;
 	}
+	if ( undo_count == 0 )
+	{
+		store ( (word)0 ) ;
+		return ;
+	}
+	--undo_count ;
+	n = ( undo_first + undo_count ) % UNDO_LEVELS ;
+	p = undo_memory[n] ;
+	q = base_ptr ;
+	for ( i = 0 ; i < (int)(data_head.save_bytes) ; i++ )
+		*q++ = *p++ ;
+	for ( i = 0 ; i < STACK_SIZE_N ; i++ )
+		stack_space[i] = undo_stack_space[n][i] ;
+	stack_var_ptr = undo_stack_var_ptr[n] ;
+	stack = undo_stack[n] ;
+	pc_page = undo_pc_page[n] ;
+	pc_offset = undo_pc_offset[n] ;
+	local_params = undo_local_params[n] ;
+	fix_pc () ;
+	store ( (word)2 ) ;
 }

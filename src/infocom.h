@@ -267,7 +267,8 @@ typedef		plus_object HUGE			*plus_object_ptr ;
 #define		STD_WORD_MASK				((byte)0x20)
 #define		PLUS_WORD_MASK				((byte)0x40)
 #define		STD_PROPERTY_LENGTH(p)		((*(p) >> STD_PROP_NUM_BITS) + 1)
-#define		PLUS_PROPERTY_LENGTH(p)		PLUS_PROPERTY_NUMBER(p)
+/* CambZ: a length of 0 in the second size byte is 64 (Standard 1.0, 12.4.2.1.1) */
+#define		PLUS_PROPERTY_LENGTH(p)		(PLUS_PROPERTY_NUMBER(p) == 0 ? 64 : PLUS_PROPERTY_NUMBER(p))
 #define		STD_PROPERTY_NUMBER(p)		(*(p) & STD_PROP_NUM_MASK)
 #define		PLUS_PROPERTY_NUMBER(p)		(*(p) & PLUS_PROP_NUM_MASK)
 

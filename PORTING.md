@@ -108,9 +108,10 @@ with `(word)( ... )`. `tools/fix-acorn-c.py` rewrote the source:
 - a mask in each narrowing cast of something wider: `(word)(e & 0xFFFF)`,
   `(byte)(e & 0xFF)`.
 
-Run it again after changing the source. It should list only four casts in
-macros, each harmless: two in `options.c` and one in `prop.c` whose values fit,
-and `(word)TIME_FUNCTION` in `czio.c`, stored straight into a `word`.
+Run it again after changing the source. It should list only five casts in
+macros, each harmless: two in `options.c` and two in `prop.c` (the lengths of
+properties, at most 64) whose values fit, and `(word)TIME_FUNCTION` in
+`czio.c`, stored straight into a `word`.
 
 The `-d` trace prints with `%lx`, since `%lX` prints in decimal. `>>` on a
 negative `int` is a logical shift, but ITF never shifts a negative number:
@@ -240,6 +241,18 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **Undo** (`save_context` and `restore_context` in `plusfns.c`) keeps the
+  number of arguments the routine was given, which ITF did not, so that after
+  an undo `check_arg_count` was answered for the routine that undid. It keeps
+  up to eight levels, made as they are needed, the oldest given up when there
+  is no memory for another; ITF kept one.
+- **Output stream 3** (`io_mode` in `plusfns.c`, `print_char` and `new_line`
+  in `print.c`): ITF wrote a 0 after the text, over the game's own bytes; wrote
+  ZSCII 0, which is no character; left out a new line, which is 13; and kept
+  one stream, where a game may open 16, one inside another.
+- **Properties of length 64** (`PLUS_PROPERTY_LENGTH` in `infocom.h`): a length
+  of 0 in the second size byte is 64.
+- **`get_prop_len 0`** (`prop.c`) is 0. ITF read the byte before the story.
 - **The lower window's cursor, kept when a version 5 game writes in the upper
   window** (`set_current_window` in `enhance.c`). ITF chose the upper window
   first and saved the cursor after; on Panos choosing a window, a VDU text
@@ -274,10 +287,8 @@ against each story, comparing the transcript with `tests/NAME.out`. The stories
 come from `tools/fetch-stories.sh`. The expected transcripts record the
 interpreter as it is, bugs included; a fix changes them, in the same commit.
 
-Known faults still recorded there: CZECH stops at test 273 (Standard 1.0's
-properties of length 64); Praxix fails `undo`, `multiundo`, `streamtrip`
-and `streamop`, and its `specfixes` test (not run) reads outside memory
-in `get_prop_len 0`.
+CZECH passes all its 425 tests, and Praxix all of its own, `specfixes`
+included.
 
 `tools/check-panos.sh` plays the same tests on an emulated machine, with the
 program `tools/build-panos.sh` built, and compares each transcript with the

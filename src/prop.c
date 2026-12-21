@@ -402,6 +402,17 @@ word	prop_num;
 
 	register property	p ;
 
+	/*
+	**	CambZ: the length of property 0, which is no property, is 0
+	**	(Standard 1.0, 15: get_prop_len 0). ITF read the byte before
+	**	the story.
+	*/
+
+	if ( prop_num == 0 )
+	{
+		store ( (word)0 ) ;
+		return ;
+	}
 	p = base_ptr + prop_num - 1 ;
 	store ( (word) STD_PROPERTY_LENGTH ( p ) ) ;
 }
@@ -414,6 +425,17 @@ word	prop_num;
 
 	register property	p ;
 
+	/*
+	**	CambZ: the length of property 0, which is no property, is 0
+	**	(Standard 1.0, 15: get_prop_len 0). ITF read the byte before
+	**	the story.
+	*/
+
+	if ( prop_num == 0 )
+	{
+		store ( (word)0 ) ;
+		return ;
+	}
 	p = base_ptr + prop_num - 1 ;
 	if ( ( *p & NEXT_BYTE_IS_LENGTH ) == 0 )
 	{
