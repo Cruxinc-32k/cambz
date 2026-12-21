@@ -117,7 +117,7 @@ games)
         readme_filepath=build/title/$name-readme-txt
         {
             printf '%s\n' \
-                "$title, played with CAMBZ, on Panos and the Acorn 32016 Second Processor" \
+                "$title. Play on a Z-machine interpreter, such as CAMBZ." \
                 "" \
                 "To play from this disc, in drive 0, type at the Panos prompt:" \
                 "   set dir dfs::0" \
@@ -132,10 +132,6 @@ games)
                 "   cambz $name-dat" \
                 ""
             printf '%s\n' "$save_note"
-            printf '%s\n' \
-                "" \
-                "CAMBZ is ITF 4.02, the InfoTaskForce Z-machine interpreter, ported to" \
-                "Panos by Dr Robert Smallshire and Claude Opus, 2026. The game is unchanged."
         } > "$readme_filepath"
         for entry in "r.cambz build/panos/cambz-rif" "d.$name $story_filepath" \
                 "d.title $picture_filepath" "e.install $install_filepath" \
