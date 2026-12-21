@@ -318,7 +318,13 @@ ret_true ()
 	**	Call the current "rtn" opcode ...
 	*/
 
-	(*jmp_op1[0x0B])( TRUE ) ;
+	{								/* CambZ: not (*jmp_op1[n])(), see PORTING.md */
+
+		proc_ptr	op = jmp_op1[0x0B] ;
+
+		(*op)( TRUE ) ;
+
+	}
 }
 
 Void
@@ -330,7 +336,13 @@ ret_false ()
 	**	Call the current "rtn" opcode ...
 	*/
 
-	(*jmp_op1[0x0B])( FALSE ) ;
+	{								/* CambZ: not (*jmp_op1[n])(), see PORTING.md */
+
+		proc_ptr	op = jmp_op1[0x0B] ;
+
+		(*op)( FALSE ) ;
+
+	}
 }
 
 Void
@@ -353,7 +365,13 @@ rts ()
 	**	Call the current "rtn" opcode ...
 	*/
 
-	(*jmp_op1[0x0B])( *stack++ ) ;
+	{								/* CambZ: not (*jmp_op1[n])(), see PORTING.md */
+
+		proc_ptr	op = jmp_op1[0x0B] ;
+
+		(*op)( *stack++ ) ;
+
+	}
 }
 
 Void

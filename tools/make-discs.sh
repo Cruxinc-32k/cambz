@@ -14,7 +14,7 @@ mkdir -p dist
 disc() { tools/disc.sh "$@"; }
 
 # Modules on each side of the source disc, about half the source on each
-side0_modules="cambz plusfns io input file options"
+side0_modules="cambz plusfns czio input czfile options"
 side2_modules="message object globals init jump prop interp page print enhance vars support fns status"
 
 case $1 in

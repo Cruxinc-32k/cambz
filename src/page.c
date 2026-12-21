@@ -75,8 +75,9 @@ word		num_pages ;
 	
 	page_strt = ptr ;
 	page_ptr = strt_page_table ;
-	while ( num_pages-- )
+	while ( num_pages != 0 )	/* CambZ: not x--, see PORTING.md */
 	{
+		--num_pages ;
 		page_ptr -> page = EMPTY_PAGE ;
 		page_ptr -> count = 0 ;
 		++page_ptr ;

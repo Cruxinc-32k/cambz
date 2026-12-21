@@ -157,7 +157,10 @@ execute_opcode ()
 						operand4 ( opcode ) ;
 					}
 					else
-						(*jmp_op0[opcode & 0x0F])() ;
+						{								/* CambZ: not (*jmp_op0[n])(), see PORTING.md */
+							proc_ptr	op = jmp_op0[opcode & 0x0F] ;
+							(*op)() ;
+						}
 				}
 			}
 		}
@@ -187,7 +190,10 @@ register word	opcode ;
 	param1 = load ((int)(( opcode >> 4 ) & 0x03 )) ;
 	if ( debug )
 		fprintf ( debug_file,"\t1 Parameter : $%04X",param1 ) ;
-	(*jmp_op1[opcode & 0x0F])( param1 ) ;
+	{								/* CambZ: not (*jmp_op1[n])(), see PORTING.md */
+		proc_ptr	op = jmp_op1[opcode & 0x0F] ;
+		(*op)( param1 ) ;
+	}
 }
 
 Void
@@ -215,14 +221,20 @@ register word	opcode ;
 		fprintf ( debug_file,"\t2 Parameters: $%04X $%04X",param1,param2 ) ;
 	opcode &= 0x1F ;
 	if ( operands[opcode] )
-		(*jmp_op2[opcode])( param1,param2 ) ;
+		{								/* CambZ: not (*jmp_op2[n])(), see PORTING.md */
+			proc_ptr	op = jmp_op2[opcode] ;
+			(*op)( param1,param2 ) ;
+		}
 	else
 	{
 		param_ptr = &param_stack[0] ;
 		*param_ptr++ = 2 ;
 		*param_ptr++ = param1 ;
 		*param_ptr++ = param2 ;
-		(*jmp_op2[opcode])() ;
+		{								/* CambZ: not (*jmp_op2[n])(), see PORTING.md */
+			proc_ptr	op = jmp_op2[opcode] ;
+			(*op)() ;
+		}
 	}
 }
 

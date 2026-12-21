@@ -32,8 +32,9 @@ console run "*Panos" --prompt "->" --timeout 120
 panos "set date 20-dec-86 12:00"
 panos "dfs::0.install" 600
 panos "build" 6000
-# Make room for the program on side 0 of the floppy, which is only a copy.
-panos "delete dfs::0.*-c -noconfirm" 300
-panos "copy cambz-rif -to dfs::0" 300
-console get cambz-rif --to build/panos
+# Make room for the program (over 100 KB) on side 2 of the floppy, which is
+# only a copy.
+panos "delete dfs::2.* -noconfirm" 300
+panos "copy cambz-rif -to dfs::2" 600
+console get ::2.cambz-rif --to build/panos
 ls -l build/panos/cambz-rif

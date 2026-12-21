@@ -25,8 +25,11 @@ word	*dst ;
 		src += dst_size ;
 		dst += dst_size ;
 		src_size -= dst_size ;
-		while ( src_size-- )
+		while ( src_size != 0 )	/* CambZ: not x--, see PORTING.md */
+		{
+			--src_size ;
 			*dst++ = *src++ ;
+		}
 	}
 }
 
@@ -47,8 +50,9 @@ plus_compare2 ()
 	num_words = *ptr++ ;
 	addr_page = address / BLOCK_SIZE ;
 	addr_offset = address % BLOCK_SIZE ;
-	while ( num_words-- != 0 )
+	while ( num_words != 0 )	/* CambZ: not x--, see PORTING.md */
 	{
+		--num_words ;
 		if ( data == get_word ( &addr_page,&addr_offset ) )
 		{
 			address = ( addr_page * BLOCK_SIZE ) + addr_offset - 2 ;
@@ -84,8 +88,9 @@ adv_compare2 ()
 	num_words = *ptr++ ;
 	inc = *ptr & 0x7F ;
 	data_size = *ptr & 0x80 ;
-	while ( num_words-- )
+	while ( num_words != 0 )	/* CambZ: not x--, see PORTING.md */
 	{
+		--num_words ;
 		addr_page = address / BLOCK_SIZE ;
 		addr_offset = address % BLOCK_SIZE ;
 		if ( data_size != 0 )
@@ -126,7 +131,13 @@ word	address ;
 	**	Call the current "gosub" opcode ...
 	*/
 
-	(*jmp_op2[0x20])() ;
+	{								/* CambZ: not (*jmp_op2[n])(), see PORTING.md */
+
+		proc_ptr	op = jmp_op2[0x20] ;
+
+		(*op)() ;
+
+	}
 }
 
 Void
@@ -458,7 +469,13 @@ word	address ;
 	**	Call the current "gosub" opcode ...
 	*/
 
-	(*jmp_op2[0x20])() ;
+	{								/* CambZ: not (*jmp_op2[n])(), see PORTING.md */
+
+		proc_ptr	op = jmp_op2[0x20] ;
+
+		(*op)() ;
+
+	}
 
 	execute_opcode () ;
 	value = *stack++ ;
@@ -734,8 +751,11 @@ print_text ()
 			count = line_width ;
 			addr_page = address / BLOCK_SIZE ;
 			addr_offset = address % BLOCK_SIZE ;
-			while ( count-- )
+			while ( count != 0 )	/* CambZ: not x--, see PORTING.md */
+			{
+				--count ;
 				print_char ( (word) get_byte ( &addr_page,&addr_offset ) ) ;
+			}
 			if ( --num_lines )
 			{
 				/*

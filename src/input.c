@@ -95,8 +95,11 @@ word	vocab ;
 	p = main_vocab_list ;
 	num = *p++ ;
 	q = ws_buff_strt ;
-	while ( num-- )
+	while ( num != 0 )			/* CambZ: not x--, see PORTING.md */
+	{
+		--num ;
 		*q++ = *p++ ;
+	}
 	end_of_sentence = q ;
 	r = (byte *)ws_table ;
 	while ( *r != '\0' )
@@ -567,8 +570,11 @@ word		size ;
 
 	if ( length > size )
 		length = size ;
-	while ( length-- )
+	while ( length != 0 )		/* CambZ: not x--, see PORTING.md */
+	{
+		--length ;
 		*buffer++ = *start++ ;
+	}
 	*buffer = 0 ;
 }
 

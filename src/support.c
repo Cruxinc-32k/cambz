@@ -190,7 +190,8 @@ next_byte ()
 
 	register byte_ptr	ptr ;
 
-	ptr = prog_block_ptr + pc_offset++ ;
+	ptr = prog_block_ptr + pc_offset ;		/* CambZ: not x--, see PORTING.md */
+	++pc_offset ;
 	if ( pc_offset == BLOCK_SIZE )
 		fix_pc () ;
 	return ( *ptr ) ;

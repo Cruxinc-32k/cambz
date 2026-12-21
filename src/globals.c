@@ -313,3 +313,14 @@ int		operands[] =	{
 							0,		/*	illegal_opcode			: Opcode 4F	*/
 							0		/*	illegal_opcode			: Opcode 50	*/
 						} ;
+
+/*
+**	CambZ: Acorn's linker refuses a module that refers to other modules but
+**	has no function of its own ("unused link table entries"), so here is one.
+*/
+
+int
+cz_globals ()
+{
+	return ( 0 ) ;
+}

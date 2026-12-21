@@ -731,8 +731,11 @@ word	param4 ;
 	**				the sound at.
 	*/
 
-	while ( sound-- )
+	while ( sound != 0 )		/* CambZ: not x--, see PORTING.md */
+	{
+		--sound ;
 		PUT_CHAR ( BELL ) ;
+	}
 }
 
 /*ARGSUSED*/

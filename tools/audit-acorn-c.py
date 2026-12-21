@@ -7,7 +7,20 @@ and when it switches on one (see the chess project's docs/acorn-c-on-panos.md):
 0xFF00 arrives as -256. An argument is safe when the function's parameter is
 itself an unsigned short, because the callee cuts the value back to 16 bits.
 
-2. Right shifts. ">>" on a negative int or long is a logical shift in cc 1.6,
+2. The value of a postfix ++ or -- on an unsigned short ("c = n--", "while
+(n--)") makes the second pass fail: "LLBE fails -- program failure in module
+pass2/Amap". As a statement of its own ("n--;") it is right.
+
+3. A constant division or remainder with an unsigned side, such as
+"((unsigned short)6)/3", makes the second pass fail: "LLBE fails -- program
+failure in module pass2/C-op". The same at run time is right.
+
+4. A call through an element of an array of function pointers, such as
+"(*jmp_op1[n])(x)", makes the second pass fail ("pass2/Not in use", "pass2/
+Register not claimed") or run out of heap. Through a pointer variable it is
+right: "f = jmp_op1[n] ; (*f)(x)", and so is a call through a structure member.
+
+5. Right shifts. ">>" on a negative int or long is a logical shift in cc 1.6,
 where most compilers shift in the sign.
 
     python3 tools/audit-acorn-c.py [FILE.c...]       default: src/*.c
@@ -20,6 +33,9 @@ prints:
   pointer  a function called through a pointer (an opcode table, PrintChar),
            which passes unsigned shorts, with a parameter that is not one
   switch   a switch on an unsigned short, with the case values over 0x7FFF
+  postfix  the value of n++ or n-- on an unsigned short is used
+  divide   a constant "/" or "%" with an unsigned side
+  indirect a call through an element of an array
   shift    ">>" or ">>=" whose left side is signed, so may be negative
 
 Each line is FILE:LINE, what was found, and the expression.
@@ -81,9 +97,8 @@ def _track(loc):
 
 def line_of(node):
     """The line of a node; call it for every node, in the order of the tree."""
-    line = _track(node.get("loc")) or _last_line[0]
     rng = node.get("range", {})
-    _track(rng.get("begin"))
+    line = _track(node.get("loc")) or _track(rng.get("begin")) or _last_line[0]
     _track(rng.get("end"))
     return line
 
@@ -91,6 +106,37 @@ def line_of(node):
 def text_of(filepath, line):
     lines = pathlib.Path(filepath).read_text(errors="replace").splitlines()
     return lines[line - 1].strip() if 0 < line <= len(lines) else ""
+
+
+def constant(node):
+    """Whether an expression is made only of numbers, casts and operators."""
+    for n, _ in walk(node):
+        kind = n.get("kind")
+        if kind == "DeclRefExpr" and n.get("referencedDecl", {}).get("kind") != "EnumConstantDecl":
+            return False
+        if kind in ("CallExpr", "ArraySubscriptExpr", "MemberExpr", "StringLiteral"):
+            return False
+        if kind == "UnaryOperator" and n.get("opcode") in ("*", "&", "++", "--"):
+            return False
+    return True
+
+
+def unsigned_side(node):
+    """Whether an operand is unsigned before the promotions, or holds a cast
+    to an unsigned type (a cast to unsigned char is safe)."""
+    for n, _ in walk(node):
+        t = qualtype(n) if n.get("kind") in ("CStyleCastExpr", "IntegerLiteral") else ""
+        if t in ("unsigned short", "unsigned int", "unsigned long"):
+            return True
+    return False
+
+
+def _callee_kind(call):
+    node = call["inner"][0]
+    while node.get("kind") in ("ImplicitCastExpr", "ParenExpr") or (
+            node.get("kind") == "UnaryOperator" and node.get("opcode") == "*"):
+        node = node["inner"][0]
+    return node.get("kind")
 
 
 def callee_name(call):
@@ -106,6 +152,9 @@ def main(filepaths):
     switches = []            # (file, line, [case values over 0x7FFF])
     taken = {}               # function whose address is taken: (file, line)
     shifts = []              # (file, line, type of the left side)
+    postfixes = []           # (file, line, operator)
+    divides = []             # (file, line, operator)
+    indirects = []           # (file, line, kind of the callee)
     for filepath in filepaths:
         tree = ast(filepath)
         for node, parents in walk(tree):
@@ -123,6 +172,19 @@ def main(filepaths):
                           and grandparent["inner"][0] is parent)
                 if not called:
                     taken.setdefault(node["referencedDecl"]["name"], (filepath, line))
+            elif (node.get("kind") == "UnaryOperator" and node.get("isPostfix")
+                  and qualtype(node["inner"][0]) == USHORT):
+                parent = parents[-1] if parents else {}
+                # Unused: a statement of its own, or the first or third part
+                # of a for (clang's ForStmt holds init, a variable, cond, inc, body)
+                unused = parent.get("kind") == "CompoundStmt" or (
+                    parent.get("kind") == "ForStmt"
+                    and any(parent["inner"][k] is node for k in (0, 3)))
+                if not unused:
+                    postfixes.append((filepath, line, node["opcode"]))
+            elif (node.get("kind") == "BinaryOperator" and node.get("opcode") in ("/", "%")
+                  and constant(node) and any(unsigned_side(c) for c in node["inner"])):
+                divides.append((filepath, line, node["opcode"]))
             elif (node.get("kind") in ("BinaryOperator", "CompoundAssignOperator")
                   and node.get("opcode") in (">>", ">>=")):
                 left = node["inner"][0]
@@ -131,6 +193,10 @@ def main(filepaths):
                 if not promoted.startswith("unsigned") and unpromoted(left) not in (
                         "unsigned short", "unsigned char", "char"):
                     shifts.append((filepath, line, unpromoted(left)))
+            elif node.get("kind") == "CallExpr" and _callee_kind(node) == "ArraySubscriptExpr":
+                indirects.append((filepath, line, _callee_kind(node)))
+                calls.append((filepath, line, callee_name(node),
+                              [unpromoted(a) for a in node["inner"][1:]]))
             elif node.get("kind") == "CallExpr":
                 args = [unpromoted(a) for a in node["inner"][1:]]
                 calls.append((filepath, line, callee_name(node), args))
@@ -168,6 +234,16 @@ def main(filepaths):
     for filepath, line, big in switches:
         cases = f"cases over 0x7FFF: {', '.join(big)}" if big else "no case over 0x7FFF"
         print(f"{filepath}:{line}: switch on unsigned short, {cases}: {text_of(filepath, line)}")
+        found += 1
+    for filepath, line, op in postfixes:
+        print(f"{filepath}:{line}: postfix {op} on unsigned short: {text_of(filepath, line)}")
+        found += 1
+    for filepath, line, op in divides:
+        print(f"{filepath}:{line}: constant {op} with an unsigned side: {text_of(filepath, line)}")
+        found += 1
+    for filepath, line, kind in indirects:
+        what = "an array element" if kind == "ArraySubscriptExpr" else "a structure member"
+        print(f"{filepath}:{line}: call through {what}: {text_of(filepath, line)}")
         found += 1
     for filepath, line, kind in shifts:
         print(f"{filepath}:{line}: shift of {kind}: {text_of(filepath, line)}")

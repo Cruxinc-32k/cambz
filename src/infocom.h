@@ -36,6 +36,18 @@
 #include	"machine.h"
 
 /*
+**	CambZ: Acorn's linker ignores case, and the Panos library defines Stop,
+**	Name, FileName, Allocate, Deallocate and Call, so these are renamed.
+*/
+
+#define		stop						cz_stop
+#define		name						cz_name
+#define		filename					cz_filename
+#define		allocate					cz_allocate
+#define		deallocate					cz_deallocate
+#define		call						cz_call
+
+/*
 **	Universal Type Definitions.
 **
 **	'byte'			- 8 bits	; unsigned.
@@ -133,11 +145,11 @@ typedef		byte_ptr		property ;
 #define		STD_PAGE(x)					((word)(x) >> BITS_PER_BYTE)
 #define		STD_OFFSET(x)				(((word)(x) & BYTE_MASK) << 1)
 #define		STD_CHARS_PER_WORD			((word)STD_CHARS_PER_WORD_N)
-#define		STD_ENCODED_SIZE			((word)(STD_CHARS_PER_WORD/3))
+#define		STD_ENCODED_SIZE			((word)STD_ENCODED_SIZE_N)	/* CambZ: see PORTING.md */
 #define		PLUS_PAGE(x)				((word)(x) >> 7)
 #define		PLUS_OFFSET(x)				(((word)(x) & 0x7F) << 2)
 #define		PLUS_CHARS_PER_WORD			((word)PLUS_CHARS_PER_WORD_N)
-#define		PLUS_ENCODED_SIZE			((word)(PLUS_CHARS_PER_WORD/3))
+#define		PLUS_ENCODED_SIZE			((word)PLUS_ENCODED_SIZE_N)	/* CambZ: see PORTING.md */
 
 /*
 **	Enhanced and Plus Series Windowing Definitions.

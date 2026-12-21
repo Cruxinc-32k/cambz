@@ -27,6 +27,18 @@ A DFS floppy allows seven characters in a name, so four modules were renamed:
 `prop.c` and `variable.c` is `vars.c`. `infocom.c`, which has `main`, is `cambz.c`:
 Panos's linker names the program after the first module, so it is `cambz-rif`.
 
+`file.c` is `czfile.c` and `io.c` is `czio.c`. The Panos library has modules
+named `File` and `IO`, and the linker took ours for them and left out theirs:
+"no definition found for code symbol FindInput" and the like.
+
+## Names
+
+Acorn's linker ignores case, and the Panos library defines `Stop`, `Name`,
+`FileName`, `Allocate`, `Deallocate` and `Call`, which clash with the variables
+`stop` and `name` and the functions `filename`, `allocate`, `deallocate` and
+`call` ("makes unqualified reference to symbol Stop which is multiply defined").
+`infocom.h` renames them with `#define`, to `cz_stop` and so on.
+
 ## For the host build
 
 - **`dclproto` never declares prototypes** (`infocom.h`). Under `__STDC__` it
@@ -56,15 +68,41 @@ Panos's linker names the program after the first module, so it is `cambz-rif`.
   gives "LLBE fails -- program failure in module pass2/Adump/3, please submit a
   CSR", and `char a = (1==1) ; int b = 80 ;` the same with "Adump/2". `globals.c`
   failed so, with "pass2/Stack".
+- **No value of `n++` or `n--` on an unsigned short.** Where the value is used,
+  as in `c = n--`, `while ( n-- )`, `if ( n-- )` or `a[i]++` as an operand, the
+  second pass fails: "LLBE fails -- program failure in module pass2/Amap". The
+  same on a `short`, an `unsigned char` or through a pointer (`*p++`) is right,
+  and so are `--n` and `n--` as a statement of its own. The nine loops `while
+  ( n-- )` are `while ( n != 0 ) { --n ; ... }`; none uses `n` after the loop.
+- **No constant `/` or `%` with an unsigned side.** `((unsigned short)6)/3`,
+  `((unsigned)6)%3` and `6/((unsigned short)3)` fail in the second pass with
+  "pass2/C-op"; `*`, `-`, shifts and the same division at run time are right.
+  `STD_ENCODED_SIZE` and `PLUS_ENCODED_SIZE` are the casts of their plain twins.
+- **No call straight through an array of function pointers.** `(*t[i])()` fails
+  in the second pass ("pass2/Not in use", "pass2/Register not claimed") or with
+  "Heap failure -- Cannot extend heap", even `(*t[1])()`. Through a variable it
+  is right, so the nine calls through the opcode tables `jmp_op0` to `jmp_op2`
+  are `{ proc_ptr op = jmp_op1[n] ; (*op)( x ) ; }`. A call through a global
+  pointer, such as `PrintChar`, or a structure member is right.
+- **A module with no function cannot refer to others.** `globals.c` has only
+  data, among it the opcode tables of pointers to other modules' functions,
+  and the linker refused it: "Fatal error: unused link table entries in module
+  globals". One function, `cz_globals`, cures it.
+- After one of these failures, later compiles on the same machine may give
+  "internal error", "Heap failure -- Cannot extend heap" or hang, so test each
+  suspect on a fresh machine (`tools/probe-cc.sh`).
+
+`tools/audit-acorn-c.py` finds the last three faults in the source, and the
+unsigned shorts and right shifts that cc 1.6 compiles differently.
 
 ## Batch mode, for testing
 
-- **`-b`**: a fixed random seed (`seed_random` in `io.c`), no `[MORE]`, and input
+- **`-b`**: a fixed random seed (`seed_random` in `czio.c`), no `[MORE]`, and input
   echoed. Transcripts then depend only on the story and the commands.
 - **`-i FILE`**: read the commands from a file instead of the keyboard. Panos's
   own `-input` redirection is for its utilities, and a C program cannot rely on it.
 - Options may be in several arguments (`main` in `infocom.c`).
-- All keyboard input goes through `cz_input_char` (`io.c`), which reads the file
+- All keyboard input goes through `cz_input_char` (`czio.c`), which reads the file
   in batch mode, `GET_CH` for a single key, or `getchar`.
 - The single-key read of versions 4 and 5 (`plus_fns.c`) ends the game at the end
   of the input, as the line read did, instead of looping for ever.
