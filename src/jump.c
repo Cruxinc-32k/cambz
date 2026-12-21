@@ -234,6 +234,14 @@ word	value ;
 
 	if ( (int)(pc_page) == EMPTY_PAGE )
 	{
+		/*
+		**	CambZ: the value goes on the stack, where "special_gosub ()"
+		**	takes it from. ITF returned without it, so that a timed
+		**	read's routine returned the page under it, and the program
+		**	went on from wherever the next word on the stack said.
+		*/
+
+		*(--stack) = value ;
 		stop = TRUE ;
 		return ;
 	}
@@ -300,6 +308,14 @@ word	value ;
 
 	if ( (int)(pc_page) == EMPTY_PAGE )
 	{
+		/*
+		**	CambZ: the value goes on the stack, where "special_gosub ()"
+		**	takes it from. ITF returned without it, so that a timed
+		**	read's routine returned the page under it, and the program
+		**	went on from wherever the next word on the stack said.
+		*/
+
+		*(--stack) = value ;
 		stop = TRUE ;
 		return ;
 	}

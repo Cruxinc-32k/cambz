@@ -24,6 +24,10 @@ for name in advent catseye dejavu moonglow; do
     fetch "$archive_url/games/zcode/$name.z3"
 done
 
+# Version 5: ZSnake, which plays in real time, for timed reads ("`" in a
+# test's commands is a key not pressed: the time runs out there)
+fetch "$archive_url/games/zcode/zsnake.z5"
+
 # Conformance tests: CZECH (with its expected output) and Praxix
 fetch "$archive_url/infocom/interpreters/tools/czech_0_8.zip"
 fetch "$archive_url/infocom/interpreters/tools/praxix.zip"

@@ -26,6 +26,7 @@ story_for() {
         dejavu)  echo "$stories_dirpath/dejavu.z3" ;;
         czech)   echo "$stories_dirpath/czech/czech.z5" ;;
         praxix)  echo "$stories_dirpath/praxix/praxix.z5" ;;
+        zsnake)  echo "$stories_dirpath/zsnake.z5" ;;
         *)       echo "check-host: no story for test $1" >&2; exit 1 ;;
     esac
 }

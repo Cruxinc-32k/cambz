@@ -71,6 +71,7 @@ test)
     add 2.d.dejavu "$stories_dirpath/dejavu.z3"
     add 2.d.czech "$stories_dirpath/czech/czech.z5"
     add 2.d.praxix "$stories_dirpath/praxix/praxix.z5"
+    add 2.d.zsnake "$stories_dirpath/zsnake.z5"
     for name in advent catseye dejavu; do
         [ -e "build/title/$name-pic" ] && add "2.k.$name" "build/title/$name-pic"
     done

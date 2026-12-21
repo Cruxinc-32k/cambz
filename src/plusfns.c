@@ -478,9 +478,33 @@ wait_for_key ( time_out,address )
 word	time_out ;
 word	address ;
 {
+	extern FILE		*batch_input ;
+
 	register word	delay ;
 	register long	now ;
 	register long	next ;
+	int				ch ;
+
+	/*
+	**	CambZ: in batch mode a "`" in the commands is a key not pressed:
+	**	the time runs out there at once, and the routine is called. Any
+	**	other character is a key pressed in time.
+	*/
+
+	if ( batch_input != (FILE *)0 )
+	{
+		for ( ;; )
+		{
+			if (( ch = getc ( batch_input )) != '`' )
+			{
+				if ( ch != EOF )
+					ungetc ( ch,batch_input ) ;
+				return ( TRUE ) ;
+			}
+			if ( special_gosub ( address ) != 0 )
+				return ( FALSE ) ;
+		}
+	}
 
 	do
 	{
@@ -619,11 +643,15 @@ word	type ;
 			display ( "Bad loc num" ) ;
 			vars = LOCAL_VARS - 1 ;
 		}
+		/*
+		**	CambZ: arguments beyond the routine's local variables are
+		**	dropped, without a word (Standard 1.0, 6.4.4.1). ITF printed
+		**	"Bad optional num", which Inform's library gives cause for
+		**	(Curses, listing objects).
+		*/
+
 		if ( num_params > vars )
-		{
-			display ( "Bad optional num" ) ;
 			num_params = vars ;
-		}
 		vars -= num_params ;
 		while ( num_params-- )
 			*(--stack) = *param_ptr++ ;
