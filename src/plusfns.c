@@ -357,14 +357,21 @@ get_key ()
 	linecount = 0 ;
 	if ( param_stack[1] == 1 )
 	{
-		if ( (int)(param_stack[0]) < 3 )
+		/*
+		**	CambZ: a time of 0 is no time limit, and the time is passed
+		**	on in tenths of a second, the unit of "ONE_SECOND". Divided
+		**	by 10, a time under a second was 0, which "wait_for_key ()"
+		**	took for 65536.
+		*/
+
+		if ( ( (int)(param_stack[0]) < 3 ) || ( param_stack[2] == 0 ) )
 		{
 			store ( read_the_key () ) ;
 			return ;
 		}
 		else
 		{
-			if ( wait_for_key ( param_stack[2]/10,param_stack[3] ) == TRUE )
+			if ( wait_for_key ( param_stack[2],param_stack[3] ) == TRUE )
 			{
 				store ( read_the_key () ) ;
 				return ;

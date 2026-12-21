@@ -175,6 +175,9 @@ read_line ( buffer,old_layout )
 byte_ptr	buffer ;
 boolean		old_layout ;
 {
+	extern boolean		enhanced ;
+	Void				PUT_CHAR () ;
+
 	register byte_ptr	char_ptr ;
 	register byte		buffer_size ;
 	register byte		count ;
@@ -210,6 +213,14 @@ boolean		old_layout ;
 			{
 				--char_ptr ;
 				--count ;
+
+				/*
+				**	CambZ: rub it out. In versions 4 and 5, where the
+				**	interpreter echoes the keys, "read_char ()" did not.
+				*/
+
+				if ( enhanced )
+					PUT_CHAR ( '\b' ) ;
 			}
 		}
 		else

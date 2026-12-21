@@ -27,7 +27,9 @@
 **		TIME_FUNCTION	: Time function ( returning a long ) used to seed
 **						  the random number generator.
 **		ONE_SECOND		: The value used by "TIME_FUNCTION" to indicate the
-**						  passing of one second of real time.
+**						  passing of a tenth of a second of real time,
+**						  the unit of a timed read (CambZ: it was one
+**						  second, and the time divided by 10).
 **		INIT_SIGNAL		: Routine to perform any special initialisation for
 **						  signal trapping routines.
 **		SIGNAL_QUIT		: Routine to perform any signal cleanup and/or handling.
@@ -39,6 +41,8 @@
 **						  the I/O routines.
 **		EXIT_IO			: Routine to restore any I/O modes when the
 **						  program exits.
+**		FLUSH_IO		: Routine to send any output held back, before input
+**						  (CambZ).
 **		PUT_CHAR		: Routine to send a character to "stdout".
 **		GOTO_XY			: Routine to move the cursor to a given screen position.
 **		GET_X			: Routine to get the cursor's x-coordinate.
@@ -130,6 +134,55 @@
 
 
 /*
+**	CambZ: Acorn Panos, on a BBC Micro with a 32016 Second Processor.
+**	Everything but the host build ("-DHOST") is for Panos. The routines
+**	are at the end of "czio.c".
+**
+**	The screen is 80 columns by 25 lines (MODE 3), but the interpreter
+**	uses 79: a character in the last column of a text window's last line
+**	makes the VDU drivers scroll the window at once. "INIT_IO" sets that
+**	size, except in batch mode, which keeps the host's 80 by 24 so that
+**	the transcripts are the same. The time is in
+**	centiseconds, and "ONE_SECOND" is a tenth of a second, the unit of
+**	a timed read.
+**
+**	Panos's own procedures are declared "asm". "PANOS_CHECK" leaves that
+**	out, so that clang can read the Panos code (tools/fix-acorn-c.py
+**	--panos).
+*/
+
+#ifndef	HOST
+
+#ifdef	PANOS_CHECK
+#define		PANOS_ASM
+#else	/* PANOS_CHECK */
+#define		PANOS_ASM		asm
+#endif	/* PANOS_CHECK */
+
+extern long	panos_time () ;
+extern int	panos_get_x () ;
+extern int	panos_get_y () ;
+extern int	panos_get_ch () ;
+extern int	panos_kbd_hit () ;
+
+#define		TIME_FUNCTION	panos_time ()
+#define		ONE_SECOND		10L
+#define		INIT_IO			panos_init_io
+#define		EXIT_IO			panos_exit_io
+#define		FLUSH_IO		panos_flush
+#define		PUT_CHAR		panos_putchar
+#define		GOTO_XY			panos_goto_xy
+#define		GET_X			panos_get_x
+#define		GET_Y			panos_get_y
+#define		USE_WINDOW		panos_use_window
+#define		GET_CH			panos_get_ch
+#define		KBD_HIT			panos_kbd_hit
+#define		ERASE_TO_EOLN	panos_erase_to_eoln
+#define		ERASE_WINDOW	panos_erase_window
+
+#endif	/* HOST */
+
+/*
 **	Default Constant Settings
 */
 
@@ -205,6 +258,10 @@
 #define		EXIT_IO			null_io
 #endif	/* EXIT_IO */
 
+#ifndef	FLUSH_IO
+#define		FLUSH_IO		default_flush	/* CambZ: before input */
+#endif	/* FLUSH_IO */
+
 #ifndef	PUT_CHAR
 #define		PUT_CHAR		default_putchar
 #endif	/* PUT_CHAR */
@@ -225,8 +282,15 @@
 #define		USE_WINDOW		default_use_window
 #endif	/* USE_WINDOW */
 
+/*
+**	CambZ: a function, not "getchar", which "stdio.h" defines as a macro
+**	with arguments: Acorn's preprocessor expands the "#define" below even
+**	when "GET_CH" is defined already and it is skipped, and stops at a
+**	"getchar" without them.
+*/
+
 #ifndef	GET_CH
-#define		GET_CH			getchar
+#define		GET_CH			default_get_ch
 #endif	/* GET_CH */
 
 #ifndef	KBD_HIT

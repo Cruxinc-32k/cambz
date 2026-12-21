@@ -38,9 +38,16 @@ st = OSByte(&r1, &r2, &cbit, a, x, y);    /* 0 on success */
 | `rawkb:` | `fopen("rawkb:","r")`, `getc` | `x`, `y` and RETURN gave 120, 121 and 13, each as soon as it was typed: the library does not wait for a line. Nothing was echoed |
 | `getchar()` afterwards | | "hello" and RETURN gave 5 characters and 10, echoed |
 
-Not yet measured: what happens to ESCAPE inside `rawkb:` or OSBYTE 129 when call
-229 has not made it a key, and whether `OS_RDCH` (SVC 5, Panos Technical Reference
-2.1.6) has a C-callable name.
+**ESCAPE, when call 229 has not made it a key**, does not come back from OSBYTE
+129: Panos ends the program at once with "+++ Fatal event: Escape / +++
+Detected by module Event", and whatever it set, such as a text window or OSBYTE
+4 and 225, stays set (measured with CambZ). That message is the default handler
+of Panos's event 6; a program can install its own with `DeclareEventHandler` in
+module Handler, Panos Programmer's Reference Manual, chapter 12 (found by
+Beebium's developers, not tried). CambZ uses call 229 instead.
+
+Not yet measured: ESCAPE inside `rawkb:`, and whether `OS_RDCH` (SVC 5, Panos
+Technical Reference 2.1.6) has a C-callable name.
 
 ## For CambZ
 
@@ -51,7 +58,7 @@ The Z-machine's input maps onto these as follows:
 | `read_char` (versions 4 and 5) | OSBYTE 129 with a long timeout, repeated, or `getc` on `rawkb:` |
 | `read_char` and `read` with a timeout (versions 4 and 5) | OSBYTE 129, with the timeout in centiseconds. The Z-machine counts tenths of a second |
 | Cursor keys 129 to 132 (up, down, left, right) | OSBYTE 4,1. The BBC's 139, 138, 136 and 137 need translating |
-| Function keys f1 to f12, 133 to 144 | OSBYTE 225,128. BBC f1 to f9 give 129 to 137, so f1 to f9 map to 133 to 141 |
+| Function keys f1 to f12, 133 to 144 | OSBYTE 225. With 225,128 f1 to f9 give 129 to 137, and f8 and f9 the codes of the left and right cursor keys; CambZ uses 225,192, so f0 to f9 give 192 to 201, and maps f1 to f9 to 133 to 141 |
 | Whole lines (`read`) in version 3 | `getchar()`, as now. Or edit the line ourselves over OSBYTE 129, which `read` with a timeout needs in versions 4 and 5 |
 
 A program that changes OSBYTE 4, 225 or 229 must restore them before it ends,

@@ -88,6 +88,13 @@ Acorn's linker ignores case, and the Panos library defines `Stop`, `Name`,
   data, among it the opcode tables of pointers to other modules' functions,
   and the linker refused it: "Fatal error: unused link table entries in module
   globals". One function, `cz_globals`, cures it.
+- **The preprocessor expands `#define` lines that `#ifndef` skips.** With
+  `GET_CH` defined as `panos_get_ch`, the skipped default `#define GET_CH
+  getchar` became `#define panos_get_ch getchar`, and the bare `getchar`, a
+  macro with arguments in `stdio.h`, stopped the compile: "number of macro
+  actual parameters does not agree with definition". The default is now a
+  function, `default_get_ch`. A skipped `#define` must not name a macro with
+  arguments without them.
 - After one of these failures, or a hang stopped with Escape, later compiles
   on the same machine may give "internal error", "Heap failure -- Cannot
   extend heap" or hang, though the same file compiles on a fresh machine. The
@@ -163,12 +170,52 @@ negative.
 - The single-key read of versions 4 and 5 (`plusfns.c`) ends the game at the end
   of the input, as the line read did, instead of looping for ever.
 
+## The screen and keyboard on Panos
+
+The Panos routines are at the end of `czio.c`, under `#ifndef HOST`, and
+`machine.h` names them. In batch mode each one is the default routine, so the
+transcripts stay the host's.
+
+- **The screen** is MODE 3, 80 columns by 25 lines, written through the device
+  `rawvdu:`, which passes VDU codes on (standard output shows them as `[16]`).
+  The interpreter uses 79 columns: a character in the last column of a text
+  window's last line makes the VDU drivers scroll it at once.
+- **The windows** are VDU text windows (VDU 28), so the VDU drivers scroll the
+  lower window by themselves. In versions 1 to 3 the status line, in inverse
+  (VDU 17), is the screen's first line, outside the lower window. A line or a
+  window is erased by making it a text window and clearing that (VDU 12). Where
+  the cursor is comes from the VDU drivers (OSBYTE 134), so text that Panos
+  echoes is counted too.
+- **A line typed in versions 1 to 3** is read by Panos (`getchar`), with its
+  echo and editing, COPY included. **Versions 4 and 5** read single keys
+  (OSBYTE 129) and echo them: the cursor keys give the Z-machine's 129 to 132
+  and f1 to f9 its 133 to 141 (OSBYTE 4 and 225, only while CambZ runs), and
+  DELETE rubs out. In a line, keys outside ASCII and control characters are
+  ignored; ITF ended the line at a cursor key.
+- **ESCAPE** is an ordinary key, 27, while CambZ runs (OSBYTE 229). Panos would
+  otherwise end the program at once, with "Fatal event: Escape", leaving the
+  text window and the keys as CambZ set them. A game is left with its own
+  `quit`. Panos can also send the Escape event to a handler of the program's
+  (`DeclareEventHandler`, Panos Programmer's Reference Manual, chapter 12),
+  should ESCAPE ever need to stop CambZ.
+- **The time** is Panos's `BinaryTime`, in centiseconds; a timed read counts
+  in tenths of a second (`ONE_SECOND`).
+- Output is sent before each wait for a key (`FLUSH_IO`).
+
 ## Bugs fixed
 
 - **`scan_table` compares the whole value with each byte** (`adv_compare2` in
   `plusfns.c`). It compared only the low byte, so 256 matched a zero byte
   (Praxix's `tables`). Panos's compiler, dropping the `(byte)` cast, gave the
   right answer first, which showed the bug.
+- **A timed read of a key** (`get_key` in `plusfns.c`). ITF divided the time,
+  in tenths of a second, by 10, so a time under a second became 0, which
+  `wait_for_key` took for 65536 seconds; and a time of 0, no limit, likewise.
+  The time is now passed on in tenths, and 0 is a read without a limit.
+- **DELETE at the start of a line** (`read_char` in `czio.c`, `read_line` in
+  `input.c`). In versions 4 and 5 every backspace was echoed, so one with
+  nothing to rub out rubbed out the prompt. `read_line` echoes it now, when it
+  takes a character out.
 - **The text buffer of versions 1 to 4** (`read_line`, `std_parse_buffer` and
   `plus_parse_buffer` in `input.c`). ITF stored a count in byte 1 and the text
   from byte 2 for every version, which is the layout of version 5. In versions 1

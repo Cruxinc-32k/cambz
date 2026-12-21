@@ -295,7 +295,19 @@ read_char ()
 
 	if ( enhanced )
 	{
-		if (( in = cz_input_char ( TRUE )) == EOF )
+		/*
+		**	CambZ: a key outside ASCII, such as a cursor key, would end
+		**	the line ("read_line ()"), and a control character such as
+		**	ESCAPE would go into it, so they are ignored here. A
+		**	backspace is echoed by "read_line ()", only if there is a
+		**	character to rub out.
+		*/
+
+		while ((( in = cz_input_char ( TRUE )) != EOF )
+			&& (( in >= 0x80 ) || (( in < ' ' ) && ( in != '\r' )
+				&& ( in != '\n' ) && ( in != '\b' ))))
+			;
+		if ( in == EOF )
 		{
 			/*
 			**	If input is from file, handle EOF
@@ -308,7 +320,8 @@ read_char ()
 			ch = (byte)(in & 0xFF) ;
 		if ( ch == '\r' )
 			ch = '\n' ;
-		PUT_CHAR ( ch ) ;
+		if ( ch != '\b' )
+			PUT_CHAR ( ch ) ;
 	}
 	else
 	{
@@ -341,7 +354,9 @@ cz_input_char ( raw )
 boolean		raw ;
 {
 	extern FILE		*batch_input ;
+	Void			FLUSH_IO () ;
 
+	FLUSH_IO () ;
 	if ( batch_input != (FILE *)0 )
 		return ( getc ( batch_input ) ) ;
 	if ( raw )
@@ -590,6 +605,16 @@ null_io ()
 	*/
 }
 
+/*
+**	CambZ: send the output held back, before waiting for input.
+*/
+
+Void
+default_flush ()
+{
+	fflush ( stdout ) ;
+}
+
 Void
 default_putchar ( c )
 char	c ;
@@ -753,6 +778,12 @@ word	new_font ;
 */
 
 int
+default_get_ch ()
+{
+	return ( getchar () ) ;
+}
+
+int
 default_kbd_hit ()
 {
 	return ( TRUE ) ;
@@ -833,3 +864,548 @@ default_kbd_hit ()
 **	Only compiled if AMIGAOS is defined.
 */
 
+/*
+**	CambZ: Panos I/O Routines.
+**
+**	Only compiled if HOST is not defined.
+**
+**	The screen is driven through the device "rawvdu:", which passes the
+**	VDU drivers' control codes on; standard output and "vdu:" show them
+**	as "[16]" and so on. The keyboard is read with the host's OSBYTE
+**	calls, and the clock is Panos's "BinaryTime".
+**
+**	The upper and lower windows are VDU text windows, so the VDU drivers
+**	scroll the lower window by themselves. In versions 1 to 3 the status
+**	line is the upper window, the screen's first line. A line typed in
+**	versions 1 to 3 is read by Panos, with its echo and editing; versions
+**	4 and 5 read single keys, with the cursor and function keys turned
+**	into codes, and echo them here.
+**
+**	In batch mode ("-b") every routine is the default one, writing to
+**	standard output, so that a transcript can be compared with the host's.
+*/
+
+#ifndef	HOST
+
+extern int		OSByte () PANOS_ASM ;
+extern int		BinaryTime () PANOS_ASM ;
+
+#define		PANOS_COLUMNS		80		/* the screen's width in MODE 3 */
+#define		PANOS_FKEYS			0xC0	/* the code of f0 */
+
+static FILE		*panos_vdu		= (FILE *)0 ;
+static boolean	panos_screen	= FALSE ;	/* the screen is the VDU's */
+static boolean	panos_keys		= FALSE ;	/* cursor and function keys give codes */
+static boolean	panos_inverse	= FALSE ;
+static boolean	panos_upper		= FALSE ;	/* in the upper window */
+static int		panos_top		= -1 ;		/* the text window set, -1 if none */
+static int		panos_bottom	= -1 ;
+
+static Void
+panos_vdu2 ( a,b )
+int		a ;
+int		b ;
+{
+	putc ( a,panos_vdu ) ;
+	putc ( b,panos_vdu ) ;
+}
+
+static Void
+panos_colours ( inverse )
+boolean	inverse ;
+{
+	if ( inverse )
+	{
+		panos_vdu2 ( 17,0 ) ;
+		panos_vdu2 ( 17,129 ) ;
+	}
+	else
+	{
+		panos_vdu2 ( 17,1 ) ;
+		panos_vdu2 ( 17,128 ) ;
+	}
+}
+
+/*
+**	The first line of the lower window.
+*/
+
+static int
+panos_lower_top ()
+{
+	extern boolean	windowing_enabled ;
+	extern word		window_height ;
+	extern word		top_screen_line ;
+	extern int		screen_height ;
+
+	int				top ;
+
+	top = (int)top_screen_line ;
+	if ( windowing_enabled )
+		top += (int)window_height ;
+	if ( top > screen_height - 1 )
+		top = screen_height - 1 ;
+	return ( top ) ;
+}
+
+/*
+**	Where the cursor is on the screen. The VDU drivers count from the
+**	top left-hand corner of the text window.
+*/
+
+static Void
+panos_cursor ( x,y )
+int		*x ;
+int		*y ;
+{
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	fflush ( panos_vdu ) ;
+	OSByte ( &r1,&r2,&cbit,134,0,0 ) ;
+	*x = (int)r1 ;
+	*y = (int)r2 ;
+	if ( panos_top > 0 )
+		*y += panos_top ;
+}
+
+/*
+**	Make lines "top" to "bottom" the text window, keeping the cursor where
+**	it is on the screen if it is in the window, or else putting it on the
+**	nearest line of the window.
+*/
+
+static Void
+panos_window ( top,bottom )
+int		top ;
+int		bottom ;
+{
+	int		x ;
+	int		y ;
+
+	if (( top == panos_top ) && ( bottom == panos_bottom ))
+		return ;
+	if ( panos_top >= 0 )
+		panos_cursor ( &x,&y ) ;
+	else
+	{
+		x = 0 ;
+		y = bottom ;
+	}
+	if ( y < top )
+		y = top ;
+	if ( y > bottom )
+		y = bottom ;
+	putc ( 28,panos_vdu ) ;
+	panos_vdu2 ( 0,bottom ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,top ) ;
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( x,y - top ) ;
+	panos_top = top ;
+	panos_bottom = bottom ;
+}
+
+/*
+**	Make the text window the upper or the lower window, as they are now.
+*/
+
+static Void
+panos_select ()
+{
+	extern int	screen_height ;
+
+	int			lower_top ;
+
+	lower_top = panos_lower_top () ;
+	if ( panos_upper && ( lower_top > 0 ))
+		panos_window ( 0,lower_top - 1 ) ;
+	else
+		panos_window ( lower_top,screen_height - 1 ) ;
+}
+
+/*
+**	Erase the rectangle from column "left" of line "top" to the right of
+**	the screen and line "bottom", by making it a text window and clearing
+**	that. The text window is set again when next needed.
+*/
+
+static Void
+panos_erase ( left,top,bottom )
+int		left ;
+int		top ;
+int		bottom ;
+{
+	if ( panos_inverse )
+		panos_colours ( FALSE ) ;
+	putc ( 28,panos_vdu ) ;
+	panos_vdu2 ( left,bottom ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,top ) ;
+	putc ( 12,panos_vdu ) ;
+	putc ( 26,panos_vdu ) ;
+	panos_top = -1 ;
+	panos_bottom = -1 ;
+	if ( panos_inverse )
+		panos_colours ( TRUE ) ;
+}
+
+/*
+**	Cursor and function keys as codes (OSBYTE 4 and 225), or as Panos's
+**	line editor wants them.
+*/
+
+static Void
+panos_set_keys ( codes )
+boolean	codes ;
+{
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	if ( codes )
+	{
+		OSByte ( &r1,&r2,&cbit,4,1,0 ) ;
+		OSByte ( &r1,&r2,&cbit,225,PANOS_FKEYS,0 ) ;
+	}
+	else
+	{
+		OSByte ( &r1,&r2,&cbit,4,0,0 ) ;
+		OSByte ( &r1,&r2,&cbit,225,1,0 ) ;
+	}
+	panos_keys = codes ;
+}
+
+Void
+panos_init_io ()
+{
+	extern boolean	batch ;
+	extern int		screen_width ;
+	extern int		screen_height ;
+
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	if ( batch )
+		return ;
+	if (( panos_vdu = fopen ( "rawvdu:","w" )) == (FILE *)0 )
+	{
+		printf ( "Cannot open rawvdu:, so the screen is standard output.\n" ) ;
+		return ;
+	}
+	panos_screen = TRUE ;
+	screen_width = 79 ;
+	screen_height = 25 ;
+
+	/*
+	**	ESCAPE is an ordinary key, 27, until the end: Panos would end
+	**	the program with "Fatal event: Escape", leaving the text window
+	**	and the keys as they were set here.
+	*/
+
+	OSByte ( &r1,&r2,&cbit,229,1,0 ) ;
+	panos_vdu2 ( 22,3 ) ;
+	panos_colours ( FALSE ) ;
+	panos_upper = FALSE ;
+	panos_select () ;
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( 0,screen_height - 1 - panos_top ) ;
+}
+
+Void
+panos_exit_io ()
+{
+	extern int	screen_height ;
+
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	if ( panos_keys )
+		panos_set_keys ( FALSE ) ;
+	if ( panos_screen )
+	{
+		OSByte ( &r1,&r2,&cbit,229,0,0 ) ;
+		panos_colours ( FALSE ) ;
+		putc ( 26,panos_vdu ) ;
+		putc ( 31,panos_vdu ) ;
+		panos_vdu2 ( 0,screen_height - 1 ) ;
+		panos_vdu2 ( 13,10 ) ;
+		fclose ( panos_vdu ) ;
+		panos_vdu = (FILE *)0 ;
+		panos_screen = FALSE ;
+	}
+}
+
+Void
+panos_flush ()
+{
+	fflush ( stdout ) ;
+	if ( panos_screen )
+		fflush ( panos_vdu ) ;
+}
+
+Void
+panos_putchar ( c )
+char	c ;
+{
+	extern boolean	enable_screen ;
+	extern int		screen_height ;
+
+	int				lower_top ;
+	int				ch ;
+
+	if ( ! panos_screen )
+	{
+		default_putchar ( c ) ;
+		return ;
+	}
+
+	/*
+	**	The windows may have changed since the text window was set.
+	*/
+
+	lower_top = panos_lower_top () ;
+	if ( panos_upper && ( lower_top > 0 ))
+	{
+		if (( panos_top != 0 ) || ( panos_bottom != lower_top - 1 ))
+			panos_select () ;
+	}
+	else
+	{
+		if (( panos_top != lower_top ) || ( panos_bottom != screen_height - 1 ))
+			panos_select () ;
+	}
+
+	ch = (int)c & 0xFF ;
+	switch ( ch )
+	{
+		case 1:
+				/*
+				**	Normal text.
+				*/
+
+				panos_inverse = FALSE ;
+				panos_colours ( FALSE ) ;
+				break ;
+		case 2:
+				/*
+				**	Inverse text. Bold (3) and underlined (5) text are
+				**	shown as normal: MODE 3 has two colours.
+				*/
+
+				panos_inverse = TRUE ;
+				panos_colours ( TRUE ) ;
+				break ;
+		case 3:
+		case 4:
+		case 5:
+				break ;
+		default:
+				if ( ! enable_screen )
+					break ;
+				if ( ch == 0 )
+					ch = ' ' ;
+				if ( ch == '\n' )
+					panos_vdu2 ( 13,10 ) ;
+				else if ( ch == '\b' )
+					putc ( 127,panos_vdu ) ;
+				else if ( ch == BELL )
+					putc ( 7,panos_vdu ) ;
+				else if (( ch >= ' ' ) && ( ch < 127 ))
+					putc ( ch,panos_vdu ) ;
+				else if ( ch >= 128 )
+					putc ( '?',panos_vdu ) ;
+				break ;
+	}
+}
+
+Void
+panos_goto_xy ( x,y )
+int		x,y ;
+{
+	extern int	screen_width ;
+	extern int	screen_height ;
+
+	if ( ! panos_screen )
+	{
+		default_goto_xy ( x,y ) ;
+		return ;
+	}
+	if ( x < 0 )
+		x = 0 ;
+	if ( x > screen_width - 1 )
+		x = screen_width - 1 ;
+	if ( y < 0 )
+		y = 0 ;
+	if ( y > screen_height - 1 )
+		y = screen_height - 1 ;
+	panos_upper = ( y < panos_lower_top () ) ;
+	panos_select () ;
+	if ( y < panos_top )
+		y = panos_top ;
+	if ( y > panos_bottom )
+		y = panos_bottom ;
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( x,y - panos_top ) ;
+}
+
+int
+panos_get_x ()
+{
+	int		x ;
+	int		y ;
+
+	if ( ! panos_screen )
+		return ( default_get_x () ) ;
+	panos_select () ;
+	panos_cursor ( &x,&y ) ;
+	return ( x ) ;
+}
+
+int
+panos_get_y ()
+{
+	int		x ;
+	int		y ;
+
+	if ( ! panos_screen )
+		return ( default_get_y () ) ;
+	panos_select () ;
+	panos_cursor ( &x,&y ) ;
+	return ( y ) ;
+}
+
+Void
+panos_use_window ( the_window )
+word	the_window ;
+{
+	if ( ! panos_screen )
+		return ;
+	panos_upper = ( (int)the_window == 1 ) ;
+	panos_select () ;
+}
+
+Void
+panos_erase_to_eoln ()
+{
+	int		x ;
+	int		y ;
+
+	if ( ! panos_screen )
+		return ;
+	panos_select () ;
+	panos_cursor ( &x,&y ) ;
+	panos_erase ( x,y,y ) ;
+	panos_goto_xy ( x,y ) ;
+}
+
+Void
+panos_erase_window ( top_of_window,bottom_of_window )
+word	top_of_window ;
+word	bottom_of_window ;
+{
+	/*
+	**	Erase the lines from "top_of_window" to the line above
+	**	"bottom_of_window", and leave the cursor at the top left-hand
+	**	corner of them.
+	*/
+
+	int		top ;
+	int		bottom ;
+
+	if ( ! panos_screen )
+		return ;
+	top = (int)top_of_window ;
+	bottom = (int)bottom_of_window - 1 ;
+	if ( bottom < top )
+		return ;
+	panos_erase ( 0,top,bottom ) ;
+	panos_goto_xy ( 0,top ) ;
+}
+
+/*
+**	Wait for a key and return it, without echo: RETURN as '\r', DELETE as
+**	'\b', and the cursor keys and f1 to f9 as the Z-machine's codes 129 to
+**	132 and 133 to 141 (f0 is f10, 142). ESCAPE is 27 ("panos_init_io ()"
+**	made it a key; an escape condition is acknowledged and taken for it
+**	too). COPY is ignored.
+*/
+
+int
+panos_get_ch ()
+{
+	extern boolean	enhanced ;
+
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+	int				ch ;
+
+	panos_flush () ;
+	if ( enhanced && ! panos_keys )
+		panos_set_keys ( TRUE ) ;
+	for ( ;; )
+	{
+		OSByte ( &r1,&r2,&cbit,129,0xFF,0x7F ) ;
+		if ( cbit )
+		{
+			/*
+			**	ESCAPE: acknowledge it.
+			*/
+
+			OSByte ( &r1,&r2,&cbit,126,0,0 ) ;
+			return ( 27 ) ;
+		}
+		if ( r2 != 0 )
+			continue ;
+		ch = (int)( r1 & 0xFF ) ;
+		switch ( ch )
+		{
+			case 13:	return ( '\r' ) ;
+			case 127:	return ( '\b' ) ;
+			case 139:	return ( 129 ) ;	/* up */
+			case 138:	return ( 130 ) ;	/* down */
+			case 136:	return ( 131 ) ;	/* left */
+			case 137:	return ( 132 ) ;	/* right */
+			case 135:	continue ;			/* COPY */
+		}
+		if ( ch == PANOS_FKEYS )
+			return ( 142 ) ;
+		if (( ch > PANOS_FKEYS ) && ( ch <= PANOS_FKEYS + 9 ))
+			return ( ch - PANOS_FKEYS - 1 + 133 ) ;
+		if ( ch < 128 )
+			return ( ch ) ;
+	}
+}
+
+int
+panos_kbd_hit ()
+{
+	extern boolean	enhanced ;
+
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	panos_flush () ;
+	if ( enhanced && ! panos_keys )
+		panos_set_keys ( TRUE ) ;
+	OSByte ( &r1,&r2,&cbit,128,255,0 ) ;
+	return ( ( r1 & 0xFF ) != 0 ) ;
+}
+
+/*
+**	The time in centiseconds. It goes back to zero every 497 days.
+*/
+
+long
+panos_time ()
+{
+	struct { unsigned int low,high ; }	now ;
+
+	BinaryTime ( &now ) ;
+	return ( (long)now.low ) ;
+}
+
+#endif	/* HOST */
