@@ -31,7 +31,7 @@ Header (No tests)
     Flags off: color, pictures, boldface, italic, fixed-space, sound, timer, 
 transcripting on, fixed-pitch on, redraw pending, using pictures, using undo, 
 using mouse, using colors, using sound, using menus, 
-    Screen size: 79x23; in 1x1 units: 79x23
+    Screen size: 80x23; in 1x1 units: 80x23
     Default color: black on white
 
 

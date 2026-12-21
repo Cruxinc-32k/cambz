@@ -911,6 +911,8 @@ static boolean	panos_upper		= FALSE ;	/* in the upper window */
 static int		panos_top		= -1 ;		/* the text window set, -1 if none */
 static int		panos_bottom	= -1 ;
 static boolean	panos_title_up	= FALSE ;	/* the title is on the screen */
+static int		panos_x			= -1 ;		/* the cursor on the screen, as */
+static int		panos_y			= -1 ;		/* far as known: -1 if not */
 
 static Void		panos_begin () ;
 static boolean	panos_title () ;
@@ -982,6 +984,8 @@ int		*y ;
 	*y = (int)r2 ;
 	if ( panos_top > 0 )
 		*y += panos_top ;
+	panos_x = *x ;
+	panos_y = *y ;
 }
 
 /*
@@ -1018,6 +1022,8 @@ int		bottom ;
 	panos_vdu2 ( x,y - top ) ;
 	panos_top = top ;
 	panos_bottom = bottom ;
+	panos_x = x ;
+	panos_y = y ;
 }
 
 /*
@@ -1059,6 +1065,8 @@ int		bottom ;
 	putc ( 26,panos_vdu ) ;
 	panos_top = -1 ;
 	panos_bottom = -1 ;
+	panos_x = -1 ;
+	panos_y = -1 ;
 	if ( panos_inverse )
 		panos_colours ( TRUE ) ;
 }
@@ -1110,7 +1118,7 @@ panos_init_io ()
 	}
 	panos_screen = TRUE ;
 	own_keys = TRUE ;
-	screen_width = PANOS_COLUMNS - 1 ;
+	screen_width = PANOS_COLUMNS ;
 	screen_height = PANOS_ROWS ;
 
 	/*
@@ -1364,6 +1372,69 @@ panos_flush ()
 		fflush ( panos_vdu ) ;
 }
 
+/*
+**	The cursor has moved on by a character ("step" 1) or to the next
+**	line (-1), as the VDU drivers move it in the text window.
+*/
+
+static Void
+panos_moved ( step )
+int		step ;
+{
+	if (( panos_x < 0 ) || ( panos_top < 0 ))
+		return ;
+	if ( step > 0 )
+		++panos_x ;
+	if (( step < 0 ) || ( panos_x >= PANOS_COLUMNS ))
+	{
+		panos_x = 0 ;
+		if ( panos_y < panos_bottom )
+			++panos_y ;
+	}
+}
+
+/*
+**	TRUE if the next character goes in the last column of the text
+**	window's last line, where the VDU drivers would scroll the window as
+**	soon as it was written, and there is a line below the window to
+**	borrow. Only the upper window is written there: the lower window's
+**	lines are wrapped a column short.
+*/
+
+static boolean
+panos_corner ()
+{
+	extern int	screen_height ;
+
+	return ( panos_upper && ( panos_top >= 0 )
+		&& ( panos_x == PANOS_COLUMNS - 1 ) && ( panos_y == panos_bottom )
+		&& ( panos_bottom < screen_height - 1 )) ;
+}
+
+/*
+**	Write "ch" in the last column of the text window's last line: make
+**	the window a line deeper, so that the cursor moves on to that line
+**	and not the window up, and then make it as it was, with the cursor
+**	back on the character.
+*/
+
+static Void
+panos_last_column ( ch )
+int		ch ;
+{
+	putc ( 28,panos_vdu ) ;
+	panos_vdu2 ( 0,panos_bottom + 1 ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,panos_top ) ;
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,panos_y - panos_top ) ;
+	putc ( ch,panos_vdu ) ;
+	putc ( 28,panos_vdu ) ;
+	panos_vdu2 ( 0,panos_bottom ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,panos_top ) ;
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( PANOS_COLUMNS - 1,panos_y - panos_top ) ;
+}
+
 Void
 panos_putchar ( c )
 char	c ;
@@ -1428,15 +1499,29 @@ char	c ;
 				if ( ch == 0 )
 					ch = ' ' ;
 				if ( ch == '\n' )
+				{
 					panos_vdu2 ( 13,10 ) ;
+					panos_moved ( -1 ) ;
+				}
 				else if ( ch == '\b' )
+				{
 					putc ( 127,panos_vdu ) ;
+					panos_x = -1 ;
+				}
 				else if ( ch == BELL )
 					putc ( 7,panos_vdu ) ;
-				else if (( ch >= ' ' ) && ( ch < 127 ))
-					putc ( ch,panos_vdu ) ;
-				else if ( ch >= 128 )
-					putc ( '?',panos_vdu ) ;
+				else if ((( ch >= ' ' ) && ( ch < 127 )) || ( ch >= 128 ))
+				{
+					if ( ch >= 128 )
+						ch = '?' ;
+					if ( panos_corner () )
+						panos_last_column ( ch ) ;
+					else
+					{
+						putc ( ch,panos_vdu ) ;
+						panos_moved ( 1 ) ;
+					}
+				}
 				break ;
 	}
 }
@@ -1471,6 +1556,8 @@ int		x,y ;
 		y = panos_bottom ;
 	putc ( 31,panos_vdu ) ;
 	panos_vdu2 ( x,y - panos_top ) ;
+	panos_x = x ;
+	panos_y = y ;
 }
 
 int

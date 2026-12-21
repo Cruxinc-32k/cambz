@@ -76,7 +76,15 @@ boolean		init_pc ;
 		((header_ptr)base_ptr) -> interpreter_number = INTERPRETER ;
 		((header_ptr)base_ptr) -> interpreter_version = (byte)'A' ;
 		((header_ptr)base_ptr) -> screen_height = (byte)((screen_height - 1) & 0xFF) ;
-		((header_ptr)base_ptr) -> screen_width = (byte)((screen_width - 1) & 0xFF) ;
+		/*
+		**	CambZ: the whole width. ITF gave one column fewer, so that
+		**	no game wrote in the last; the lower window still wraps
+		**	there ("init_print"), and the upper window, written as it
+		**	is, can use it: "panos_putchar" writes the last column of
+		**	its last line without the VDU drivers scrolling it.
+		*/
+
+		((header_ptr)base_ptr) -> screen_width = (byte)(screen_width & 0xFF) ;
 		((header_ptr)base_ptr) -> mode_bits |= MODE_BITS ;
 		data_head.mode_bits |= MODE_BITS ;
 		USE_WINDOW ( FULL_SCREEN ) ;
@@ -85,7 +93,7 @@ boolean		init_pc ;
 		{
 
 			((header_ptr)base_ptr) -> left = 0 ;
-			((header_ptr)base_ptr) -> right = (byte)((screen_width - 1) & 0xFF) ;
+			((header_ptr)base_ptr) -> right = (byte)(screen_width & 0xFF) ;
 			((header_ptr)base_ptr) -> top = 0 ;
 			((header_ptr)base_ptr) -> bottom = (byte)((screen_height - 1) & 0xFF) ;
 			((header_ptr)base_ptr) -> unknown1 = 1 ;

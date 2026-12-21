@@ -162,9 +162,10 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 - **The screen** is MODE 0, 80 columns by 32 lines, written through `rawvdu:`.
   It was MODE 3, 25 lines, until version 5 games: MODE 3 leaves two blank scan
   lines between lines of text, which break an upper window in inverse, such as
-  Zokoban's, into stripes. MODE 0 has the same characters with no gaps. The
-  interpreter uses 79 columns: a character in the last column of a text
-  window's last line makes the VDU drivers scroll it at once.
+  Zokoban's, into stripes. MODE 0 has the same characters with no gaps. A
+  character in the last column of a text window's last line makes the VDU
+  drivers scroll it at once, so the lower window wraps a column short, and the
+  upper window's last character is written as under Bugs fixed.
 - **The windows** are VDU text windows (VDU 28), so the VDU drivers scroll the
   lower window by themselves. In versions 1 to 3 the status line, in inverse
   (VDU 17), is the screen's first line, outside the lower window. A line or a
@@ -225,7 +226,15 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 - **A disc for each game**, `adventure.ssd` and the others: the story, its
   picture as `title-dat`, `install` and `readme-txt`. From floppies, CAMBZ is in
   drive 0 and the game in drive 1: `set dir dfs::1`, then `dfs::0.cambz
-  advent-dat`.
+  advent-dat`. `make-discs.sh` makes them with `cambz-disc`
+  (`tools/cambz_disc/`), which makes one for any story.
+- **A game too big for one side** of a disc, about 200 KB with the rest, is in
+  two parts, `part1-dat` and `part2-dat`, on the two sides of a double-sided
+  disc, which Panos sees in drive 1 as `dfs::1` and `dfs::3`. It is played once
+  installed: `install` joins the parts with `copy part1-dat,<Other>.part2-dat
+  -to <Dir>.NAME-dat`, as `copy` appends each file after the first to the one it
+  makes. Its `.key Dir[...],Other[dfs::3]` declares two arguments, `-dir` and
+  `-other`, the other side (`dfs::2` with the disc in drive 0).
 - **Installing.** Each `install` copies from the current directory to a hard
   disc or file server, by default `adfs::0.$.games` (`install -dir
   nfs::$.games` for another), the program and the games into one directory,
@@ -241,6 +250,23 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **A timed read's routine** (`std_rtn` and `adv_rtn` in `jump.c`). Returning
+  to `special_gosub`, the routine left its value off the stack, so the page
+  saved under it was taken for the value and the next word for the page, and
+  the program went astray: "Internal Error #21" in ZSnake, the first time a
+  key was not pressed in time. In batch mode a `` ` `` in the commands is a key
+  not pressed (`wait_for_key` in `plusfns.c`), for the ZSnake test.
+- **Arguments beyond a routine's locals** are dropped without a word (`gosub4`
+  in `plusfns.c`). ITF printed "Bad optional num", which Curses prints a dozen
+  times on entering a room.
+- **The upper window is not buffered** (`print_char` in `print.c`), so that a
+  line as wide as the screen is not wrapped; and the header gives games the
+  screen's whole width, 80 (`interp.c`), where ITF gave one column fewer. The
+  lower window still wraps a column short. The last column of the upper
+  window's last line is written by making the text window a line deeper for
+  that character (`panos_last_column` in `czio.c`), since the VDU drivers
+  scroll a window as soon as its last column is written; CambZ keeps the
+  cursor's place to know when (`panos_x`, `panos_y`).
 - **Undo** (`save_context` and `restore_context` in `plusfns.c`) keeps the
   number of arguments the routine was given, which ITF did not, so that after
   an undo `check_arg_count` was answered for the routine that undid. It keeps

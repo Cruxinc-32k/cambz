@@ -214,6 +214,7 @@ word	ch ;
 	extern boolean		use_internal_buffer ;
 	extern byte_ptr		internal_io_ptr ;
 	extern word			int_io_buff_length ;
+	extern word			current_window ;
 
 	byte				*ptr ;
 
@@ -239,7 +240,12 @@ word	ch ;
 		++int_io_buff_length ;
 		return ;
 	}
-	if ( use_buffered_io == FALSE )
+	/*
+	**	CambZ: the upper window is never buffered (Standard 1.0,
+	**	8.7.2.5), so that a line as wide as the screen is not wrapped.
+	*/
+
+	if (( use_buffered_io == FALSE ) || ( current_window != 0 ))
 	{
 		out_char ( (char)(ch & 0xFF) ) ;
 		return ;
