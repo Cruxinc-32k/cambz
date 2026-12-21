@@ -27,9 +27,15 @@ word	the_window ;
 		**	Use the Upper Window.
 		*/
 
+		/*
+		**	Save the cursor in the lower window before changing windows:
+		**	a screen whose windows are scroll regions (Panos's text window)
+		**	moves the cursor into the window it is given.
+		*/
+
+		save_cursor_position () ;
 		USE_WINDOW ( WINDOW_1 ) ;
 		disable_script = TRUE ;
-		save_cursor_position () ;
 
 		/*
 		**	Move the cursor to the top left-hand corner of the screen.
