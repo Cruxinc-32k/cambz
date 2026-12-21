@@ -34,9 +34,11 @@ for name in "$@"; do
     command="cambz -b -i $name-txt dfs::2.$name-dat"     # stories on side 2
     console run "$command" --prompt "->" --timeout 6000 > "build/panos/$name.raw" || true
     # Drop the command line echoed and the prompt after, and the console's notes;
-    # make the line ends the host's.
+    # make the line ends the host's, and the beeps the console writes as [07]
+    # the bytes the host writes.
     tr -d '\r' < "build/panos/$name.raw" |
         sed -e "1{/^$command\$/d;}" -e '${/^-> *$/d;}' -e '/^beebium-console:/d' \
+            -e "s/\[07\]/$(printf '\a')/g" \
         > "build/panos/$name.out"
     if cmp -s "build/panos/$name.out" "build/host/$name.out"; then
         echo "ok      $name"
