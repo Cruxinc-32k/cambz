@@ -46,6 +46,10 @@ Panos's linker names the program after the first module, so it is `cambz-rif`.
   Beebium's developers traced it in the debugger to a fault of the compiler's
   first pass: it follows a null pointer in the expression tree and recurses
   without end, and a real machine does the same.
+- **No casts in case labels** (`infocom.h`). The same fault: `case ((unsigned
+  char)1):` never finishes compiling. `VERSION_1` to `VERSION_5`, `BELL`,
+  `VERTICAL_TAB` and the `SH_` codes, the constants used as case labels, are
+  plain numbers.
 - **`TRUE` is `1`**, not `(!FALSE)` (`infocom.h`). A static variable initialised
   with a constant expression using `!` or `==`, followed by another initialised
   variable, makes the compiler's second pass fail: `int a = (!0) ; int b = 80 ;`
