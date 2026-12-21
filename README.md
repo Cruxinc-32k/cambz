@@ -1,6 +1,6 @@
 # CambZ
 
-![Adventuring on the Cam: a punt beneath King's College, Cambridge](docs/images/CambZ%20Punting%20Beneath%20King's%20College.png "Adventuring on the Cam")
+![Adventuring on the Cam](docs/images/CambZ%20Punting%20Beneath%20King's%20College.png "Adventuring on the Cam")
 
 CambZ is a Z-machine interpreter for Acorn's Panos, the operating system of the
 BBC Micro's 32016 Second Processor (the Acorn Cambridge Co-Processor). It plays
