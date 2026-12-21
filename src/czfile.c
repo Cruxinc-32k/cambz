@@ -11,6 +11,82 @@
 char	name[NAME_SIZE + 1] ;
 FILE	*game_file	= (FILE *)0 ;
 
+/*
+**	CambZ: on Panos the story is loaded whole with Panos's "LoadFile", one
+**	OSFILE on the host, and read from memory. Run from a command file,
+**	Panos's "fopen" of a file fails (and may leave Panos to panic as it
+**	tidies up), and "fread" reads a file at 0.9 ms a byte (PORTING.md).
+**	"story_seek" and "story_read" stand for "fseek" and "fread" of the
+**	story.
+*/
+
+#ifndef	HOST
+
+extern int		GetFileInformation () PANOS_ASM ;
+extern int		LoadFile () PANOS_ASM ;
+
+struct panos_file_data
+{
+	unsigned int	load_address ;
+	unsigned int	exec_address ;
+	unsigned int	length ;
+	unsigned int	attributes ;
+} ;
+
+struct panos_binary_time
+{
+	unsigned int	low ;
+	unsigned int	high ;
+} ;
+
+static char		*story_bytes	= (char *)0 ;
+static long		story_length	= 0L ;
+static long		story_at		= 0L ;
+
+#endif	/* HOST */
+
+static int
+story_seek ( offset )
+long	offset ;
+{
+#ifdef	HOST
+	return ( fseek ( game_file,offset,0 ) ) ;
+#else
+	if (( offset < 0L ) || ( offset > story_length ))
+		return ( -1 ) ;
+	story_at = offset ;
+	return ( 0 ) ;
+#endif	/* HOST */
+}
+
+static int
+story_read ( ptr,size,count )
+char	*ptr ;
+int		size ;
+int		count ;
+{
+#ifdef	HOST
+	return ( fread ( ptr,size,count,game_file ) ) ;
+#else
+	register char	*from ;
+	register long	length ;
+	long			items ;
+
+	length = (long)size * (long)count ;
+	if ( length > story_length - story_at )
+		length = story_length - story_at ;
+	items = length / (long)size ;
+	from = story_bytes + story_at ;
+	story_at += length ;
+	while ( length > 0L )
+	{
+		*ptr++ = *from++ ;
+		--length ;
+	}
+	return ( (int)items ) ;
+#endif	/* HOST */
+}
+
 Void
 read_header ( head )
 header	*head ;
@@ -36,14 +112,14 @@ header	*head ;
 
 	header	buffer ;
 
-	if ( fseek ( game_file,0L,0 ) < 0 )
+	if ( story_seek ( 0L ) < 0 )
 	{
 		display ( "Failed to Seek Start of File\n" ) ;
 		quit () ;
 	}
 	else
 	{
-		if ( fread ((char *)(&buffer),sizeof(header),1,game_file ) != 1 )
+		if ( story_read ((char *)(&buffer),sizeof(header),1 ) != 1 )
 		{
 			display ( "Failed to read File Header\n" ) ;
 			quit () ;
@@ -139,6 +215,8 @@ int
 open_file ( filename )
 char	*filename ;
 {
+#ifdef	HOST
+
 	/*
 	**	Open a File for Reading
 	*/
@@ -146,6 +224,32 @@ char	*filename ;
 	if (( game_file = fopen ( filename,READ_STRING )) == (FILE *)0 )
 		return ( FALSE ) ;
 	return ( TRUE ) ;
+
+#else
+
+	struct panos_file_data		information ;
+	struct panos_binary_time	date ;
+
+	/*
+	**	CambZ: load it all. Panos's STRING is the characters and their
+	**	number; a negative result is an error.
+	*/
+
+	if ( GetFileInformation ( &information,&date,filename,strlen ( filename )) < 0 )
+		return ( FALSE ) ;
+	story_length = (long)information.length ;
+	if (( story_bytes = (char *)MALLOC ( story_length )) == (char *)0 )
+		return ( FALSE ) ;
+	if ( LoadFile ( filename,strlen ( filename ),information.length,story_bytes ) < 0 )
+	{
+		FREE ( story_bytes ) ;
+		story_bytes = (char *)0 ;
+		return ( FALSE ) ;
+	}
+	story_at = 0L ;
+	return ( TRUE ) ;
+
+#endif	/* HOST */
 }
 
 Void
@@ -161,6 +265,13 @@ close_file ()
 			display ( "Cannot Close Game File\n" ) ;
 		game_file = (FILE *)0 ;
 	}
+#ifndef	HOST
+	if ( story_bytes != (char *)0 )
+	{
+		FREE ( story_bytes ) ;
+		story_bytes = (char *)0 ;
+	}
+#endif	/* HOST */
 }
 
 Void
@@ -178,14 +289,14 @@ byte_ptr	ptr ;
 	*/
 
 	offset = (long) block * BLOCK_SIZE ;
-	if ( fseek ( game_file,offset,0 ) < 0 )
+	if ( story_seek ( offset ) < 0 )
 	{
 		display ( "Failed to Seek required Blocks\n" ) ;
 		quit () ;
 	}
 	else
 	{
-		if ( (int)fread ((char *)ptr,BLOCK_SIZE,(int)num_blocks,game_file) < 0 )
+		if ( story_read ((char *)ptr,BLOCK_SIZE,(int)num_blocks ) < 0 )
 		{
 				display ( "Failed to Read required Blocks\n" ) ;
 				quit () ;
@@ -225,6 +336,16 @@ char	*prompt ;
 
 		if ((ch == '/' || ch == ':' || ch == '.') && (i < NAME_SIZE))
 			name[i++] = ch ;
+
+		/*
+		**	CambZ: and those of Panos's names, such as
+		**	"adfs::0.$.games.advent1-dat": "-" before the type, "$" the
+		**	root, "&" the user's directory, "@" the current one.
+		*/
+
+		if (( ch == '-' || ch == '$' || ch == '&' || ch == '@' || ch == '_' )
+			&& ( i < NAME_SIZE ))
+			name[i++] = ch ;
 	}
 	name[i] = '\0' ;
 	if ( i == 0 )
@@ -235,43 +356,189 @@ char	*prompt ;
 	return ( TRUE ) ;
 }
 
+/*
+**	CambZ: a saved game is written and read through "save_open",
+**	"save_put", "save_get" and "save_close". On Panos it is made in memory
+**	and saved in one go with "SaveFile", and read with "LoadFile", as the
+**	story is: run from a command file, Panos's "fopen" fails. The file is
+**	the same on every machine: the dynamic memory, then the stack, its
+**	pointers and the program counter, a word at a time, high byte first.
+*/
+
+#ifdef	HOST
+
+static FILE		*save_file		= (FILE *)0 ;
+
+#else
+
+extern int		SaveFile () PANOS_ASM ;
+
+static char		*save_bytes		= (char *)0 ;
+static long		save_length		= 0L ;
+static long		save_at			= 0L ;
+static boolean	save_writing	= FALSE ;
+
+#endif	/* HOST */
+
+static boolean
+save_open ( writing )
+boolean	writing ;
+{
+	/*
+	**	Opens the file named in "name". FALSE if it cannot.
+	*/
+
+#ifdef	HOST
+
+	if ( writing )
+		save_file = fopen ( name,WRITE_STRING ) ;
+	else
+		save_file = fopen ( name,READ_STRING ) ;
+	return ( save_file != (FILE *)0 ) ;
+
+#else
+
+	extern word					save_blocks ;
+
+	struct panos_file_data		information ;
+	struct panos_binary_time	date ;
+
+	save_length = (long)save_blocks * (long)BLOCK_SIZE
+		+ ( (long)STACK_SIZE_N + 4L ) * 2L ;
+	if (( save_bytes = (char *)MALLOC ( save_length )) == (char *)0 )
+		return ( FALSE ) ;
+	save_at = 0L ;
+	save_writing = writing ;
+	if ( writing )
+		return ( TRUE ) ;
+	if (( GetFileInformation ( &information,&date,name,strlen ( name )) < 0 )
+		|| ( (long)information.length != save_length )
+		|| ( LoadFile ( name,strlen ( name ),(unsigned int)save_length,save_bytes ) < 0 ))
+	{
+		FREE ( save_bytes ) ;
+		save_bytes = (char *)0 ;
+		return ( FALSE ) ;
+	}
+	return ( TRUE ) ;
+
+#endif	/* HOST */
+}
+
+static boolean
+save_put ( ptr,length )
+char	*ptr ;
+long	length ;
+{
+	/*
+	**	Returns TRUE if an Error Occurred.
+	*/
+
+#ifdef	HOST
+
+	return ( (long)fwrite ( ptr,1,(int)length,save_file ) != length ) ;
+
+#else
+
+	if ( save_at + length > save_length )
+		return ( TRUE ) ;
+	while ( length > 0L )
+	{
+		save_bytes[save_at++] = *ptr++ ;
+		--length ;
+	}
+	return ( FALSE ) ;
+
+#endif	/* HOST */
+}
+
+static boolean
+save_get ( ptr,length )
+char	*ptr ;
+long	length ;
+{
+	/*
+	**	Returns TRUE if an Error Occurred.
+	*/
+
+#ifdef	HOST
+
+	return ( (long)fread ( ptr,1,(int)length,save_file ) != length ) ;
+
+#else
+
+	if ( save_at + length > save_length )
+		return ( TRUE ) ;
+	while ( length > 0L )
+	{
+		*ptr++ = save_bytes[save_at++] ;
+		--length ;
+	}
+	return ( FALSE ) ;
+
+#endif	/* HOST */
+}
+
+static boolean
+save_close ()
+{
+	/*
+	**	Returns TRUE if an Error Occurred.
+	*/
+
+#ifdef	HOST
+
+	boolean		err ;
+
+	err = ( fclose ( save_file ) != 0 ) ;
+	save_file = (FILE *)0 ;
+	return ( err ) ;
+
+#else
+
+	boolean		err ;
+
+	err = FALSE ;
+	if ( save_writing )
+	{
+		if (( save_at != save_length )
+			|| ( SaveFile ( name,strlen ( name ),(unsigned int)save_length,save_bytes ) < 0 ))
+			err = TRUE ;
+	}
+	FREE ( save_bytes ) ;
+	save_bytes = (char *)0 ;
+	return ( err ) ;
+
+#endif	/* HOST */
+}
+
 boolean
-put_word ( save_file,number )
-FILE	*save_file ;
+put_word ( number )
 word	number ;
 {
 	/*
 	**	Returns TRUE if an Error Occurred.
 	*/
 
-	byte	c ;
+	char	c[2] ;
 
-	c = MOST_SIGNIFICANT_BYTE ( number ) ;
-	if ( fwrite ((char *)&c,sizeof(byte),1,save_file) != 1 )
-		return ( TRUE ) ;
-	c = LEAST_SIGNIFICANT_BYTE ( number ) ;
-	if ( fwrite ((char *)&c,sizeof(byte),1,save_file) != 1 )
-		return ( TRUE ) ;
-	return ( FALSE ) ;
+	c[0] = MOST_SIGNIFICANT_BYTE ( number ) ;
+	c[1] = LEAST_SIGNIFICANT_BYTE ( number ) ;
+	return ( save_put ( c,2L ) ) ;
 }
 
 boolean
-ld_word ( save_file,number )
-FILE	*save_file ;
+ld_word ( number )
 word	*number ;
 {
 	/*
 	**	Returns TRUE if an Error Occurred.
 	*/
 
-	byte	c ;
+	char	c[2] ;
 
-	if ( fread ((char *)&c,sizeof(byte),1,save_file) != 1 )
+	if ( save_get ( c,2L ) )
 		return ( TRUE ) ;
-	*number = c << 8 ;
-	if ( fread ((char *)&c,sizeof(byte),1,save_file) != 1 )
-		return ( TRUE ) ;
-	*number |= c ;
+	*number = (( (word)c[0] & 0xFF ) << 8 ) | ( (word)c[1] & 0xFF ) ;
 	return ( FALSE ) ;
 }
 
@@ -288,7 +555,6 @@ save_game ()
 	extern word			pc_offset ;
 	extern word			save_blocks ;
 
-	FILE				*save_file ;
 	boolean				err = FALSE ;
 	word				s_offset ;
 	int					i ;
@@ -310,7 +576,7 @@ save_game ()
 	*/
 
 	while ( ! filename ( "Save Filename: " ) ) ;
-	if (( save_file = fopen ( name,WRITE_STRING )) == (FILE *)0 )
+	if ( ! save_open ( TRUE ) )
 	{
 		if ( data_head.z_code_version <= VERSION_3 )
 			ret_value ( FALSE ) ;
@@ -318,7 +584,7 @@ save_game ()
 			store ( (word)0 ) ;
 		return ;
 	}
-	if (fwrite((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != (int)(save_blocks))
+	if ( save_put ( (char *)base_ptr,(long)save_blocks * (long)BLOCK_SIZE ))
 		err = TRUE ;
 
 	/*
@@ -326,15 +592,15 @@ save_game ()
 	*/
 
 	for ( i = 0 ; i < (int)STACK_SIZE ; i++ )
-		err |= put_word ( save_file,stack_space[i] ) ;
+		err |= put_word ( stack_space[i] ) ;
 	s_offset = stack_base - stack ;
-	err |= put_word ( save_file,s_offset ) ;
+	err |= put_word ( s_offset ) ;
 	s_offset = stack_base - stack_var_ptr ;
-	err |= put_word ( save_file,s_offset ) ;
-	err |= put_word ( save_file,pc_page ) ;
-	err |= put_word ( save_file,pc_offset ) ;
+	err |= put_word ( s_offset ) ;
+	err |= put_word ( pc_page ) ;
+	err |= put_word ( pc_offset ) ;
 
-	if ( fclose ( save_file ) )
+	if ( save_close () )
 		err = TRUE ;
 	if ( data_head.z_code_version <= VERSION_3 )
 	{
@@ -397,7 +663,6 @@ restore_game ()
 	extern word			pc_offset ;
 	extern word			save_blocks ;
 
-	FILE				*save_file ;
 	header				test ;
 	boolean				err = FALSE ;
 	word				s_offset ;
@@ -420,7 +685,7 @@ restore_game ()
 	*/
 
 	while ( ! filename ( "Restore Filename: " ) ) ;
-	if (( save_file = fopen ( name,READ_STRING )) == (FILE *)0 )
+	if ( ! save_open ( FALSE ) )
 	{
 		if ( data_head.z_code_version <= VERSION_3 )
 			ret_value ( FALSE ) ;
@@ -428,7 +693,7 @@ restore_game ()
 			store ( (word)0 ) ;
 		return ;
 	}
-	if (fread((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != (int)(save_blocks))
+	if ( save_get ( (char *)base_ptr,(long)save_blocks * (long)BLOCK_SIZE ))
 		err = TRUE ;
 
 	/*
@@ -436,15 +701,15 @@ restore_game ()
 	*/
 
 	for ( i = 0 ; i < (int)STACK_SIZE ; i++ )
-		err |= ld_word ( save_file,&stack_space[i] ) ;
-	err |= ld_word ( save_file,&s_offset ) ;
+		err |= ld_word ( &stack_space[i] ) ;
+	err |= ld_word ( &s_offset ) ;
 	stack = stack_base - s_offset ;
-	err |= ld_word ( save_file,&s_offset ) ;
+	err |= ld_word ( &s_offset ) ;
 	stack_var_ptr = stack_base - s_offset ;
-	err |= ld_word ( save_file,&pc_page ) ;
-	err |= ld_word ( save_file,&pc_offset ) ;
+	err |= ld_word ( &pc_page ) ;
+	err |= ld_word ( &pc_offset ) ;
 
-	if ( fclose ( save_file ) )
+	if ( save_close () )
 		err = TRUE ;
 
 	/*

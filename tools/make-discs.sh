@@ -7,8 +7,9 @@
 #                                 screen, and the test stories and their commands
 #   tools/make-discs.sh games     cambz-GAME.ssd for each game, single-sided: the
 #                                 program, the story, its picture as the title
-#                                 (or CambZ's, if it has none) and a command
-#                                 file that plays it (see "play" below)
+#                                 (or CambZ's, if it has none), and "install",
+#                                 which copies it to a hard disc or file server
+#                                 (see "play")
 #
 # The title screen, build/title/title-dat, is made by tools/make-title.py, and so
 # is each story's own picture, build/title/STORY-pic, from
@@ -78,23 +79,41 @@ games)
     # The games, as disc name, story, Panos name (at most 7 characters on DFS)
     # and disc title. With one game on a disc, its picture is the title beside
     # the program, title-dat, which needs no type of its own (CambZ's, if the
-    # game has none). A command file of the game's name plays it, so after
-    # *Panos:
+    # game has none). After *Panos:
     #     set dir dfs::0
-    #     advent
+    #     cambz advent-dat
+    # There is no command file of the game's name to play it: after a game
+    # run from a command file with the story's name (e.advent and d.advent),
+    # Panos fails each command file with "Channel" (PORTING.md).
     play() {
         disc_name=$1 story_filepath=$2 name=$3 title=$4
         image_filepath=dist/cambz-$disc_name.ssd
-        cmd_filepath=build/title/$name-cmd
         picture_filepath=build/title/$(basename "$story_filepath" .z3)-pic
         [ -e "$picture_filepath" ] || picture_filepath=build/title/title-dat
         rm -f "$image_filepath"
         disc create "$image_filepath" --title "$title"
+        # The installer copies the game to a hard disc or a file server. There
+        # the picture goes beside the story as $name-pic, so that games can
+        # share a directory; ADFS and NFS need no mapping for the type -pic.
+        install_filepath=build/title/$name-install-cmd
+        if [ "$picture_filepath" = build/title/title-dat ]; then
+            picture_copy="$ copy dfs::0.title-dat -to <Dir> -force"
+        else
+            picture_copy="$ copy dfs::0.title-dat -to <Dir>.$name-pic -force"
+        fi
         printf '%s\n' \
-            "$ . Play $title with CAMBZ: type $name" \
-            "$ cambz $name-dat" > "$cmd_filepath"
+            "$ .key Dir[adfs::0.\$.games]" \
+            "$ . Install $title, played with CAMBZ, from the floppy in drive 0" \
+            "$ . to a hard disc or a file server:" \
+            "$ .    install                         to adfs::0.\$.games" \
+            "$ .    install -dir nfs::\$.games      or to another directory" \
+            "$ create -dir <Dir> -force" \
+            "$ copy dfs::0.cambz-rif,dfs::0.$name-dat -to <Dir> -force" \
+            "$picture_copy" \
+            "$ .echo $title is in <Dir>. To play it: set dir <Dir>, then: cambz $name-dat" \
+            > "$install_filepath"
         for entry in "r.cambz build/panos/cambz-rif" "d.$name $story_filepath" \
-                "d.title $picture_filepath" "e.$name $cmd_filepath"; do
+                "d.title $picture_filepath" "e.install $install_filepath"; do
             set -- $entry
             [ -s "$2" ] || { echo "make-discs: $2 is missing or empty" >&2; exit 1; }
             disc put --meta-format none "$image_filepath::0.$1" "$2"
