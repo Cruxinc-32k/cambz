@@ -29,7 +29,7 @@ word	var ;
 		return ( *stack ) ;
 	else
 	{
-		if ( var < LOCAL_VARS )
+		if ( (int)(var) < LOCAL_VARS )
 		{
 			/*
 			**	In interpreters prior to VERSION_5, the "stack_var_ptr"
@@ -59,7 +59,7 @@ word	var ;
 		{
 			ptr = global_ptr + (( var - LOCAL_VARS ) << 1 ) ;
 			value = *(ptr++) << BITS_PER_BYTE ;
-			return ( (word)(value | *ptr) ) ;
+			return ( (word)((value | *ptr) & 0xFFFF) ) ;
 		}
 	}
 }
@@ -79,7 +79,7 @@ word	var,value ;
 		*stack = value ;
 	else
 	{
-		if ( var < LOCAL_VARS )
+		if ( (int)(var) < LOCAL_VARS )
 		{
 			/*
 			**	In interpreters prior to VERSION_5, the "stack_var_ptr"
@@ -154,7 +154,7 @@ word	var,threshold ;
 
 	value = load_var ( var ) + 1 ;
 	put_var ( var,value ) ;
-	if ( (signed_word)value > (signed_word)threshold )
+	if ( SIGNED_WORD(value) > SIGNED_WORD(threshold) )
 		ret_value ( TRUE ) ;
 	else
 		ret_value ( FALSE ) ;
@@ -168,7 +168,7 @@ word	var,threshold ;
 
 	value = load_var ( var ) - 1 ;
 	put_var ( var,value ) ;
-	if ( (signed_word)value < (signed_word)threshold )
+	if ( SIGNED_WORD(value) < SIGNED_WORD(threshold) )
 		ret_value ( TRUE ) ;
 	else
 		ret_value ( FALSE ) ;

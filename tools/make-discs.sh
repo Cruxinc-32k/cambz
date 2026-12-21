@@ -2,7 +2,7 @@
 # Make the discs in dist/ with oaknut's disc tool, which uv installs.
 #
 #   tools/make-discs.sh source    cambz-source.dsd: the source, on both sides
-#   tools/make-discs.sh test      cambz-test.ssd: build/panos/cambz-rif, and the
+#   tools/make-discs.sh test      cambz-test.dsd: build/panos/cambz-rif, and the
 #                                 test stories and their commands
 #
 # The discs are Acorn DFS, 80 tracks. The source does not fit on one side, so its
@@ -32,23 +32,28 @@ source)
     add 0.e.build panos/build.cmd
     ;;
 test)
-    image_filepath=dist/cambz-test.ssd
+    # The program and the commands on side 0, the stories on side 2
+    image_filepath=dist/cambz-test.dsd
     rm -f "$image_filepath"
     disc create "$image_filepath" --title "CAMBZ TEST"
-    add() { disc put --meta-format none "$image_filepath:$1" "$2"; }
-    add r.cambz build/panos/cambz-rif
+    # No empty files: oaknut catalogues one in an order that leads Acorn DFS
+    # to put the next file saved on top of others (PORTING.md)
+    add() {
+        [ -s "$2" ] || { echo "make-discs: $2 is empty" >&2; exit 1; }
+        disc put --meta-format none "$image_filepath::$1" "$2"; }
+    add 0.r.cambz build/panos/cambz-rif
     stories_dirpath=external/stories
-    add d.advent "$stories_dirpath/advent.z3"
-    add d.catseye "$stories_dirpath/catseye.z3"
-    add d.dejavu "$stories_dirpath/dejavu.z3"
-    add d.czech "$stories_dirpath/czech/czech.z5"
-    add d.praxix "$stories_dirpath/praxix/praxix.z5"
+    add 2.d.advent "$stories_dirpath/advent.z3"
+    add 2.d.catseye "$stories_dirpath/catseye.z3"
+    add 2.d.dejavu "$stories_dirpath/dejavu.z3"
+    add 2.d.czech "$stories_dirpath/czech/czech.z5"
+    add 2.d.praxix "$stories_dirpath/praxix/praxix.z5"
     for cmds_filepath in tests/*.cmds; do
-        add "t.$(basename "$cmds_filepath" .cmds)" "$cmds_filepath"
+        add "0.t.$(basename "$cmds_filepath" .cmds)" "$cmds_filepath"
     done
     ;;
 *)
     echo "make-discs: unknown disc $1" >&2; exit 1 ;;
 esac
-disc ls "$image_filepath$( [ "$1" = source ] && echo ::0)" >/dev/null
+disc ls "$image_filepath::0" >/dev/null
 echo "made $image_filepath"

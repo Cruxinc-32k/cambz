@@ -21,8 +21,8 @@ word	o2 ;
 	obj1 = STD_OBJ_ADDR ( o1 ) ;
 	obj2 = STD_OBJ_ADDR ( o2 ) ;
 	obj1 -> link[0] = obj2 -> holds[0] ;
-	obj1 -> location[0] = (byte) o2 ;
-	obj2 -> holds[0] = (byte) o1 ;
+	obj1 -> location[0] = (byte) (o2 & 0xFF) ;
+	obj2 -> holds[0] = (byte) (o1 & 0xFF) ;
 	if ( xfer )
 	{
 		print_char ( (word)'[' ) ;
@@ -53,10 +53,10 @@ word	o2 ;
 	obj2 = PLUS_OBJ_ADDR ( o2 ) ;
 	obj1 -> link[0] = obj2 -> holds[0] ;
 	obj1 -> link[1] = obj2 -> holds[1] ;
-	obj1 -> location[0] = (byte)( o2 >> BITS_PER_BYTE ) ;
-	obj1 -> location[1] = (byte) o2 ;
-	obj2 -> holds[0] = (byte)( o1 >> BITS_PER_BYTE ) ;
-	obj2 -> holds[1] = (byte) o1 ;
+	obj1 -> location[0] = (byte)(( o2 >> BITS_PER_BYTE ) & 0xFF) ;
+	obj1 -> location[1] = (byte) (o2 & 0xFF) ;
+	obj2 -> holds[0] = (byte)(( o1 >> BITS_PER_BYTE ) & 0xFF) ;
+	obj2 -> holds[1] = (byte) (o1 & 0xFF) ;
 	if ( xfer )
 	{
 		print_char ( (word)'[' ) ;
@@ -84,12 +84,12 @@ word	obj_num ;
 	if ( obj1 -> location[0] != 0 )
 	{
 		obj2 = STD_OBJ_ADDR ((word)(obj1 -> location[0])) ;
-		if ( obj2 -> holds[0] == (byte)obj_num )
+		if ( obj2 -> holds[0] == (byte)(obj_num & 0xFF) )
 			obj2 -> holds[0] = obj1 -> link[0] ;
 		else
 		{
 			obj2 = STD_OBJ_ADDR ((word)(obj2 -> holds[0])) ;
-			while ( obj2 -> link[0] != (byte)obj_num )
+			while ( obj2 -> link[0] != (byte)(obj_num & 0xFF) )
 				obj2 = STD_OBJ_ADDR ((word)(obj2 -> link[0])) ;
 			obj2 -> link[0] = obj1 -> link[0] ;
 		}
@@ -376,7 +376,7 @@ word	obj_num ;
 	register plus_object_ptr	obj ;
 
 	obj = PLUS_OBJ_ADDR ( obj_num ) ;
-	store ((word)((obj -> location[0]) << BITS_PER_BYTE )|(obj -> location[1]));
+	store ((word)(((obj -> location[0]) << BITS_PER_BYTE ) & 0xFFFF)|(obj -> location[1]));
 }
 
 Void
@@ -461,7 +461,7 @@ word	o2 ;
 	register std_object_ptr		obj ;
 
 	obj = STD_OBJ_ADDR ( o1 ) ;
-	if ( obj -> location[0] == (byte)o2 )
+	if ( obj -> location[0] == (byte)(o2 & 0xFF) )
 		ret_value ( TRUE ) ;
 	else
 		ret_value ( FALSE ) ;
@@ -477,7 +477,7 @@ word	o2 ;
 	register plus_object_ptr	obj ;
 
 	obj = PLUS_OBJ_ADDR ( o1 ) ;
-	if ((word)(((obj -> location[0]) << BITS_PER_BYTE ) | (obj -> location[1])) == o2 )
+	if ((word)((((obj -> location[0]) << BITS_PER_BYTE ) | (obj -> location[1])) & 0xFFFF) == o2 )
 		ret_value ( TRUE ) ;
 	else
 		ret_value ( FALSE ) ;

@@ -20,7 +20,7 @@ word	*dst ;
 
 	src_size = *src++ ;
 	dst_size = *dst++ ;
-	if ( src_size > dst_size )
+	if ( (int)(src_size) > (int)(dst_size) )
 	{
 		src += dst_size ;
 		dst += dst_size ;
@@ -104,7 +104,12 @@ adv_compare2 ()
 		}
 		else
 		{
-			if ( (byte)data == get_byte ( &addr_page,&addr_offset ) )
+			/*
+			**	CambZ: the whole of data, not its low byte: a value over
+			**	255 matches no byte (Standard 1.1, scan_table).
+			*/
+
+			if ( (int)(data) == (int)get_byte ( &addr_page,&addr_offset ) )
 			{
 				store ( address ) ;
 				ret_value ( TRUE ) ;
@@ -167,14 +172,14 @@ word	param ;
 	int				x ;
 	int				y ;
 
-	window = (signed_word)param ;
+	window = SIGNED_WORD(param) ;
 	x = GET_X () ;
 	y = GET_Y () ;
 	switch ( window )
 	{
 		case -1:
 				split_screen ( (word)0 ) ;
-				ERASE_WINDOW ( top_screen_line,(word)screen_height ) ;
+				ERASE_WINDOW ( top_screen_line,(word)(screen_height & 0xFFFF) ) ;
 				if ( data_head.z_code_version == VERSION_4 )
 				{
 					/*
@@ -186,7 +191,7 @@ word	param ;
 				}
 				break ;
 		case 0:
-				ERASE_WINDOW ( window_height,(word)screen_height ) ;
+				ERASE_WINDOW ( window_height,(word)(screen_height & 0xFFFF) ) ;
 				break ;
 		case 1:
 				ERASE_WINDOW ( top_screen_line,window_height ) ;
@@ -216,14 +221,14 @@ set_cursor_posn ()
 	if ( data_head.z_code_version >= VERSION_5 )
 	{
 		flush_prt_buff ( TRUE ) ;
-		GOTO_XY ( --param_stack[2],--param_stack[1] ) ;
+		GOTO_XY ( (int)(--param_stack[2]),(int)(--param_stack[1]) ) ;
 	}
 	else
 	{
 		if ( use_buffered_io == FALSE )
 		{
 			if ( current_window != 0 )
-				GOTO_XY ( --param_stack[2],--param_stack[1] ) ;
+				GOTO_XY ( (int)(--param_stack[2]),(int)(--param_stack[1]) ) ;
 		}
 	}
 }
@@ -253,7 +258,7 @@ word	mode ;
 	**				if ( mode < 5 )
 	*/
 
-	if ( mode < 5 )
+	if ( (int)(mode) < 5 )
 		print_char ( ++mode ) ;
 }
 
@@ -288,7 +293,7 @@ io_mode ()
 	byte_ptr			ptr ;
 	signed_word			mode ;
 
-	mode = (signed_word)param_stack[1] ;
+	mode = SIGNED_WORD(param_stack[1]) ;
 	switch ( mode )
 	{
 		case 1:
@@ -352,7 +357,7 @@ get_key ()
 	linecount = 0 ;
 	if ( param_stack[1] == 1 )
 	{
-		if ( param_stack[0] < 3 )
+		if ( (int)(param_stack[0]) < 3 )
 		{
 			store ( read_the_key () ) ;
 			return ;
@@ -416,7 +421,7 @@ read_the_key ()
 						break ;
 		}
 	}
-	return ( (word)ch ) ;
+	return ( (word)(ch & 0xFFFF) ) ;
 }
 
 boolean
@@ -540,7 +545,7 @@ word	type ;
 		**	Push offset of old stack_var_ptr from stack_base onto stack
 		*/
 
-		*(--stack) = (word)(stack_var_ptr - stack_base) ;
+		*(--stack) = (word)((stack_var_ptr - stack_base) & 0xFFFF) ;
 
 		pc_page = PLUS_PAGE ( address ) ;
 		pc_offset = PLUS_OFFSET ( address ) ;
@@ -594,7 +599,7 @@ word	stack_offset ;
 
 	register word	*new_svp ;
 
-	new_svp = stack_base + (signed_word)stack_offset ;
+	new_svp = stack_base + SIGNED_WORD(stack_offset) ;
 	if ( new_svp < stack_var_ptr )
 		display ( "Bad Throw" ) ;
 	else
@@ -646,7 +651,7 @@ word	param4 ;
 	ptr = base_ptr + param1 + param3 ;
 	i = get_code ( &ptr,PLUS_CHARS_PER_WORD,coded ) ;
 	ptr = base_ptr + param4 ;
-	for ( i = 0 ; i < PLUS_ENCODED_SIZE ; i++ )
+	for ( i = 0 ; (int)(i) < PLUS_ENCODED_SIZE ; i++ )
 	{
 		*ptr++ = MOST_SIGNIFICANT_BYTE ( coded[i] ) ;
 		*ptr++ = LEAST_SIGNIFICANT_BYTE ( coded[i] ) ;
@@ -672,7 +677,7 @@ block_copy ()
 	dst_offset = *ptr++ ;
 	if ( src_offset != dst_offset )
 	{
-		num_words = (signed_word)*ptr ;
+		num_words = SIGNED_WORD(*ptr) ;
 		if ( num_words != 0 )
 		{
 			if ( num_words < 0 )
@@ -691,9 +696,9 @@ block_copy ()
 				if	(
 						( negative )
 						||
-						( src_offset > dst_offset )
+						( (int)(src_offset) > (int)(dst_offset) )
 						||
-						( (word)( (signed_word)src_offset + num_words ) < dst_offset )
+						( (int)((word)(( SIGNED_WORD(src_offset) + num_words ) & 0xFFFF)) < (int)(dst_offset) )
 					)
 				{
 					dst = base_ptr + dst_offset ;
@@ -744,7 +749,7 @@ print_text ()
 	address = *ptr++ ;
 	line_width = *ptr++ ;
 	num_lines = *ptr++ ;
-	if ( line_width > 0 )
+	if ( (int)(line_width) > 0 )
 	{
 		while ( num_lines )
 		{
@@ -775,7 +780,7 @@ word	num_params ;
 {
 	extern byte		local_params ;
 
-	if ( num_params <= (word)local_params )
+	if ( (int)(num_params) <= (int)((word)local_params) )
 		ret_value ( TRUE ) ;
 	else
 		ret_value ( FALSE ) ;
@@ -788,11 +793,11 @@ word	param2 ;
 {
 	register signed_word	bits_to_shift ;
 
-	bits_to_shift = (signed_word) param2 ;
+	bits_to_shift = SIGNED_WORD(param2) ;
 	if ( bits_to_shift < 0 )
-		store ( (word)( param1 >> ( -bits_to_shift ) ) ) ;
+		store ( (word)(( param1 >> ( -bits_to_shift ) ) & 0xFFFF) ) ;
 	else
-		store ( (word)( param1 << bits_to_shift ) ) ;
+		store ( (word)(( param1 << bits_to_shift ) & 0xFFFF) ) ;
 }
 
 Void
@@ -802,16 +807,16 @@ word	param2 ;
 {
 	register signed_word	bits_to_shift ;
 
-	bits_to_shift = (signed_word) param2 ;
+	bits_to_shift = SIGNED_WORD(param2) ;
 	if ( bits_to_shift < 0 )
 	{
-		if ( ( (signed_word)param1 ) < 0 )
-			store ( (word)( ~((signed_word)( ~param1 ) >> ( -bits_to_shift )) ) ) ;
+		if ( ( SIGNED_WORD(param1) ) < 0 )
+			store ( (word)(( ~(SIGNED_WORD( ~param1 ) >> ( -bits_to_shift )) ) & 0xFFFF) ) ;
 		else
-			store ( (word)( (signed_word)param1 >> ( -bits_to_shift ) ) ) ;
+			store ( (word)(( SIGNED_WORD(param1) >> ( -bits_to_shift ) ) & 0xFFFF) ) ;
 	}
 	else
-		store ( (word)( param1 << bits_to_shift ) ) ;
+		store ( (word)(( param1 << bits_to_shift ) & 0xFFFF) ) ;
 }
 
 Void
@@ -931,9 +936,9 @@ save_context ()
 	{
 		p = base_ptr ;
 		q = saved_context ;
-		for ( i = 0 ; i < data_head.save_bytes ; i++ )
+		for ( i = 0 ; (int)(i) < (int)(data_head.save_bytes) ; i++ )
 			*q++ = *p++ ;
-		for ( i = 0 ; i < STACK_SIZE ; i++ )
+		for ( i = 0 ; (int)(i) < STACK_SIZE ; i++ )
 			saved_stack_space[i] = stack_space[i] ;
 		saved_stack_var_ptr = stack_var_ptr ;
 		saved_stack = stack ;
@@ -986,9 +991,9 @@ restore_context ()
 		{
 			p = saved_context ;
 			q = base_ptr ;
-			for ( i = 0 ; i < data_head.save_bytes ; i++ )
+			for ( i = 0 ; (int)(i) < (int)(data_head.save_bytes) ; i++ )
 				*q++ = *p++ ;
-			for ( i = 0 ; i < STACK_SIZE ; i++ )
+			for ( i = 0 ; (int)(i) < STACK_SIZE ; i++ )
 				stack_space[i] = saved_stack_space[i] ;
 			stack_var_ptr = saved_stack_var_ptr ;
 			stack = saved_stack ;

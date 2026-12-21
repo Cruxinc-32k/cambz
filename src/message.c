@@ -196,7 +196,7 @@ word	data ;
 			*/
 
 			ch[i] += ( single_mode & 0x03 ) << 5 ;
-			(*PrintChar)( (word)ch[i] ) ;
+			(*PrintChar)( (int)((word)ch[i]) ) ;
 			single_mode = print_mode ;
 		}
 	}
@@ -211,7 +211,7 @@ char	ch ;
 
 	if ( ch == 0 )
 	{
-		(*PrintChar)( (word)' ' ) ;
+		(*PrintChar)( (int)((word)' ') ) ;
 		single_mode = print_mode ;
 		return ;
 	}
@@ -262,7 +262,7 @@ char	ch ;
 	**	None of the above, so this must be a single character
 	*/
 
-	(*PrintChar)( (word)table[( single_mode * 26 ) + ch - 6] ) ;
+	(*PrintChar)( (int)((word)table[( single_mode * 26 ) + ch - 6]) ) ;
 	single_mode = print_mode ;
 }
 
@@ -275,7 +275,7 @@ char	ch ;
 
 	if ( ch == 0 )
 	{
-		(*PrintChar)( (word)' ' ) ;
+		(*PrintChar)( (int)((word)' ') ) ;
 		single_mode = print_mode ;
 		return ;
 	}
@@ -337,7 +337,7 @@ char	ch ;
 	**	None of the above, so this must be a single character
 	*/
 
-	(*PrintChar)( (word)table[( single_mode * 26 ) + ch - 6] ) ;
+	(*PrintChar)( (int)((word)table[( single_mode * 26 ) + ch - 6]) ) ;
 	single_mode = print_mode ;
 }
 
@@ -350,7 +350,7 @@ char	ch ;
 
 	if ( ch == 0 )
 	{
-		(*PrintChar)( (word)' ' ) ;
+		(*PrintChar)( (int)((word)' ') ) ;
 		single_mode = print_mode ;
 		return ;
 	}
@@ -408,7 +408,7 @@ char	ch ;
 	**	None of the above, so this must be a single character
 	*/
 
-	(*PrintChar)( (word)table[( single_mode * 26 ) + ch - 6] ) ;
+	(*PrintChar)( (int)((word)table[( single_mode * 26 ) + ch - 6]) ) ;
 	single_mode = print_mode ;
 }
 
@@ -657,7 +657,7 @@ char	ch ;
 	if ( *ptr == 0 )
 		return ( 0 ) ;
 	code = ( ptr - table ) + 6 ;
-	while ( code >= 0x20 )
+	while ( (int)(code) >= 0x20 )
 		code -= 0x1A ;
 	return ( code ) ;
 }

@@ -35,7 +35,7 @@ word	the_window ;
 		**	Move the cursor to the top left-hand corner of the screen.
 		*/
 
-		GOTO_XY ( 0,top_screen_line ) ;
+		GOTO_XY ( 0,(int)(top_screen_line) ) ;
 	}
 	else
 	{
@@ -90,8 +90,8 @@ word	param ;
 	else
 	{
 		windowing_enabled = TRUE ;
-		if ( param >= (word)screen_height )
-			param = (word)screen_height - 1 ;
+		if ( (int)(param) >= (int)((word)(screen_height & 0xFFFF)) )
+			param = (word)(screen_height & 0xFFFF) - 1 ;
 		window_height = param ;
 		if ( data_head.z_code_version <= VERSION_3 )
 		{

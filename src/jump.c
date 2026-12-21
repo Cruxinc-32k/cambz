@@ -35,7 +35,7 @@ std_gosub ()
 		**	Push offset of old stack_var_ptr from stack_base onto stack
 		*/
 
-		*(--stack) = (word)(stack_var_ptr - stack_base) ;
+		*(--stack) = (word)((stack_var_ptr - stack_base) & 0xFFFF) ;
 
 		pc_page = STD_PAGE ( address ) ;
 		pc_offset = STD_OFFSET ( address ) ;
@@ -119,7 +119,7 @@ plus_gosub ()
 		**	Push offset of old stack_var_ptr from stack_base onto stack
 		*/
 
-		*(--stack) = (word)(stack_var_ptr - stack_base) ;
+		*(--stack) = (word)((stack_var_ptr - stack_base) & 0xFFFF) ;
 
 		pc_page = PLUS_PAGE ( address ) ;
 		pc_offset = PLUS_OFFSET ( address ) ;
@@ -212,7 +212,7 @@ word	value ;
 	**								++stack ;
 	*/
 
-	stack_var_ptr = stack_base + (signed_word)*stack++ ;
+	stack_var_ptr = stack_base + SIGNED_WORD(*stack++) ;
 	pc_offset = *stack++ ;
 	pc_page = *stack++ ;
 
@@ -232,7 +232,7 @@ word	value ;
 	**	reason for us not to include these statements in all versions.
 	*/
 
-	if ( pc_page == EMPTY_PAGE )
+	if ( (int)(pc_page) == EMPTY_PAGE )
 	{
 		stop = TRUE ;
 		return ;
@@ -276,9 +276,9 @@ word	value ;
 	**								++stack ;
 	*/
 
-	stack_var_ptr = stack_base + (signed_word)*stack++ ;
+	stack_var_ptr = stack_base + SIGNED_WORD(*stack++) ;
 	type = *stack++ ;
-	local_params = (byte)type ;
+	local_params = (byte)(type & 0xFF) ;
 	pc_offset = *stack++ ;
 	pc_page = *stack++ ;
 
@@ -298,7 +298,7 @@ word	value ;
 	**	reason for us not to include these statements in all versions.
 	*/
 
-	if ( pc_page == EMPTY_PAGE )
+	if ( (int)(pc_page) == EMPTY_PAGE )
 	{
 		stop = TRUE ;
 		return ;
@@ -369,7 +369,7 @@ rts ()
 
 		proc_ptr	op = jmp_op1[0x0B] ;
 
-		(*op)( *stack++ ) ;
+		(*op)( (int)(*stack++) ) ;
 
 	}
 }
@@ -388,5 +388,5 @@ adv_pop_stack ()
 	extern word		*stack_base ;
 	extern word		*stack_var_ptr ;
 
-	store ( (word)( stack_var_ptr - stack_base ) ) ;
+	store ( (word)(( stack_var_ptr - stack_base ) & 0xFFFF) ) ;
 }

@@ -105,7 +105,7 @@ word	new_page ;
 		++tick ;
 		ptr = strt_page_table ;
 
-		while (( ptr -> page != END_OF_TABLE ) && ( found == FALSE ))
+		while (( (int)(ptr -> page) != END_OF_TABLE ) && ( found == FALSE ))
 		{
 			if ( ptr -> page == new_page )
 			{
@@ -141,7 +141,7 @@ get_LRU_page ()
 
 	ptr = strt_page_table ;
 	test = MAX_COUNT ;
-	while ( ptr -> page != END_OF_TABLE )
+	while ( (int)(ptr -> page) != END_OF_TABLE )
 	{
 		if ( test >= ptr -> count )
 		{
@@ -203,16 +203,16 @@ fix_pc ()
 	
 	signed_long		ipc ;
 
-	ipc = ( (signed_long)pc_page * BLOCK_SIZE ) + (signed_word)pc_offset ;
-	pc_page = (word)( ipc / (int)BLOCK_SIZE ) ;
-	pc_offset = (word)( ipc % (int)BLOCK_SIZE ) ;
+	ipc = ( (signed_long)pc_page * BLOCK_SIZE ) + SIGNED_WORD(pc_offset) ;
+	pc_page = (word)(( ipc / (int)BLOCK_SIZE ) & 0xFFFF) ;
+	pc_offset = (word)(( ipc % (int)BLOCK_SIZE ) & 0xFFFF) ;
 
 	if ( prog_page != pc_page )
 	{
 		prog_page = pc_page ;
 		if ( page_entry != (page_table_ptr)0 )
 			page_entry -> count = tick ;
-		if ( pc_page < resident_blocks )
+		if ( (int)(pc_page) < (int)(resident_blocks) )
 		{
 			prog_block_ptr = base_ptr + ((signed_long)pc_page * BLOCK_SIZE) ;
 			page_entry = (page_table_ptr)0 ;
@@ -224,5 +224,5 @@ fix_pc ()
 			page_entry -> count = MAX_COUNT ;
 		}
 	}
-	pc = prog_block_ptr + (signed_word)pc_offset ;
+	pc = prog_block_ptr + SIGNED_WORD(pc_offset) ;
 }

@@ -82,8 +82,8 @@ show_header ()
 		DISPLAY ( "Script Status : On" ) ;
 	NEW_LINE () ;
 	DISPLAY ( "Serial Number : " ) ;
-	for ( i = 0 ; i < 6 ; i++ )
-		(*PrintChar) ( (word)data_head.serial_no[i] ) ;
+	for ( i = 0 ; (int)(i) < 6 ; i++ )
+		(*PrintChar) ( (int)((word)data_head.serial_no[i]) ) ;
 	NEW_LINE () ;
 	print_item ( "Common Words  : $",data_head.common_word ) ;
 	print_item ( "Verify Length : $",data_head.verify_length ) ;
@@ -98,7 +98,7 @@ word	ch ;
 {
 	extern char		*vocab_ptr ;
 
-	*vocab_ptr++ = (char)ch ;
+	*vocab_ptr++ = (char)(ch & 0xFF) ;
 }
 
 Void
@@ -142,10 +142,10 @@ word	opt ;
 	words_per_line = screen_width / (int)VOCAB_BUFFER_SIZE ;
 	count = 0 ;
 	ptr = base_ptr + strt_vocab_table ;
-	while ( count < num_vocab_words )
+	while ( (int)(count) < (int)(num_vocab_words) )
 	{
-		page = (word)( ( ptr - base_ptr ) / (int)BLOCK_SIZE ) ;
-		offset = (word)( ( ptr - base_ptr ) % (int)BLOCK_SIZE ) ;
+		page = (word)(( ( ptr - base_ptr ) / (int)BLOCK_SIZE ) & 0xFFFF) ;
+		offset = (word)(( ( ptr - base_ptr ) % (int)BLOCK_SIZE ) & 0xFFFF) ;
 
 		print_mode = single_mode = 0 ;
 		vocab_ptr = vocab_buffer ;
@@ -317,16 +317,16 @@ word	opt ;
 	if ( data_head.z_code_version <= VERSION_3 )
 	{
 		std_obj = STD_OBJ_ADDR ( 1 ) ;
-		n_objs = (( std_obj -> prop_ptr[0] << BITS_PER_BYTE ) + std_obj -> prop_ptr[1] - (word)( (byte_ptr)std_obj - base_ptr )) / (word)STD_OBJ_SIZE ;
+		n_objs = (( std_obj -> prop_ptr[0] << BITS_PER_BYTE ) + std_obj -> prop_ptr[1] - (word)(( (byte_ptr)std_obj - base_ptr ) & 0xFFFF)) / (word)STD_OBJ_SIZE ;
 	}
 	else
 	{
 		plus_obj = PLUS_OBJ_ADDR ( 1 ) ;
-		n_objs = (( plus_obj -> prop_ptr[0] << BITS_PER_BYTE ) + plus_obj -> prop_ptr[1] - (word)( (byte_ptr)plus_obj - base_ptr )) / (word)PLUS_OBJ_SIZE ;
+		n_objs = (( plus_obj -> prop_ptr[0] << BITS_PER_BYTE ) + plus_obj -> prop_ptr[1] - (word)(( (byte_ptr)plus_obj - base_ptr ) & 0xFFFF)) / (word)PLUS_OBJ_SIZE ;
 	}
 	print_item ( "Number of Objects: $",n_objs ) ;
 	NEW_LINE () ;
-	for ( i = 1 ; i <= n_objs ; i++ )
+	for ( i = 1 ; (int)(i) <= (int)(n_objs) ; i++ )
 	{
 		DISPLAY ( "Object $" ) ;
 		HEX_DISPLAY ( i ) ;
@@ -341,13 +341,13 @@ word	opt ;
 			NEW_LINE () ;
 			DISPLAY ( "\t -> attributes : " ) ;
 			std_obj = STD_OBJ_ADDR ( i ) ;
-			for ( j = 0 ; j < 4 ; j++ )
+			for ( j = 0 ; (int)(j) < 4 ; j++ )
 				bit_byte ( std_obj -> attributes[j] ) ;
 			NEW_LINE () ;
 			print_item ( "\t -> location   : $",(word)std_obj -> location[0] ) ;
 			print_item ( "\t -> link       : $",(word)std_obj -> link[0] ) ;
 			print_item ( "\t -> holds      : $",(word)std_obj -> holds[0] ) ;
-			print_item ( "\t -> prop_ptr   : $",(word)((std_obj -> prop_ptr[0] << BITS_PER_BYTE) | (std_obj -> prop_ptr[1])) ) ;
+			print_item ( "\t -> prop_ptr   : $",(word)(((std_obj -> prop_ptr[0] << BITS_PER_BYTE) | (std_obj -> prop_ptr[1])) & 0xFFFF) ) ;
 			if ( opt & SHOW_PROPS )
 				show_std_props ( i ) ;
 		}
@@ -360,13 +360,13 @@ word	opt ;
 			NEW_LINE () ;
 			DISPLAY ( "\t -> attributes : " ) ;
 			plus_obj = PLUS_OBJ_ADDR ( i ) ;
-			for ( j = 0 ; j < 6 ; j++ )
+			for ( j = 0 ; (int)(j) < 6 ; j++ )
 				bit_byte ( plus_obj -> attributes[j] ) ;
 			NEW_LINE () ;
-			print_item ( "\t -> location   : $",(word)((plus_obj -> location[0] << BITS_PER_BYTE) | (plus_obj -> location[1])) ) ;
-			print_item ( "\t -> link       : $",(word)((plus_obj -> link[0] << BITS_PER_BYTE) | (plus_obj -> link[1])) ) ;
-			print_item ( "\t -> holds      : $",(word)((plus_obj -> holds[0] << BITS_PER_BYTE) | (plus_obj -> holds[1])) ) ;
-			print_item ( "\t -> prop_ptr   : $",(word)((plus_obj -> prop_ptr[0] << BITS_PER_BYTE) | (plus_obj -> prop_ptr[1])) ) ;
+			print_item ( "\t -> location   : $",(word)(((plus_obj -> location[0] << BITS_PER_BYTE) | (plus_obj -> location[1])) & 0xFFFF) ) ;
+			print_item ( "\t -> link       : $",(word)(((plus_obj -> link[0] << BITS_PER_BYTE) | (plus_obj -> link[1])) & 0xFFFF) ) ;
+			print_item ( "\t -> holds      : $",(word)(((plus_obj -> holds[0] << BITS_PER_BYTE) | (plus_obj -> holds[1])) & 0xFFFF) ) ;
+			print_item ( "\t -> prop_ptr   : $",(word)(((plus_obj -> prop_ptr[0] << BITS_PER_BYTE) | (plus_obj -> prop_ptr[1])) & 0xFFFF) ) ;
 			if ( opt & SHOW_PROPS )
 				show_plus_props ( i ) ;
 		}
@@ -381,7 +381,7 @@ byte	bits ;
 	register byte	i ;
 
 	for ( i = FIRST_ATTRIBUTE ; i ; i >>= 1 )
-		out_char( (char)(( bits & i ) ? '1' : '0' ) ) ;
+		out_char( (char)((( bits & i ) ? '1' : '0' ) & 0xFF) ) ;
 	out_char( ' ' ) ;
 }
 
@@ -406,17 +406,17 @@ byte	version ;
 	if ( data_head.z_code_version <= VERSION_3 )
 	{
 		std_obj = STD_OBJ_ADDR ( 1 ) ;
-		n_objs = (( std_obj -> prop_ptr[0] << BITS_PER_BYTE ) + std_obj -> prop_ptr[1] - (word)( (byte_ptr)std_obj - base_ptr )) / (word)STD_OBJ_SIZE ;
+		n_objs = (( std_obj -> prop_ptr[0] << BITS_PER_BYTE ) + std_obj -> prop_ptr[1] - (word)(( (byte_ptr)std_obj - base_ptr ) & 0xFFFF)) / (word)STD_OBJ_SIZE ;
 	}
 	else
 	{
 		plus_obj = PLUS_OBJ_ADDR ( 1 ) ;
-		n_objs = (( plus_obj -> prop_ptr[0] << BITS_PER_BYTE ) + plus_obj -> prop_ptr[1] - (word)( (byte_ptr)plus_obj - base_ptr )) / (word)PLUS_OBJ_SIZE ;
+		n_objs = (( plus_obj -> prop_ptr[0] << BITS_PER_BYTE ) + plus_obj -> prop_ptr[1] - (word)(( (byte_ptr)plus_obj - base_ptr ) & 0xFFFF)) / (word)PLUS_OBJ_SIZE ;
 	}
 	print_item ( "Number of Objects: $",n_objs ) ;
 	NEW_LINE () ;
 	NEW_LINE () ;
-	for ( i = 1 ; i <= n_objs ; i++ )
+	for ( i = 1 ; (int)(i) <= (int)(n_objs) ; i++ )
 	{
 		if ( version <= VERSION_3 )
 		{

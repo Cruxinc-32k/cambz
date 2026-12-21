@@ -24,21 +24,21 @@ Void
 multiply ( a,b )
 word	a,b ;
 {
-	store ((word)((signed_word)a * (signed_word)b)) ;
+	store ((word)((SIGNED_WORD(a) * SIGNED_WORD(b)) & 0xFFFF)) ;
 }
 
 Void
 divide ( a,b )
 word	a,b ;
 {
-	store ((word)((signed_word)a / (signed_word)b)) ;
+	store ((word)((SIGNED_WORD(a) / SIGNED_WORD(b)) & 0xFFFF)) ;
 }
 
 Void
 mod ( a,b )
 word	a,b ;
 {
-	store ((word)((signed_word)a % (signed_word)b)) ;
+	store ((word)((SIGNED_WORD(a) % SIGNED_WORD(b)) & 0xFFFF)) ;
 }
 
 Void
@@ -69,9 +69,9 @@ word	param1 ;
 
 	register word	temp ;
 
-	if ((signed_word)param1 <= 0)
+	if (SIGNED_WORD(param1) <= 0)
 	{
-		random3 = random4 = -((signed_word)param1) ;
+		random3 = random4 = -(SIGNED_WORD(param1)) ;
 		store ( (word)1 ) ;
 		return ;
 	}
@@ -84,7 +84,7 @@ word	param1 ;
 		**	they can ever be negative !
 		*/
 
-		if ( ++random3 >= random4 )
+		if ( (int)(++random3) >= (int)(random4) )
 			random3 = 0 ;
 		temp = random3 ;
 	}
@@ -103,14 +103,14 @@ Void
 less_than ( a,b )
 word	a,b ;
 {
-	ret_value ( (signed_word)a < (signed_word)b ) ;
+	ret_value ( SIGNED_WORD(a) < SIGNED_WORD(b) ) ;
 }
 
 Void
 greater_than ( a,b )
 word	a,b ;
 {
-	ret_value ( (signed_word)a > (signed_word)b ) ;
+	ret_value ( SIGNED_WORD(a) > SIGNED_WORD(b) ) ;
 }
 
 Void

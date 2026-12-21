@@ -62,6 +62,14 @@ typedef		unsigned char	byte ;
 typedef		unsigned short	word ;
 typedef		unsigned long	long_word ;
 typedef		short			signed_word ;
+
+/*
+**	CambZ: Acorn's compiler does nothing for a cast of an unsigned short to
+**	short, so the value of "(signed_word)x" is that of x. SIGNED_WORD(x) is
+**	the same sign extension done by hand (see PORTING.md).
+*/
+
+#define		SIGNED_WORD(x)		((((int)(x) & 0xFFFF) ^ 0x8000) - 0x8000)
 typedef		long			signed_long ;
 
 typedef		byte HUGE		*byte_ptr ;

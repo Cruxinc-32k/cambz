@@ -75,8 +75,8 @@ boolean		init_pc ;
 			
 		((header_ptr)base_ptr) -> interpreter_number = INTERPRETER ;
 		((header_ptr)base_ptr) -> interpreter_version = (byte)'A' ;
-		((header_ptr)base_ptr) -> screen_height = (byte)(screen_height - 1) ;
-		((header_ptr)base_ptr) -> screen_width = (byte)(screen_width - 1) ;
+		((header_ptr)base_ptr) -> screen_height = (byte)((screen_height - 1) & 0xFF) ;
+		((header_ptr)base_ptr) -> screen_width = (byte)((screen_width - 1) & 0xFF) ;
 		((header_ptr)base_ptr) -> mode_bits |= MODE_BITS ;
 		data_head.mode_bits |= MODE_BITS ;
 		USE_WINDOW ( FULL_SCREEN ) ;
@@ -85,9 +85,9 @@ boolean		init_pc ;
 		{
 
 			((header_ptr)base_ptr) -> left = 0 ;
-			((header_ptr)base_ptr) -> right = (byte)(screen_width - 1) ;
+			((header_ptr)base_ptr) -> right = (byte)((screen_width - 1) & 0xFF) ;
 			((header_ptr)base_ptr) -> top = 0 ;
-			((header_ptr)base_ptr) -> bottom = (byte)(screen_height - 1) ;
+			((header_ptr)base_ptr) -> bottom = (byte)((screen_height - 1) & 0xFF) ;
 			((header_ptr)base_ptr) -> unknown1 = 1 ;
 			((header_ptr)base_ptr) -> unknown2 = 1 ;
 			((header_ptr)base_ptr) -> unknown3 = 9 ;
@@ -129,16 +129,16 @@ execute_opcode ()
 			debug_pc = ( (long)pc_page * BLOCK_SIZE ) + (long)pc_offset ;
 		opcode = next_byte () ;
 		if ( debug )
-			fprintf ( debug_file,"PC: $%06lX - opcode: $%02X",debug_pc,opcode );
-		if ( opcode < 0x80 )
+			fprintf ( debug_file,"PC: $%06lx - opcode: $%02X",debug_pc,(int)(opcode) );
+		if ( (int)(opcode) < 0x80 )
 			operand2 ( opcode ) ;
 		else
 		{
-			if ( opcode < 0xB0 )
+			if ( (int)(opcode) < 0xB0 )
 				operand1 ( opcode ) ;
 			else
 			{
-				if ( opcode >= 0xC0 )
+				if ( (int)(opcode) >= 0xC0 )
 					operand3 ( opcode ) ;
 				else
 				{
@@ -153,7 +153,7 @@ execute_opcode ()
 					{
 						opcode = ( next_byte () & 0x3F ) | 0x40 ;
 						if ( debug )
-							fprintf ( debug_file,":<$%02X>",opcode ) ;
+							fprintf ( debug_file,":<$%02X>",(int)(opcode) ) ;
 						operand4 ( opcode ) ;
 					}
 					else
@@ -189,10 +189,10 @@ register word	opcode ;
 
 	param1 = load ((int)(( opcode >> 4 ) & 0x03 )) ;
 	if ( debug )
-		fprintf ( debug_file,"\t1 Parameter : $%04X",param1 ) ;
+		fprintf ( debug_file,"\t1 Parameter : $%04X",(int)(param1) ) ;
 	{								/* CambZ: not (*jmp_op1[n])(), see PORTING.md */
 		proc_ptr	op = jmp_op1[opcode & 0x0F] ;
-		(*op)( param1 ) ;
+		(*op)( (int)(param1) ) ;
 	}
 }
 
@@ -218,12 +218,12 @@ register word	opcode ;
 		++mode ;
 	param2 = load ( mode ) ;
 	if ( debug )
-		fprintf ( debug_file,"\t2 Parameters: $%04X $%04X",param1,param2 ) ;
+		fprintf ( debug_file,"\t2 Parameters: $%04X $%04X",(int)(param1),(int)(param2) ) ;
 	opcode &= 0x1F ;
 	if ( operands[opcode] )
 		{								/* CambZ: not (*jmp_op2[n])(), see PORTING.md */
 			proc_ptr	op = jmp_op2[opcode] ;
-			(*op)( param1,param2 ) ;
+			(*op)( (int)(param1),(int)(param2) ) ;
 		}
 	else
 	{
@@ -306,7 +306,7 @@ register word	opcode ;
 	register proc_ptr	func ;
 
 	if ( debug )
-		fprintf ( debug_file,"\t%d Parameters: $%04X $%04X $%04X",param_stack[0],param_stack[1],param_stack[2],param_stack[3] ) ;
+		fprintf ( debug_file,"\t%d Parameters: $%04X $%04X $%04X",(int)(param_stack[0]),(int)(param_stack[1]),(int)(param_stack[2]),(int)(param_stack[3]) ) ;
 	func = jmp_op2[opcode] ;
 	switch ( operands[opcode] )
 	{
@@ -314,13 +314,13 @@ register word	opcode ;
 				(*func)() ;
 				break ;
 		case 1 :
-				(*func)( param_stack[1] ) ;
+				(*func)( (int)(param_stack[1]) ) ;
 				break ;
 		case 2 :
-				(*func)( param_stack[1],param_stack[2] ) ;
+				(*func)( (int)(param_stack[1]),(int)(param_stack[2]) ) ;
 				break ;
 		case 3 :
-				(*func)( param_stack[1],param_stack[2],param_stack[3] ) ;
+				(*func)( (int)(param_stack[1]),(int)(param_stack[2]),(int)(param_stack[3]) ) ;
 				break ;
 	}
 }

@@ -305,7 +305,7 @@ read_char ()
 			quit () ;
 		}
 		else
-			ch = (byte)in ;
+			ch = (byte)(in & 0xFF) ;
 		if ( ch == '\r' )
 			ch = '\n' ;
 		PUT_CHAR ( ch ) ;
@@ -322,7 +322,7 @@ read_char ()
 			quit () ;
 		}
 		else
-			ch = (byte)in ;
+			ch = (byte)(in & 0xFF) ;
 		if ( echo_in )
 			putchar ( ch ) ;
 	}
@@ -455,7 +455,7 @@ word	save_blocks ;
 	size = (long)max_blocks * BLOCK_SIZE ;
 	while ((size != 0) && ((base_ptr = (byte_ptr) MALLOC(size)) == (byte_ptr)0))
 		size -= BLOCK_SIZE ;
-	return ((word)( size / (long)BLOCK_SIZE )) ;
+	return ((word)(( size / (long)BLOCK_SIZE ) & 0xFFFF)) ;
 }
 
 Void
@@ -498,7 +498,7 @@ seed_random ()
 		random2 = 0x0623 ;
 		return ;
 	}
-	random1 = (word)(TIME_FUNCTION >> 16) ;
+	random1 = (word)((TIME_FUNCTION >> 16) & 0xFFFF) ;
 	random2 = (word)TIME_FUNCTION ;
 }
 

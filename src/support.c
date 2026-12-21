@@ -136,7 +136,7 @@ word	result ;
 
 	if (( --result ) != 0 )
 	{
-		switch ( branch )
+		switch ( (int)(branch) )
 		{
 			case 0 :	ret_false () ;
 						break ;
@@ -158,7 +158,7 @@ word	*offset ;
 
 	byte_ptr			ptr ;
 
-	if ( *page < resident_blocks )
+	if ( (int)(*page) < (int)(resident_blocks) )
 		ptr = base_ptr + ((signed_long)*page * BLOCK_SIZE) + *offset ;
 	else
 		ptr = fetch_page ( *page ) + *offset ;

@@ -318,8 +318,15 @@ Manually specified default form: 3129
 Default form, nonexistent word: 0
 Byte form, first byte: 3001
 Byte form, another byte: 3129
-Byte form, nonexistent byte: 
-Bad @scan_table branch.
+Byte form, nonexistent byte: 0
+Longer form, first word: 3001
+Longer form, another word: 3129
+Longer form, a word which will be skipped: 0
+Longer byte form, first byte: 3001
+Longer byte form, another byte: 3129
+Longer byte form, a byte which will be skipped: 0
+Default form, word after length of table: 0
+Longer form, word after length of table: 0
 
 @copy_table:
 Copying forward, non-overlapping.
@@ -330,7 +337,7 @@ Copying forward, overlapping, corrupting.
 Using @copy_table to zero out an array.
 Checking final table (failures are not counted twice).
 
-1 tests failed.
+Passed.
 
 >quit
 

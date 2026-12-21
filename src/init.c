@@ -58,7 +58,7 @@ init ()
 						break ;
 	}
 
-	if ((word)( blocks_allocated = allocate ( (max_blocks + 2),save_blocks )) < (word)(resident_blocks + 2))
+	if ((int)((word)( blocks_allocated = allocate ( (max_blocks + 2),save_blocks ))) < (int)((word)((resident_blocks + 2) & 0xFFFF)))
 	{
 		/*
 		**	There must be enough room for the resident blocks and at
@@ -75,7 +75,7 @@ init ()
 		**	Define Globals
 		*/
 
-		if (( pre_load == TRUE ) && ( blocks_allocated == ( max_blocks + 2 )))
+		if (( pre_load == TRUE ) && ( (int)(blocks_allocated) == ( max_blocks + 2 )))
 			resident_blocks = max_blocks ;
 		load_page ( 0,resident_blocks,base_ptr ) ;
 		std_obj_list = (std_object_ptr)( base_ptr + data_head.object_list ) ;

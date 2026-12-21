@@ -11,7 +11,7 @@ project_dirpath=$(cd "$(dirname "$0")/.." && pwd)
 cd "$project_dirpath"
 console() { tools/console.sh "$@"; }
 : "${SPEED:=10}"
-floppy_filepath=build/console/default.ssd
+floppy_filepath=build/console/default.dsd
 mkdir -p build/console build/panos
 
 [ -f build/panos/cambz-rif ] || { echo "check-panos: run tools/build-panos.sh first" >&2; exit 1; }
@@ -19,7 +19,7 @@ tools/check-host.sh >/dev/null || true      # the host's transcripts, to compare
 tools/make-discs.sh test
 console stop >/dev/null 2>&1 || true
 trap "console stop >/dev/null 2>&1 || true" EXIT
-cp dist/cambz-test.ssd "$floppy_filepath"      # the console's own floppy
+cp dist/cambz-test.dsd "$floppy_filepath"      # the console's own floppy
 console launch --preset model-b-plus-32016-copro -- --speed "$SPEED" \
     --floppy "0:$project_dirpath/$floppy_filepath" >/dev/null
 console run "*Panos" --prompt "->" --timeout 120 >/dev/null
@@ -31,7 +31,7 @@ if [ $# -eq 0 ]; then
 fi
 failures=0
 for name in "$@"; do
-    command="cambz -b -i $name-txt $name-dat"
+    command="cambz -b -i $name-txt dfs::2.$name-dat"     # stories on side 2
     console run "$command" --prompt "->" --timeout 6000 > "build/panos/$name.raw" || true
     # Drop the command line echoed and the prompt after, and the console's notes;
     # make the line ends the host's.

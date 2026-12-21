@@ -92,8 +92,50 @@ Acorn's linker ignores case, and the Panos library defines `Stop`, `Name`,
   "internal error", "Heap failure -- Cannot extend heap" or hang, so test each
   suspect on a fresh machine (`tools/probe-cc.sh`).
 
-`tools/audit-acorn-c.py` finds the last three faults in the source, and the
-unsigned shorts and right shifts that cc 1.6 compiles differently.
+`tools/audit-acorn-c.py` finds the n++, division and function-pointer faults
+in the source, and the unsigned shorts and right shifts that cc 1.6 compiles
+differently.
+
+## Unsigned shorts, which the compiler gets wrong without a word
+
+The faults above stop the compiler. These two compile, and the program then
+does the wrong thing; the interpreter's `word` is an `unsigned short`, so they
+were everywhere. Beebium's developers confirmed the rules from the generated
+code.
+
+- **Where a condition, an argument, a `switch` or a `return` reads an unsigned
+  short, it is taken as signed.** For `g` = 0xFFFF, `if ( g == 0xFFFF )` is
+  false, `if ( g > 0x7FFF )` false and `if ( g < m )` true for `m` = 1; the same
+  in a `while`, a `for` or an `&&` inside them. As a value, `x = ( g == 0xFFFF
+  )` or in `?:`, it is right. Equality between two unsigned shorts is right,
+  and so is equality with a constant under 0x8000. Any operand that is already
+  an `int` expression is right: `(int)g`.
+- **A cast of an unsigned short to `short` does nothing**: `(int)(signed_word)g`
+  is 65535, `(signed_word)g / 2` is 32767 and `if ( (signed_word)g < 0 )` is never
+  true. Only storing it into a `short` variable makes it negative.
+- **No narrowing cast does anything.** `(byte)g` is 256 for `g` = 256,
+  `(byte)r + 1` is 0x1235 for `r` = 0x1234, and `(word)i` is 0x11234 for `i`
+  = 0x11234, as a value as well as in a condition. Only storing into a `byte`
+  or `word` variable cuts the value down.
+
+The first broke the page table, whose end is marked 0xFFFF: the program stopped
+at once with "Internal Error #21". The second would have broken all the
+Z-machine's signed arithmetic, and the third its 16-bit arithmetic, which the
+original does with `(word)( ... )`. `tools/fix-acorn-c.py` rewrote the source:
+
+- `(int)( )` round each unsigned short compared (where it matters), passed to
+  a parameter that is not a `word`, switched on, or returned as an `int`;
+- `SIGNED_WORD(x)`, a sign extension by hand defined in `infocom.h`, for each
+  `(signed_word)x`;
+- a mask in each narrowing cast of something wider: `(word)(e & 0xFFFF)`,
+  `(byte)(e & 0xFF)`.
+
+Run it again after changing the source. It should list only four casts in
+macros, each harmless: two in `options.c` and one in `prop.c` whose values fit,
+and `(word)TIME_FUNCTION` in `czio.c`, stored straight into a `word`.
+
+`printf` has its own quirk: `%lX` prints the number in decimal followed by an
+X. `%lx` is right, and it and `%x` print capitals, so the `-d` trace uses `%lx`.
 
 ## Batch mode, for testing
 
@@ -104,11 +146,15 @@ unsigned shorts and right shifts that cc 1.6 compiles differently.
 - Options may be in several arguments (`main` in `infocom.c`).
 - All keyboard input goes through `cz_input_char` (`czio.c`), which reads the file
   in batch mode, `GET_CH` for a single key, or `getchar`.
-- The single-key read of versions 4 and 5 (`plus_fns.c`) ends the game at the end
+- The single-key read of versions 4 and 5 (`plusfns.c`) ends the game at the end
   of the input, as the line read did, instead of looping for ever.
 
 ## Bugs fixed
 
+- **`scan_table` compares the whole value with each byte** (`adv_compare2` in
+  `plusfns.c`). It compared only the low byte, so 256 matched a zero byte
+  (Praxix's `tables`). Panos's compiler, dropping the `(byte)` cast, gave the
+  right answer first, which showed the bug.
 - **The text buffer of versions 1 to 4** (`read_line`, `std_parse_buffer` and
   `plus_parse_buffer` in `input.c`). ITF stored a count in byte 1 and the text
   from byte 2 for every version, which is the layout of version 5. In versions 1
@@ -127,6 +173,16 @@ come from `tools/fetch-stories.sh`. The expected transcripts record the
 interpreter as it is, bugs included; a fix changes them, in the same commit.
 
 Known faults still recorded there: CZECH stops at test 273 (Standard 1.0's
-properties of length 64); Praxix fails `undo`, `multiundo`, `streamtrip`,
-`streamop` and `tables`, and its `specfixes` test (not run) reads outside memory
+properties of length 64); Praxix fails `undo`, `multiundo`, `streamtrip`
+and `streamop`, and its `specfixes` test (not run) reads outside memory
 in `get_prop_len 0`.
+
+`tools/check-panos.sh` plays the same tests on an emulated machine, with the
+program `tools/build-panos.sh` built, and compares each transcript with the
+host's: they should be the same, byte for byte.
+
+The test disc holds no empty file (`czech.cmds` is a blank line). oaknut puts an
+empty file at the start sector of the next file but lists it above that file
+in the catalogue, and Acorn DFS, looking for room for a new file, then sees a
+gap that is not there: the game `dejavu` saved overwrote the commands of the
+next test.

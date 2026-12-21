@@ -71,12 +71,12 @@ word	prop_num ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = std_next_addr ( p ) ;
 		p_num = STD_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 	{
 		p = (property) std_obj_list + (( --prop_num ) << 1 ) ;
 		prop = (*p++) << 8 ;
@@ -113,12 +113,12 @@ word	prop_num ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = plus_next_addr ( p ) ;
 		p_num = PLUS_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 	{
 		p = (property) plus_obj_list + (( --prop_num ) << 1 ) ;
 		prop = (*p++) << 8 ;
@@ -155,22 +155,22 @@ word	value ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = std_next_addr ( p ) ;
 		p_num = STD_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 		error ( ERR_PUT_PROP ) ;
 	else
 	{
 		if ( (*p++) & STD_WORD_MASK )
 		{
-			*p++ = (byte)( value >> 8 ) ;
-			*p = (byte)value ;
+			*p++ = (byte)(( value >> 8 ) & 0xFF) ;
+			*p = (byte)(value & 0xFF) ;
 		}
 		else
-			*p = (byte)value ;
+			*p = (byte)(value & 0xFF) ;
 	}
 }
 
@@ -192,22 +192,22 @@ word	value ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = plus_next_addr ( p ) ;
 		p_num = PLUS_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 		error ( ERR_PUT_PROP ) ;
 	else
 	{
 		if ( (*p++) & PLUS_WORD_MASK )
 		{
-			*p++ = (byte)( value >> 8 ) ;
-			*p = (byte)value ;
+			*p++ = (byte)(( value >> 8 ) & 0xFF) ;
+			*p = (byte)(value & 0xFF) ;
 		}
 		else
-			*p = (byte)value ;
+			*p = (byte)(value & 0xFF) ;
 	}
 }
 
@@ -230,12 +230,12 @@ word	prop_num ;
 		**	Properties are kept in descending order
 		*/
 
-		while ( p_num > prop_num )
+		while ( (int)(p_num) > (int)(prop_num) )
 		{
 			p = std_next_addr ( p ) ;
 			p_num = STD_PROPERTY_NUMBER ( p ) ;
 		}
-		if ( p_num < prop_num )
+		if ( (int)(p_num) < (int)(prop_num) )
 			error ( ERR_NEXT_PROP ) ;
 		else
 			p = std_next_addr ( p ) ;
@@ -262,12 +262,12 @@ word	prop_num ;
 		**	Properties are kept in descending order
 		*/
 
-		while ( p_num > prop_num )
+		while ( (int)(p_num) > (int)(prop_num) )
 		{
 			p = plus_next_addr ( p ) ;
 			p_num = PLUS_PROPERTY_NUMBER ( p ) ;
 		}
-		if ( p_num < prop_num )
+		if ( (int)(p_num) < (int)(prop_num) )
 			error ( ERR_NEXT_PROP ) ;
 		else
 			p = plus_next_addr ( p ) ;
@@ -283,7 +283,7 @@ register word	offset ;
 	word	page ;
 	word	page_offset ;
 
-	base += (word)( offset << 1 ) ;
+	base += (word)(( offset << 1 ) & 0xFFFF) ;
 	page = base / BLOCK_SIZE ;
 	page_offset = base % BLOCK_SIZE ;
 	store ( get_word ( &page,&page_offset ) ) ;
@@ -313,9 +313,9 @@ word	value ;
 
 	register byte_ptr	ptr ;
 
-	ptr = base_ptr + (word)( base + (word)( offset << 1 ) ) ;
-	*ptr++ = (byte)( value >> 8 ) ;
-	*ptr = (byte)value ;
+	ptr = base_ptr + (word)(( base + (word)(( offset << 1 ) & 0xFFFF) ) & 0xFFFF) ;
+	*ptr++ = (byte)(( value >> 8 ) & 0xFF) ;
+	*ptr = (byte)(value & 0xFF) ;
 }
 
 Void
@@ -328,8 +328,8 @@ word	value ;
 
 	register byte_ptr	ptr ;
 
-	ptr = base_ptr + (word)( base + offset ) ;
-	*ptr = (byte)value ;
+	ptr = base_ptr + (word)(( base + offset ) & 0xFFFF) ;
+	*ptr = (byte)(value & 0xFF) ;
 }
 
 Void
@@ -350,15 +350,15 @@ word	prop_num ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = std_next_addr ( p ) ;
 		p_num = STD_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 		store ( (word)0 ) ;
 	else
-		store ( (word)(p + 1 - base_ptr) ) ;
+		store ( (word)((p + 1 - base_ptr) & 0xFFFF) ) ;
 }
 
 Void
@@ -379,18 +379,18 @@ word	prop_num ;
 	**	Properties are kept in descending order
 	*/
 
-	while ( p_num > prop_num )
+	while ( (int)(p_num) > (int)(prop_num) )
 	{
 		p = plus_next_addr ( p ) ;
 		p_num = PLUS_PROPERTY_NUMBER ( p ) ;
 	}
-	if ( p_num < prop_num )
+	if ( (int)(p_num) < (int)(prop_num) )
 		store ( (word)0 ) ;
 	else
 	{
 		if ( ( *p & NEXT_BYTE_IS_LENGTH ) != 0 )
 			++p ;
-		store ( (word)(p + 1 - base_ptr) ) ;
+		store ( (word)((p + 1 - base_ptr) & 0xFFFF) ) ;
 	}
 }
 

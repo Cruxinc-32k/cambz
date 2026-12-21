@@ -69,14 +69,14 @@ word	number ;
 	int				num ;
 
 	if ( number == 0 )
-		(*PrintChar)( (word)'0' ) ;
+		(*PrintChar)( (int)((word)'0') ) ;
 	else
 	{
-		num = (signed_word)number ;
+		num = SIGNED_WORD(number) ;
 		if ( num < 0 )
 		{
 			num = -num ;
-			(*PrintChar)( (word)'-' ) ;
+			(*PrintChar)( (int)((word)'-') ) ;
 		}
 		PrintNumber ( num ) ;
 	}
@@ -93,7 +93,7 @@ int		num ;
 	if ( num > 9 )
 		PrintNumber ( num / 10 ) ;
 	ch = '0' + ( num % 10 ) ;
-	(*PrintChar)( ch ) ;
+	(*PrintChar)( (int)(ch) ) ;
 }
 
 Void
@@ -216,16 +216,16 @@ word	ch ;
 	*/
 
 	if ( debug )
-		fprintf ( debug_file,"%c",(char)ch ) ;
+		fprintf ( debug_file,"%c",(char)(ch & 0xFF) ) ;
 	if ( use_internal_buffer == TRUE )
 	{
-		*internal_io_ptr++ = (byte)ch ;
+		*internal_io_ptr++ = (byte)(ch & 0xFF) ;
 		++int_io_buff_length ;
 		return ;
 	}
 	if ( use_buffered_io == FALSE )
 	{
-		out_char ( (char)ch ) ;
+		out_char ( (char)(ch & 0xFF) ) ;
 		return ;
 	}
 
@@ -262,7 +262,7 @@ word	ch ;
 			}
 		}
 	}
-	*p_buff_ptr++ = (byte)ch ;
+	*p_buff_ptr++ = (byte)(ch & 0xFF) ;
 }
 
 Void

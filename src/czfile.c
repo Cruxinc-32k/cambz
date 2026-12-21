@@ -318,7 +318,7 @@ save_game ()
 			store ( (word)0 ) ;
 		return ;
 	}
-	if (fwrite((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != save_blocks)
+	if (fwrite((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != (int)(save_blocks))
 		err = TRUE ;
 
 	/*
@@ -428,7 +428,7 @@ restore_game ()
 			store ( (word)0 ) ;
 		return ;
 	}
-	if (fread((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != save_blocks)
+	if (fread((char *)base_ptr,BLOCK_SIZE,(int)save_blocks,save_file) != (int)(save_blocks))
 		err = TRUE ;
 
 	/*

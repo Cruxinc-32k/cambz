@@ -24,7 +24,7 @@ Void
 put_status ( ch )
 word	ch ;
 {
-	*s_buff_ptr++ = (byte)ch ;
+	*s_buff_ptr++ = (byte)(ch & 0xFF) ;
 }
 
 char
@@ -81,7 +81,7 @@ prt_status ()
 		*/
 
 		ch = 'A' ;
-		if ( hour >= 12 )
+		if ( (int)(hour) >= 12 )
 		{
 			hour -= 12 ;
 			ch = 'P' ;

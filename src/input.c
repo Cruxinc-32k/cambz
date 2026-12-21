@@ -48,9 +48,9 @@ byte_ptr	vocab_strt ;
 	vocab_entry_size = *vocab_strt++ ;
 	shift = *(vocab_strt++) << 8 ;
 	shift |= *vocab_strt++ ;
-	strt_vocab_table = (word)( vocab_strt - base_ptr ) ;
+	strt_vocab_table = (word)(( vocab_strt - base_ptr ) & 0xFFFF) ;
 
-	if ( ((signed_word)shift) > 0 )
+	if ( (SIGNED_WORD(shift)) > 0 )
 	{
 		num_vocab_words = shift ;
 		initial_chop = vocab_entry_size ;
@@ -64,7 +64,7 @@ byte_ptr	vocab_strt ;
 	}
 	else
 	{
-		num_vocab_words = -((signed_word)shift) ;
+		num_vocab_words = -(SIGNED_WORD(shift)) ;
 		has_initial_chop = FALSE ;
 	}
 
@@ -282,17 +282,17 @@ word	encoded_size ;
 	{
 		i = 0 ;
 		chop >>= 1 ;
-		page = (word)( v_ptr / BLOCK_SIZE ) ;
-		offset = (word)( v_ptr % BLOCK_SIZE ) ;
+		page = (word)(( v_ptr / BLOCK_SIZE ) & 0xFFFF) ;
+		offset = (word)(( v_ptr % BLOCK_SIZE ) & 0xFFFF) ;
 		data = get_word ( &page,&offset ) ;
 		while ( coded[i] == data )
 		{
 			if ( ++i < (int)encoded_size )
 				data = get_word ( &page,&offset ) ;
 			else
-				return ( (word)v_ptr ) ;
+				return ( (word)(v_ptr & 0xFFFF) ) ;
 		}
-		if ( coded[i] > data )
+		if ( (int)(coded[i]) > (int)(data) )
 		{
 			v_ptr += chop ;
 			if ( v_ptr > ((long_word)end_vocab_table) )
@@ -300,7 +300,7 @@ word	encoded_size ;
 		}
 		else
 			v_ptr -= chop ;
-	} while ( chop >= vocab_entry_size ) ;
+	} while ( (int)(chop) >= (int)(vocab_entry_size) ) ;
 	return ( (word)0 ) ;
 }
 
@@ -386,13 +386,13 @@ byte_ptr	word_buff_strt ;
 			else
 			{
 				++word_count ;
-				*( wd_ptr + 2 ) = (byte)(char_ptr - last_word) ;
-				*( wd_ptr + 3 ) = (byte)(last_word - in_buf_strt) ;
+				*( wd_ptr + 2 ) = (byte)((char_ptr - last_word) & 0xFF) ;
+				*( wd_ptr + 3 ) = (byte)((last_word - in_buf_strt) & 0xFF) ;
 				the_word[i] = 0 ;
 				std_encode ( the_word,coded ) ;
 				offset = look_up ( coded,STD_ENCODED_SIZE ) ;
-				*(wd_ptr + 1) = (byte)offset ;
-				*wd_ptr = (byte)(offset >> 8) ;
+				*(wd_ptr + 1) = (byte)(offset & 0xFF) ;
+				*wd_ptr = (byte)((offset >> 8) & 0xFF) ;
 				wd_ptr += 4 ;
 			}
 		}
@@ -482,13 +482,13 @@ byte_ptr	word_buff_strt ;
 			else
 			{
 				++word_count ;
-				*( wd_ptr + 2 ) = (byte)(char_ptr - last_word) ;
-				*( wd_ptr + 3 ) = (byte)(last_word - in_buf_strt) ;
+				*( wd_ptr + 2 ) = (byte)((char_ptr - last_word) & 0xFF) ;
+				*( wd_ptr + 3 ) = (byte)((last_word - in_buf_strt) & 0xFF) ;
 				the_word[i] = 0 ;
 				plus_encode ( the_word,coded ) ;
 				offset = look_up ( coded,PLUS_ENCODED_SIZE ) ;
-				*(wd_ptr + 1) = (byte)offset ;
-				*wd_ptr = (byte)(offset >> 8) ;
+				*(wd_ptr + 1) = (byte)(offset & 0xFF) ;
+				*wd_ptr = (byte)((offset >> 8) & 0xFF) ;
 				wd_ptr += 4 ;
 			}
 		}
@@ -568,7 +568,7 @@ word		size ;
 	**		different for MSDOS Compilers ("byte_ptr" is huge).
 	*/
 
-	if ( length > size )
+	if ( (int)(length) > (int)(size) )
 		length = size ;
 	while ( length != 0 )		/* CambZ: not x--, see PORTING.md */
 	{
@@ -616,7 +616,7 @@ word		ignore_offset ;
 	wd_ptr = word_buff_strt + 1 ;
 	*wd_ptr++ = 0 ;
 
-	while (( num_bytes = (byte)( in_buf_end - char_ptr )) != 0 )
+	while (( num_bytes = (byte)(( in_buf_end - char_ptr ) & 0xFF)) != 0 )
 	{
 		if (( count = get_code ( &char_ptr,num_bytes,coded )) == 0 )
 			return ;
@@ -634,11 +634,11 @@ word		ignore_offset ;
 		offset = look_up ( coded,PLUS_ENCODED_SIZE ) ;
 		if (( offset != 0 ) || ( ignore_offset == 0 ))
 		{
-			*(wd_ptr + 1) = (byte)offset ;
-			*wd_ptr = (byte)(offset >> 8) ;
+			*(wd_ptr + 1) = (byte)(offset & 0xFF) ;
+			*wd_ptr = (byte)((offset >> 8) & 0xFF) ;
 		}
-		*( wd_ptr + 2 ) = (byte)count ;
-		*( wd_ptr + 3 ) = (byte)(char_ptr - in_buf_strt) ;
+		*( wd_ptr + 2 ) = (byte)(count & 0xFF) ;
+		*( wd_ptr + 3 ) = (byte)((char_ptr - in_buf_strt) & 0xFF) ;
 		wd_ptr += 4 ;
 		char_ptr += count ;
 	}
