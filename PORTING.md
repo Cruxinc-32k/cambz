@@ -291,8 +291,11 @@ transcripts stay the host's.
   `title-dat` (no new type), and `install`, a command file that copies the
   game to a hard disc or file server (`install`, or `install -dir nfs::$.games`)
   with the picture beside the story as `STORY-pic`, so that games can share a
-  directory. Adventure fills its disc (779 of 798 sectors): a saved game, 53
-  sectors, does not fit, and `SaveFile` fails.
+  directory, and `readme-txt`, which says how to play, install and save, and
+  which `install` copies as `STORY-txt`. Panos has no `type` command: `copy
+  readme-txt`, with no destination, prints it, so the readme is kept to 21
+  lines, to fit on the screen with the command. Adventure fills its disc (791
+  of 798 sectors): a saved game, 53 sectors, does not fit, and `SaveFile` fails.
 - **Files from a command file.** Run from a command file, Panos's `fopen` of
   a file fails, and Panos may then panic ("Store.SystemDeallocate fails") as it
   tidies up after the failed open, freeing a field of its own it never set
