@@ -1120,8 +1120,8 @@ panos_init_io ()
 	OSByte ( &r1,&r2,&cbit,229,1,0 ) ;
 
 	/*
-	**	The title stays up while the story loads, until the game first
-	**	uses the screen.
+	**	The title stays up while the story loads (this is called before
+	**	the story is opened), until the game first uses the screen.
 	*/
 
 	if ( panos_title () )
@@ -1152,12 +1152,15 @@ panos_begin ()
 
 /*
 **	The title. A story may have its own picture beside it, the story's
-**	name with the type "-pic": "dfs::2.advent-dat" has "dfs::2.advent-pic".
-**	Without one, CambZ's own picture is used, "title-dat" beside the
-**	program. FALSE if there is neither.
+**	name with the type "-pic": "adfs::0.$.games.advent-dat" has
+**	"adfs::0.$.games.advent-pic". On DFS, which has no directory for the
+**	type "-pic", a game's disc has its picture as "title-dat", which is
+**	looked for beside the story next. Without either, CambZ's own picture
+**	is used, "title-dat" beside the program. FALSE if there is none.
 */
 
 static boolean	panos_load_title () ;
+static boolean	panos_title_beside () ;
 
 static boolean
 panos_title ()
@@ -1166,13 +1169,12 @@ panos_title ()
 	extern char		*story_path ;
 
 	char			title_filepath[256] ;
-	char			*dot ;
 	char			*hyphen ;
 	register int	i ;
 
 	/*
 	**	"story_path" is the story's name as typed, such as
-	**	"dfs::2.advent-dat", "adfs::0.$.games.advent-dat" or "advent".
+	**	"dfs::1.advent-dat", "adfs::0.$.games.advent-dat" or "advent".
 	*/
 
 	if (( story_path != (char *)0 ) && ( strlen ( story_path ) <= 200 ))
@@ -1191,6 +1193,8 @@ panos_title ()
 		strcat ( title_filepath,"-pic" ) ;
 		if ( panos_load_title ( title_filepath ) )
 			return ( TRUE ) ;
+		if ( panos_title_beside ( story_path ) )
+			return ( TRUE ) ;
 	}
 
 	/*
@@ -1198,20 +1202,34 @@ panos_title ()
 	**	"adfs::0.$.cambz.cambz", or "cambz".
 	*/
 
-	dot = (char *)0 ;
-	if ( program_path != (char *)0 )
+	return ( panos_title_beside ( program_path ) ) ;
+}
+
+/*
+**	Draws "title-dat" from the directory of the named file: for
+**	"dfs::1.advent-dat", "dfs::1.title-dat"; for "advent-dat", or no
+**	name, "title-dat" in the current directory.
+*/
+
+static boolean
+panos_title_beside ( filepath )
+char	*filepath ;
+{
+	char			title_filepath[256] ;
+	char			*leaf ;
+	register int	i ;
+
+	leaf = title_filepath ;
+	if ( filepath != (char *)0 )
 	{
-		if ( strlen ( program_path ) > 200 )
+		if ( strlen ( filepath ) > 200 )
 			return ( FALSE ) ;
-		strcpy ( title_filepath,program_path ) ;
+		strcpy ( title_filepath,filepath ) ;
 		for ( i = 0 ; title_filepath[i] != '\0' ; i++ )
-			if ( title_filepath[i] == '.' )
-				dot = &title_filepath[i] ;
+			if (( title_filepath[i] == '.' ) || ( title_filepath[i] == ':' ))
+				leaf = &title_filepath[i + 1] ;
 	}
-	if ( dot != (char *)0 )
-		strcpy ( dot + 1,"title-dat" ) ;
-	else
-		strcpy ( title_filepath,"title-dat" ) ;
+	strcpy ( leaf,"title-dat" ) ;
 	return ( panos_load_title ( title_filepath ) ) ;
 }
 
@@ -1320,6 +1338,8 @@ panos_exit_io ()
 
 	if ( panos_keys )
 		panos_set_keys ( FALSE ) ;
+	if ( panos_title_up )
+		panos_begin () ;
 	if ( panos_screen )
 	{
 		OSByte ( &r1,&r2,&cbit,229,0,0 ) ;

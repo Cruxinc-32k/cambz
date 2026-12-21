@@ -23,16 +23,16 @@ wheels = [
 
 [[package]]
 name = "beebium"
-version = "0.27.0"
+version = "0.27.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
     { name = "protobuf" },
     { name = "stevedore" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/59/ef/3c9f8062069fc785f955fc7810c003607b48b1372c9ce8ce7652adf9cb0d/beebium-0.27.0.tar.gz", hash = "sha256:7c1669c059c90038c269907c72817c7a9e97f92d741d594690b7002805135fc7", size = 814926, upload-time = "2026-12-20T17:08:04.977Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9c/f9/03f67696cf7704c5dbcbf20e5cd20c0651721aa6f1c3eef11c7d0d1c2364/beebium-0.27.1.tar.gz", hash = "sha256:41d70e9ef5f70e56b2fe8ec40dc25c6dc77b3ffa61490e0b22be871d6eb0dbf6", size = 818978, upload-time = "2026-12-21T12:45:22.217Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/02/32/bd9e2b8327a59bbb95ed7b529050133a84a0dd9c46adff2655aa310b6b20/beebium-0.27.0-py3-none-any.whl", hash = "sha256:ed456971d4efe2bcc4cf3d4e3a3adc266e33279242674752987eece7d43fdd6d", size = 608060, upload-time = "2026-12-20T17:08:03.772Z" },
+    { url = "https://files.pythonhosted.org/packages/20/4c/a12c688d072ad7f6fa192be67b6b5d7783469383bb6b2102b378b231523a/beebium-0.27.1-py3-none-any.whl", hash = "sha256:eeb022cdb6fd2d37b53e34aa99f13fb2f93588b619f58506606d49c0c4cb08a5", size = 611007, upload-time = "2026-12-21T12:45:20.953Z" },
 ]
 
 [package.optional-dependencies]
@@ -45,14 +45,14 @@ imaging = [
 
 [[package]]
 name = "beebium-server"
-version = "0.27.0"
+version = "0.27.1"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/22/5bc8c2c8d949b4f840124f6bc78ad717bf9344c4973cff1d8fe47cde374d/beebium_server-0.27.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:c53676d7713eacdcca86d87e28136f0b5c4e4a0f3c3988fff187a07bdd2ff28e", size = 23973711, upload-time = "2026-12-20T18:21:06.202Z" },
-    { url = "https://files.pythonhosted.org/packages/70/de/a5707ed2e3e1311c905bbeaf84ae8f7a8370430490ad8d36f756a2b20389/beebium_server-0.27.0-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:4a2020ffc103fdde0cbea5413ffb9002767a21d65f87b95f965df4fd6973d2c9", size = 25977222, upload-time = "2026-12-20T18:21:08.921Z" },
-    { url = "https://files.pythonhosted.org/packages/43/b7/9231f255abcf72e2807e79b90b0636aac3965f554d043138bde433f2e9f0/beebium_server-0.27.0-py3-none-manylinux_2_41_aarch64.whl", hash = "sha256:f70100e23b2002a4ed9a6ef4c95a1f221b0e8c61e03bdecd121eb06871a24726", size = 29927980, upload-time = "2026-12-20T18:21:12.195Z" },
-    { url = "https://files.pythonhosted.org/packages/a0/56/05c807c70a94735713ed7d047fffeb0ff3f7913a2e455fdf546530b5a568/beebium_server-0.27.0-py3-none-manylinux_2_41_x86_64.whl", hash = "sha256:e5e5d9ffad94958498abd320d9e6368de907606abe28c3a301f9ecd17b0637a5", size = 31602935, upload-time = "2026-12-20T18:21:15.033Z" },
-    { url = "https://files.pythonhosted.org/packages/03/80/78d99d8486f05d95dbd6a94def26a3872a58a86b7676eccace139f180a1d/beebium_server-0.27.0-py3-none-win_amd64.whl", hash = "sha256:3358e40430ea623ec7bc54e342006f2a133c7575008776212afd6b6c25438fb3", size = 21682277, upload-time = "2026-12-20T18:21:17.547Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/86/49f540244ff71535d8d06a478644ef0a1d3cebde12150239bf7ec6b9607d/beebium_server-0.27.1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:82cc1c67ba54ed038005675998df0fa585bbd7054af9afd2a6755ea2965f9e81", size = 23973712, upload-time = "2026-12-21T14:00:59.195Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/af/a0cab39bb62ec4661f0652619a42c430a7e2bec725542fc1f0aaeb39204e/beebium_server-0.27.1-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:84dd922855e7dd4c19e914c8306b5b5230d0d50bbd7c06018b034e9d254f4b87", size = 25977219, upload-time = "2026-12-21T14:01:01.815Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/5a/5bc074c3ad4085cbd75f464b8b75f250c295b0fdedbf46f5f6a2b0072d1c/beebium_server-0.27.1-py3-none-manylinux_2_41_aarch64.whl", hash = "sha256:1bbee1cfb16c0667582667b39053651f8f98fc450b7e3c0aca865a0141727734", size = 29927980, upload-time = "2026-12-21T14:01:04.604Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/e8/c42b4e0f450fb67c3ad8b9649b9f0d7ba92e99d27ed8ea3023391b4aab45/beebium_server-0.27.1-py3-none-manylinux_2_41_x86_64.whl", hash = "sha256:5df69ed22ae27fe1ae3df7a9eed4372f5cf5ed6a94393896aaef49e0ccb305d3", size = 31602936, upload-time = "2026-12-21T14:01:07.544Z" },
+    { url = "https://files.pythonhosted.org/packages/38/5b/e30082986fdd0f328cce5ef1d97a4b35caf795e9f9930b8907cea23e033b/beebium_server-0.27.1-py3-none-win_amd64.whl", hash = "sha256:890b52cae29c30fb39831596fb2bcf3033c08465c7d23c6477b319de10b40af8", size = 21682300, upload-time = "2026-12-21T14:01:10.296Z" },
 ]
 
 [[package]]
@@ -68,8 +68,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "beebium", extras = ["console", "imaging"], specifier = "==0.27.0" },
-    { name = "beebium-server", specifier = "==0.27.0" },
+    { name = "beebium", extras = ["console", "imaging"], specifier = "==0.27.1" },
+    { name = "beebium-server", specifier = "==0.27.1" },
     { name = "oaknut-disc", specifier = "==16.1.2" },
     { name = "pillow", specifier = ">=13" },
 ]

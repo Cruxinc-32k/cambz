@@ -118,11 +118,17 @@ char	*argv[] ;
 		}
 		INIT_SIGNAL () ;
 		story_path = argv[arg] ;
+
+		/*
+		**	Before the story is opened, so that a title can be shown
+		**	while it loads.
+		*/
+
+		INIT_IO () ;
 		if ( open_file ( argv[arg] ) )
 		{
 			if ( stop == FALSE )
 			{
-				INIT_IO () ;
 				init () ;
 				if ( opt )
 				{
@@ -145,14 +151,17 @@ char	*argv[] ;
 					}
 					sig_async = SH_EXIT ;
 					deallocate () ;
-					EXIT_IO () ;
 				}
 			}
+			EXIT_IO () ;
 			close_script () ;
 			close_file () ;
 		}
 		else
+		{
+			EXIT_IO () ;
 			printf ( "Failed to Open File %s\n",argv[arg] ) ;
+		}
 	}
 	else
 		usage ( argv[0] ) ;
