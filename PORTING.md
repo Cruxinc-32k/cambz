@@ -162,6 +162,51 @@ shifts the complement of a negative value and complements the result, and the
 other shifts that `tools/audit-acorn-c.py` lists are of values that cannot be
 negative.
 
+## Acorn's C library and the Tube
+
+The 32016 has no disc and no screen of its own. Every file operation and every
+character on the screen is a call to the BBC Micro's MOS, sent across the Tube
+and carried out by its 2 MHz 6502: Panos turns each of its own operations into
+MOS calls (OSFILE, OSGBPB, OSBGET, OSWRCH and so on), and the Tube carries
+them one at a time. How much a program asks of the 6502, and in how many calls,
+decides its speed far more than anything it does on the 32016. Acorn C's
+standard library does not take that into account, and Panos's own library
+does. Measured at a real machine's speed, in Beebium:
+
+- **`fread` and `getc` read a DFS file at about 0.9 ms a byte**, 1.1 KB a
+  second: 12.3 s for CambZ's 13.6 KB title. It made no difference whether
+  `fread` was asked for one item of 13,631 bytes, 13,631 items of one byte, or
+  1 KB at a time: the library seems to fetch each byte from the host on its own
+  (one OSBGET each, a guess not yet traced). Panos's `LoadFile` (Panos
+  Programmer's Reference Manual 7.9) loads the whole file with one OSFILE on the
+  host, as Panos's `copy` does: 2.7 s for the same file, about 5 KB a second,
+  the speed of the floppy itself. From C:
+
+  ```c
+  extern int LoadFile () asm ;
+  result = LoadFile ( name,strlen ( name ),size,buffer ) ;   /* < 0: an error */
+  ```
+
+  A Panos STRING is passed as its characters and their number. For a stream,
+  `BlockRead` and `SBlockRead` (manual 6.17 and 6.22) read a block with one
+  call; not yet tried.
+- **Output to the screen is one OSWRCH a byte**, however it is written:
+  `putc`, `fwrite` of a large block, or Panos's own stream calls. The 6502
+  spends about 0.1 ms on each byte of VDU codes, more on one that prints a
+  character in MODE 0 (Beebium's developers' measurement). Nothing on the 32016
+  can make that faster, but the 32016 can keep the 6502 from waiting: the host
+  sits idle while the 32016 works out the next bytes, so work them all out
+  first and send them in one go. CambZ's title took 17.5 s to draw while it was
+  expanded and sent a byte at a time, `fwrite` in 1 KB blocks being no faster,
+  and 4.8 s when it was expanded in memory first and sent with one `fwrite`.
+- **`printf` and the rest of stdio** go the same way to the screen; text output
+  of a game is a few hundred bytes at a time, where none of this shows.
+
+So: read files whole with `LoadFile`, or in blocks through Panos's stream
+calls, not with stdio; and prepare output before sending it. ITF reads the
+story with `fread` in blocks of 512 bytes (`czfile.c`); Adventure's 66 KB
+take about 18 s to load, which `LoadFile` could make about 13.
+
 ## Batch mode, for testing
 
 - **`-b`**: a fixed random seed (`seed_random` in `czio.c`), no `[MORE]`, and input
@@ -220,18 +265,7 @@ transcripts stay the host's.
   expand and 4.8 s to draw. The game starts 49 s after the command, the program
   taking 22 s to load and Adventure's story 18 s. The first version, which read
   the file with `getc` and sent each byte as it was expanded, took 17.5 s to
-  draw. Two things made the difference:
-
-  - **The C library reads a file from DFS at 0.9 ms a byte** (`fread`, `getc`,
-    in blocks or not). `LoadFile` (Panos Programmer's Reference Manual 7.9) loads
-    a whole file with one OSFILE on the host: `LoadFile ( name,strlen ( name ),
-    size,buffer )`, the STRING being its characters and their number, a negative
-    result an error.
-  - **The host takes VDU codes a byte at a time** (one OSWRCH each, about 0.1 ms
-    of the 6502's time, more for a character printed in MODE 0), and it waits
-    for the 32016 while it has none, so they should be ready before they are
-    sent. Writing as they were expanded, even in 1 KB blocks with `fwrite`, kept
-    it waiting (measured by Beebium's developers).
+  draw; why is in "Acorn's C library and the Tube", above.
 
   Time it on a machine the console did not start (the server's `start`, with
   `BEEBIUM_TARGET` for `tools/press.py` and `tools/snap.py`): with `console run`
