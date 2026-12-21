@@ -211,12 +211,21 @@ transcripts stay the host's.
   picture, and it reads the file through Panos, from any filing system. 24 KB of
   codes are 13.6 KB on the disc.
 
-  At a real machine's speed it is drawn in 17.7 s, about 0.55 ms for each byte
+  At a real machine's speed it is drawn in 17.5 s, about 0.7 ms for each byte
   of VDU codes; then the story (Adventure, 66 KB) takes 17 s to load, after the
-  program's own 24 s. Reading the file in blocks instead of `getc` changed
-  nothing, so the time is the VDU codes'. The console's serial copy of the
-  output (`console run`) makes it twice as slow: type the command through the
-  keyboard (`tools/press.py`) to time it. Plotting the picture as lines would
+  program's own 24 s. Timed on a machine the console never started (the
+  server's `start`, with `BEEBIUM_TARGET` for `tools/press.py` and
+  `tools/snap.py`); typed at a console's machine it was the same, but started
+  with `console run` it took 34 s, as the console's serial copy of the output
+  holds each byte to 19200 baud. Beebium's developers measured the host's
+  side: Panos sends each byte as one OSWRCH, and the 6502 spends about 0.1 ms
+  on each of these, more on the byte that prints a character in MODE 0; the
+  host waits while the 32016 fills each 512 bytes of stdio's buffer, so the
+  32016's time per byte adds to it. Here that is the LZSS expansion and the
+  call path to `putc`, and the disc gives 13.6 KB at about 4 KB/s: roughly
+  5 s on the host, 5 s on the 32016 and 3.5 s of disc. Reading the file in
+  blocks instead of with `getc` changed nothing, and writing the codes in
+  1 KB blocks with `fwrite` was slower. Plotting the picture as lines would
   take 9,332 runs of white, and a cache of all 128 characters would save only
   92 of 2,120 definitions. Loading the picture into the host's screen memory
   with a host `*LOAD` (Panos's `Star` utility) works from the hard disc in a
