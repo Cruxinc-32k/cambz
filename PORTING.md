@@ -88,9 +88,12 @@ Acorn's linker ignores case, and the Panos library defines `Stop`, `Name`,
   data, among it the opcode tables of pointers to other modules' functions,
   and the linker refused it: "Fatal error: unused link table entries in module
   globals". One function, `cz_globals`, cures it.
-- After one of these failures, later compiles on the same machine may give
-  "internal error", "Heap failure -- Cannot extend heap" or hang, so test each
-  suspect on a fresh machine (`tools/probe-cc.sh`).
+- After one of these failures, or a hang stopped with Escape, later compiles
+  on the same machine may give "internal error", "Heap failure -- Cannot
+  extend heap" or hang, though the same file compiles on a fresh machine. The
+  cause is not known: Panos may not take back the memory of a program that
+  failed, or the compiler may leave something behind. Test each suspect on a
+  fresh machine (`tools/probe-cc.sh`).
 
 `tools/audit-acorn-c.py` finds the n++, division and function-pointer faults
 in the source, and the unsigned shorts and right shifts that cc 1.6 compiles
