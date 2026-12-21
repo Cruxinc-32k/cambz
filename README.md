@@ -62,6 +62,10 @@ the author, the year, a line about the game and whether it saves), offering a
 default from the story, and writes `NAME.ssd`. A Blorb (`.zblorb`) brings its
 own cover and details. `--no-input` takes the defaults without asking.
 
+A story too big for one side of a disc, about 200 KB, such as Curses, goes in
+two parts on the two sides of a double-sided disc, `NAME.dsd`. It is played once
+installed: its `install` joins the parts on the hard disc or file server.
+
 Any picture Pillow reads will do. It is fitted to the screen's shape, 5 by 4
 (`--fit pad`, `crop` or `stretch`, `--align` to keep an edge, `--crop` to choose
 a part first), and made black and white: `threshold` for black and white art,

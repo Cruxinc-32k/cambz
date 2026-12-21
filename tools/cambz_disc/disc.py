@@ -16,12 +16,23 @@ It holds, as Panos names them on DFS, where a file's type is its directory:
 There is no command file of the game's name to play it: after a game run from
 a command file with the story's name (e.advent and d.advent), Panos fails each
 command file with "Channel" (PORTING.md).
+
+A story too big for one side, with the rest, is split in two on a double-sided
+disc (.dsd), where Panos sees the sides of drive 1 as dfs::1 and dfs::3:
+
+  side 0      d.part1, the first part, and the picture, install and readme
+  side 2      d.part2, the rest
+
+Such a game is played only once installed: "install" joins the parts, as
+copy does, which appends each file after the first to the one it makes:
+copy part1-dat,dfs::3.part2-dat -to DIR.NAME-dat. A version 5 story is at
+most 256 KB, so the two sides, 400 KB, are always enough.
 """
 import re
 import textwrap
 import unicodedata
 
-from oaknut.dfs import ACORN_DFS_80T_SINGLE_SIDED, DFS
+from oaknut.dfs import ACORN_DFS_80T_DOUBLE_SIDED_INTERLEAVED, ACORN_DFS_80T_SINGLE_SIDED, DFS
 from oaknut.dfs.exceptions import DFSError
 
 NAME_LENGTH = 7                     # DFS names
@@ -29,8 +40,10 @@ DISC_TITLE_LENGTH = 12
 SCREEN_LINES = 21                   # what copy readme-txt shows of MODE 3 with the prompt
 LINE_WIDTH = 79                     # one fewer than the screen, which would wrap
 WRAP_WIDTH = 72
-RESERVED_NAMES = ("title",)         # d.title is the picture
-DISC_SECTORS = 80 * 10 - 2          # less the catalogue
+PARTS = ("part1", "part2")          # a split story's parts
+RESERVED_NAMES = ("title",) + PARTS # d.title is the picture
+DISC_SECTORS = 80 * 10 - 2          # on a side, less the catalogue
+SECTOR = 256
 
 SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
              "restore asks for it again. Games are saved in the current directory.")
@@ -96,31 +109,48 @@ def byline(author, year):
     return None
 
 
-def readme(name, title, save_note, author=None, year=None, about=None):
+def readme(name, title, save_note, author=None, year=None, about=None, split=False):
     """readme-txt, as lines, which must fit one screen."""
     lines = [f"{title}. Play on a Z-machine interpreter, such as CAMBZ."]
     if byline(author, year):
         lines += textwrap.wrap(byline(author, year), WRAP_WIDTH)
     if about:
         lines += textwrap.wrap(about, WRAP_WIDTH)
-    lines += [
-        "",
-        "To play with CAMBZ, with its disc in drive 0 and this disc in",
-        "drive 1, type at the Panos prompt:",
-        "   set dir dfs::1",
-        f"   dfs::0.cambz {name}-dat",
-        "Type commands at the > prompt and press RETURN. Type quit to leave.",
-        "",
-        "To install on a hard disc or a file server, beside CAMBZ, with this",
-        "disc in drive 1:",
-        "   set dir dfs::1",
-        "   install                     to adfs::0.$.games, or",
-        "   install -dir nfs::$.games   to another directory",
-        "and play it there:",
-        "   set dir adfs::0.$.games",
-        f"   cambz {name}-dat",
-        "",
-    ]
+    if split:
+        lines += [
+            "",
+            "The game is too big for one side of a disc: it is in two parts, on",
+            "the two sides of this one, which install joins on a hard disc or a",
+            "file server, beside CAMBZ. With this disc in drive 1:",
+            "   set dir dfs::1",
+            "   install                     to adfs::0.$.games, or",
+            "   install -dir nfs::$.games   to another directory",
+            "(with it in drive 0, set dir dfs::0 and add: -other dfs::2)",
+            "Then play it there:",
+            "   set dir adfs::0.$.games",
+            f"   cambz {name}-dat",
+            "Type commands at the > prompt and press RETURN. Type quit to leave.",
+            "",
+        ]
+    else:
+        lines += [
+            "",
+            "To play with CAMBZ, with its disc in drive 0 and this disc in",
+            "drive 1, type at the Panos prompt:",
+            "   set dir dfs::1",
+            f"   dfs::0.cambz {name}-dat",
+            "Type commands at the > prompt and press RETURN. Type quit to leave.",
+            "",
+            "To install on a hard disc or a file server, beside CAMBZ, with this",
+            "disc in drive 1:",
+            "   set dir dfs::1",
+            "   install                     to adfs::0.$.games, or",
+            "   install -dir nfs::$.games   to another directory",
+            "and play it there:",
+            "   set dir adfs::0.$.games",
+            f"   cambz {name}-dat",
+            "",
+        ]
     lines += save_note.splitlines()
     return [ascii_text(line) for line in lines]
 
@@ -136,21 +166,36 @@ def readme_problems(lines):
     return problems
 
 
-def installer(name, title, picture):
+def installer(name, title, picture, split=False):
     """install-cmd, as lines."""
-    lines = [
-        "$ .key Dir[adfs::0.$.games]",
-        f"$ . Install {title} from this disc, in the current directory, to a",
-        "$ . hard disc or a file server, where CAMBZ is:",
-        "$ .    install                         to adfs::0.$.games",
-        "$ .    install -dir nfs::$.games      or to another directory",
-        # Without -force: with it, create replaces a directory that is there
-        # already, and refuses one with files in it ("Dir not empty").
-        # Without it, a directory that is there gives "Already exists", and
-        # the command file goes on.
-        "$ create -dir <Dir>",
-        f"$ copy {name}-dat -to <Dir> -force",
-    ]
+    if split:
+        lines = [
+            "$ .key Dir[adfs::0.$.games],Other[dfs::3]",
+            f"$ . Install {title} from this disc, in the current directory, to a",
+            "$ . hard disc or a file server, where CAMBZ is, joining its two parts,",
+            "$ . part1-dat on this side and part2-dat on the other:",
+            "$ .    install                         to adfs::0.$.games",
+            "$ .    install -dir nfs::$.games      or to another directory",
+            "$ .    install -other dfs::2          the other side in drive 0",
+        ]
+    else:
+        lines = [
+            "$ .key Dir[adfs::0.$.games]",
+            f"$ . Install {title} from this disc, in the current directory, to a",
+            "$ . hard disc or a file server, where CAMBZ is:",
+            "$ .    install                         to adfs::0.$.games",
+            "$ .    install -dir nfs::$.games      or to another directory",
+        ]
+    # Without -force: with it, create replaces a directory that is there
+    # already, and refuses one with files in it ("Dir not empty").
+    # Without it, a directory that is there gives "Already exists", and
+    # the command file goes on.
+    lines.append("$ create -dir <Dir>")
+    if split:
+        # copy appends each file after the first to the one it makes
+        lines.append(f"$ copy {PARTS[0]}-dat,<Other>.{PARTS[1]}-dat -to <Dir>.{name}-dat -force")
+    else:
+        lines.append(f"$ copy {name}-dat -to <Dir> -force")
     if picture:
         lines.append(f"$ copy title-dat -to <Dir>.{name}-pic -force")
     lines += [
@@ -164,32 +209,60 @@ def text_file(lines):
     return "".join(line + "\n" for line in lines).encode("ascii")
 
 
-def make_disc(output_filepath, name, disc_title, code, picture, readme_lines, installer_lines):
-    """Write the disc. Returns the sectors left free on it.
+def sectors(data):
+    return (len(data) + SECTOR - 1) // SECTOR
+
+
+def needs_split(code, picture, readme_lines, installer_lines):
+    """Whether the story and the rest are too big for one side."""
+    rest = [text_file(readme_lines), text_file(installer_lines)] + ([picture] if picture else [])
+    return sectors(code) + sum(sectors(data) for data in rest) > DISC_SECTORS
+
+
+def sides(name, code, picture, readme_lines, installer_lines, split):
+    """The files on each side, as (path, data): one side, or two for a split story."""
+    rest = [("e.install", text_file(installer_lines)), ("t.readme", text_file(readme_lines))]
+    if picture:
+        rest.append(("d.title", picture))
+    if not split:
+        return [[(f"d.{name}", code)] + rest]
+    room = (DISC_SECTORS - sum(sectors(data) for _, data in rest)) * SECTOR
+    return [[(f"d.{PARTS[0]}", code[:room])] + rest, [(f"d.{PARTS[1]}", code[room:])]]
+
+
+def make_disc(output_filepath, name, disc_title, code, picture, readme_lines, installer_lines,
+              split=False):
+    """Write the disc, .ssd, or .dsd for a split story. Returns the sectors left free.
 
     It is written beside output_filepath and then renamed, so that a disc that
     cannot be made leaves nothing behind.
     """
-    files = [(f"d.{name}", code), ("e.install", text_file(installer_lines)),
-             ("t.readme", text_file(readme_lines))]
-    if picture:
-        files.append(("d.title", picture))
-    for path, data in files:
-        # oaknut catalogues an empty file in an order that leads Acorn DFS to
-        # put the next file saved on top of others (PORTING.md)
-        if not data:
-            raise DiscError(f"{path} would be empty")
-    needed = sum((len(data) + 255) // 256 for _, data in files)
-    if needed > DISC_SECTORS:
-        sizes = ", ".join(f"{path} {len(data):,}" for path, data in files)
-        raise DiscError(f"the files need {needed} sectors of 256 bytes ({sizes}), "
-                        f"and the disc holds {DISC_SECTORS}")
+    disc_sides = sides(name, code, picture, readme_lines, installer_lines, split)
+    for files in disc_sides:
+        for path, data in files:
+            # oaknut catalogues an empty file in an order that leads Acorn DFS to
+            # put the next file saved on top of others (PORTING.md)
+            if not data:
+                raise DiscError(f"{path} would be empty")
+        needed = sum(sectors(data) for _, data in files)
+        if needed > DISC_SECTORS:
+            sizes = ", ".join(f"{path} {len(data):,}" for path, data in files)
+            where = "the two sides hold" if split else "a side holds"
+            raise DiscError(f"the files need {needed} sectors of {SECTOR} bytes ({sizes}), "
+                            f"and {where} {DISC_SECTORS}")
+    disc_format = ACORN_DFS_80T_DOUBLE_SIDED_INTERLEAVED if split else ACORN_DFS_80T_SINGLE_SIDED
     partial_filepath = output_filepath.with_name(output_filepath.name + ".partial")
+    free = 0
     try:
-        with DFS.create_file(partial_filepath, ACORN_DFS_80T_SINGLE_SIDED, title=disc_title) as disc:
-            for path, data in files:
-                disc.path(path).write_bytes(data)
-            free = disc.free_sectors
+        with DFS.create_file(partial_filepath, disc_format, title=disc_title):
+            pass
+        for side, files in enumerate(disc_sides):
+            with DFS.from_file(partial_filepath, disc_format, side=side) as disc:
+                if side > 0:
+                    disc.title = disc_title
+                for path, data in files:
+                    disc.path(path).write_bytes(data)
+                free += disc.free_sectors
         partial_filepath.replace(output_filepath)
     except DFSError as error:
         raise DiscError(str(error)) from error

@@ -103,36 +103,54 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
             saves = click.confirm("Can the game be saved?", default=True) if interactive else True
         save_note = disc.SAVE_NOTE if saves else f"{title} has no save or restore."
 
-    readme_lines = disc.readme(name, title, save_note, author, year, about)
+    # Too big for one side with the rest: in two parts on a double-sided disc
+    split = disc.needs_split(story.code, picture_file, disc.readme(name, title, save_note),
+                             disc.installer(name, title, picture_file is not None))
+    if split:
+        click.echo(f"{story_filepath.name} is too big for one side of a disc: it goes in two parts "
+                   f"on a double-sided disc, to be installed")
+    readme_lines = disc.readme(name, title, save_note, author, year, about, split)
     if disc.readme_problems(readme_lines) and about and not about_given and not interactive:
         click.secho(f"the readme leaves out the Blorb's headline, which does not fit: {about}",
                     fg="yellow", err=True)
         about = None
-        readme_lines = disc.readme(name, title, save_note, author, year, about)
+        readme_lines = disc.readme(name, title, save_note, author, year, about, split)
     while problems := disc.readme_problems(readme_lines):
         for problem in problems:
             click.secho(problem, fg="red", err=True)
         if not interactive:
             raise click.ClickException("the readme does not fit")
         about = click.prompt("About the game, shorter", default=about or "", show_default=False) or None
-        readme_lines = disc.readme(name, title, save_note, author, year, about)
+        readme_lines = disc.readme(name, title, save_note, author, year, about, split)
 
 
+    extension = ".dsd" if split else ".ssd"
     if output_filepath is None:
-        output_filepath = pathlib.Path(f"{name}.ssd")
+        output_filepath = pathlib.Path(f"{name}{extension}")
+    elif output_filepath.suffix.lower() != extension:
+        kind = "a double-sided disc" if split else "a single-sided disc"
+        raise click.ClickException(f"the game goes on {kind}, so its image ends {extension}, "
+                                   f"not {output_filepath.suffix or 'without one'}")
     if output_filepath.exists() and not force:
         if not (interactive and click.confirm(f"{output_filepath} is there already. Replace it?")):
             raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
     try:
-        free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file,
-                              readme_lines, disc.installer(name, title, picture_file is not None))
+        free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file, readme_lines,
+                              disc.installer(name, title, picture_file is not None, split), split)
     except disc.DiscError as error:
         raise click.ClickException(str(error))
-    click.echo(f"made {output_filepath}: {disc_title}, with {name}-dat"
-               f"{', its picture' if picture_file else ''}, install and readme; "
-               f"{free} sectors free")
-    click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
-               f"set dir dfs::1, then dfs::0.cambz {name}-dat")
+    if split:
+        click.echo(f"made {output_filepath}: {disc_title}, with {name}-dat in two parts, "
+                   f"{disc.PARTS[0]}-dat and {disc.PARTS[1]}-dat, on its two sides"
+                   f"{', its picture' if picture_file else ''}, install and readme; "
+                   f"{free} sectors free")
+        click.echo(f"to install, with this in drive 1: set dir dfs::1, then install")
+    else:
+        click.echo(f"made {output_filepath}: {disc_title}, with {name}-dat"
+                   f"{', its picture' if picture_file else ''}, install and readme; "
+                   f"{free} sectors free")
+        click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
+                   f"set dir dfs::1, then dfs::0.cambz {name}-dat")
 
 
 def report_story(story, story_filepath):

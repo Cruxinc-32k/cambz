@@ -200,8 +200,10 @@ def test_auto_chooses_threshold_for_stippled_art():
 
 # The command
 
-def run(args, interactive=False, answers="", monkeypatch=None):
+def run(args, interactive=False, answers="", monkeypatch=None, cwd=None):
     monkeypatch.setattr(cli, "terminal", lambda: interactive)
+    if cwd:
+        monkeypatch.chdir(cwd)
     return CliRunner().invoke(cli.main, [str(arg) for arg in args], input=answers)
 
 
@@ -250,12 +252,43 @@ def test_will_not_replace_a_disc_unasked(tmp_path, monkeypatch):
     assert output_filepath.read_bytes() == b"precious"
 
 
-def test_too_big_leaves_nothing(tmp_path, monkeypatch):
+def test_a_big_story_is_split_across_two_sides(tmp_path, monkeypatch):
+    code = bytes(z_code(5, 64)) + bytes(range(256)) * 976          # 249,920 bytes
+    story_filepath = tmp_path / "curses.z5"
+    story_filepath.write_bytes(code)
+    result = run([story_filepath, "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code == 0, result.output
+    output_filepath = tmp_path / "curses.dsd"
+    with DFS.from_file(output_filepath, side=0) as dfs:
+        names = {f"{entry.directory}.{entry.filename}" for entry in dfs.files}
+        part1 = dfs.path("d.part1").read_bytes()
+        installer_text = dfs.path("e.install").read_bytes().decode()
+        readme_lines = dfs.path("t.readme").read_bytes().decode().splitlines()
+    with DFS.from_file(output_filepath, side=1) as dfs:
+        assert dfs.title == "CURSES"
+        part2 = dfs.path("d.part2").read_bytes()
+    assert names == {"d.part1", "e.install", "t.readme"}
+    assert part1 + part2 == code
+    assert "$ copy part1-dat,<Other>.part2-dat -to <Dir>.curses-dat -force\n" in installer_text
+    assert installer_text.startswith("$ .key Dir[adfs::0.$.games],Other[dfs::3]\n")
+    assert "   cambz curses-dat" in readme_lines and not any("dfs::0.cambz" in line for line in readme_lines)
+    assert not disc.readme_problems(readme_lines)
+
+
+def test_a_big_story_is_not_put_on_a_single_sided_image(tmp_path, monkeypatch):
     story_filepath = tmp_path / "huge.z5"
     story_filepath.write_bytes(z_code(5, 250_000))
-    output_filepath = tmp_path / "huge.ssd"
+    result = run([story_filepath, "-o", tmp_path / "huge.ssd", "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "ends .dsd, not .ssd" in result.output
+    assert list(tmp_path.iterdir()) == [story_filepath]
+
+
+def test_too_big_for_both_sides_leaves_nothing(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "huge.z5"
+    story_filepath.write_bytes(z_code(5, 420_000))
+    output_filepath = tmp_path / "huge.dsd"
     result = run([story_filepath, "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
-    assert result.exit_code != 0 and "the disc holds 798" in result.output
+    assert result.exit_code != 0 and "the two sides hold 798" in result.output
     assert list(tmp_path.iterdir()) == [story_filepath]
 
 
