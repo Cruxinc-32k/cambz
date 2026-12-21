@@ -86,7 +86,7 @@ games)
     # run from a command file with the story's name (e.advent and d.advent),
     # Panos fails each command file with "Channel" (PORTING.md).
     play() {
-        disc_name=$1 story_filepath=$2 name=$3 title=$4 saves=$5
+        disc_name=$1 story_filepath=$2 name=$3 title=$4 save_note=$5
         image_filepath=dist/cambz-$disc_name.ssd
         picture_filepath=build/title/$(basename "$story_filepath" .z3)-pic
         [ -e "$picture_filepath" ] || picture_filepath=build/title/title-dat
@@ -117,8 +117,7 @@ games)
         readme_filepath=build/title/$name-readme-txt
         {
             printf '%s\n' \
-                "$title, played with CAMBZ: ITF 4.02, the InfoTaskForce Z-machine" \
-                "interpreter, ported to Panos for the Acorn 32016 Second Processor." \
+                "$title, played with CAMBZ, on Panos and the Acorn 32016 Second Processor" \
                 "" \
                 "To play from this disc, in drive 0, type at the Panos prompt:" \
                 "   set dir dfs::0" \
@@ -132,10 +131,11 @@ games)
                 "   set dir adfs::0.\$.games" \
                 "   cambz $name-dat" \
                 ""
-            printf '%s\n' "$saves"
+            printf '%s\n' "$save_note"
             printf '%s\n' \
                 "" \
-                "Ported by Dr Robert Smallshire and Claude Opus, 2026."
+                "CAMBZ is ITF 4.02, the InfoTaskForce Z-machine interpreter, ported to" \
+                "Panos by Dr Robert Smallshire and Claude Opus, 2026. The game is unchanged."
         } > "$readme_filepath"
         for entry in "r.cambz build/panos/cambz-rif" "d.$name $story_filepath" \
                 "d.title $picture_filepath" "e.install $install_filepath" \
