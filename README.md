@@ -1,0 +1,107 @@
+# CambZ
+
+![CambZ's title: a punt beneath King's College, Cambridge](docs/images/CambZ%20Punting%20Beneath%20King's%20College.png)
+
+CambZ is a Z-machine interpreter for Acorn's Panos, the operating system of the
+BBC Micro's 32016 Second Processor (the Acorn Cambridge Co-Processor). It plays
+Infocom's games and others written for the Z-machine, versions 1 to 5, in an 80
+column text screen, and shows a picture in MODE 0 while a game loads.
+
+It is a port of ITF, the InfoTaskForce interpreter, version 4.02 beta (1992),
+compiled under Panos 1.40 by Acorn's own C compiler, cc 1.6, in K&R C, as it
+could have been in 1986. It was developed and tested in the
+[Beebium](https://github.com/rob-smallshire/beebium) emulator; it has not yet
+been tried on a real machine.
+
+## Playing
+
+CambZ comes on its own floppy, and each game on another:
+
+| Disc | Holds |
+|---|---|
+| `cambz-program.ssd` | the program, CambZ's title picture, `install` and a readme |
+| `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd` | a game, its own picture, `install` and a readme |
+
+With two floppy drives, put CambZ in drive 0 and the game in drive 1, and at
+the Panos prompt type:
+
+```
+set dir dfs::1
+dfs::0.cambz advent-dat
+```
+
+To play from a hard disc or an Econet file server, run `install` from each
+floppy, CambZ's and the game's: each copies from the current directory, by
+default to `adfs::0.$.games` (`install -dir nfs::$.games` for another
+directory). Then:
+
+```
+set dir adfs::0.$.games
+cambz advent-dat
+```
+
+Type commands at the `>` prompt and press RETURN; `quit` leaves. A saved game's
+name ends in `-dat`, such as `game1-dat`. `copy readme-txt` shows a disc's
+readme.
+
+Any Z-machine story of versions 1 to 5 will play: give its Panos name, with the
+type `-dat`. A picture for it, made by `tools/make-title.py`, may go beside it
+with the type `-pic` (or, on a DFS floppy, as `title-dat`).
+
+## Building
+
+The discs are made on a modern machine, with [uv](https://docs.astral.sh/uv/)
+for the Python tools and [oaknut](https://pypi.org/project/oaknut-disc/) for
+the DFS images:
+
+```sh
+tools/fetch-stories.sh          # the stories and the conformance tests, from the IF Archive
+tools/build-panos.sh            # build CambZ with Acorn's compiler, on an emulated machine
+tools/make-discs.sh program     # dist/cambz-program.ssd
+tools/make-discs.sh games       # dist/adventure.ssd and the others
+```
+
+`tools/build-panos.sh` does what someone with the source disc would do on a
+real machine: it puts `dist/cambz-source.dsd` in the drive, runs its `install`
+to copy the source to the hard disc, and runs `build` there, compiling each
+module with `cc` and linking them. It takes about four minutes with Beebium at
+ten times a real machine's speed.
+
+## Testing
+
+The same source builds on the host, with the options that make clang behave
+most like Acorn's compiler:
+
+```sh
+tools/check-host.sh             # build with make, play each test, compare transcripts
+tools/check-panos.sh            # play the same tests on Panos; the transcripts must match
+```
+
+The tests play Adventure, Cat's Eye and Déjà Vu, and the conformance tests
+CZECH and Praxix, from `tests/NAME.cmds`, and compare each transcript with
+`tests/NAME.out`.
+
+## The source
+
+| | |
+|---|---|
+| `src/` | the interpreter; the Panos screen and keyboard are at the end of `czio.c` |
+| `original/` | the three ITF releases CambZ was chosen from, as they were |
+| `panos/` | the source disc's command files, `install` and `build` |
+| `tools/` | the build, the tests, the discs, the title pictures, and the tools that find and fix the compiler's faults |
+| `tests/` | the commands and the expected transcripts |
+| `docs/` | why ITF 4.02 was chosen, and the pictures |
+
+[PORTING.md](PORTING.md) says what CambZ changes in ITF and why. What the port
+taught about Panos, Acorn's C compiler and the Tube in general is in
+[acorn-32016-notes](https://github.com/rob-smallshire/acorn-32016-notes), shared
+with the port of Cambridge Chess.
+
+## Licence
+
+CambZ's own work is under the MIT License. ITF's code, in `original/` and the
+parts of `src/` that come from it, was distributed without a stated licence and
+is not covered; nor are the stories, which belong to their authors. See
+[LICENSE](LICENSE).
+
+CambZ was ported by Robert Smallshire and Claude Opus, 2026.
