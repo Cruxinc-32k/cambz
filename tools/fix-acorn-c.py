@@ -29,7 +29,11 @@ nothing on the host:
   return   return ( g ) ;      ->  return ( (int)(g) ) ; in a function that
                                    returns an int, not an unsigned short
 
-    python3 tools/fix-acorn-c.py [--dry-run] [FILE.c...]      default: src/*.c
+    python3 tools/fix-acorn-c.py [--dry-run] [--panos] [FILE.c...]   default: src/*.c
+
+It reads the source as the host build does ("-DHOST"), or, with --panos, the
+code for Panos instead ("-DPANOS_CHECK", which machine.h needs to leave out
+Acorn's "asm"). Run it both ways.
 
 It edits only text in the .c files, never inside a macro, and lists each place
 it could not edit, for a person to look at. Run it until it finds nothing.
@@ -55,8 +59,9 @@ def sdk_flags():
         return []
 
 
-def ast(filepath):
-    out = subprocess.run(["/usr/bin/clang", *sdk_flags(), *CLANG_FLAGS, str(filepath)],
+def ast(filepath, panos=False):
+    flags = [("-DPANOS_CHECK" if f == "-DHOST" and panos else f) for f in CLANG_FLAGS]
+    out = subprocess.run(["/usr/bin/clang", *sdk_flags(), *flags, str(filepath)],
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)
 
@@ -286,9 +291,10 @@ def apply(filepath, edits):
 
 def main(argv):
     dry = "--dry-run" in argv
-    filepaths = [a for a in argv if a != "--dry-run"] or sorted(
+    panos = "--panos" in argv
+    filepaths = [a for a in argv if a not in ("--dry-run", "--panos")] or sorted(
         str(p.relative_to(root_dirpath)) for p in (root_dirpath / "src").glob("*.c"))
-    trees = {f: ast(f) for f in filepaths}
+    trees = {f: ast(f, panos) for f in filepaths}
     definitions = definitions_in(trees.values())
     total = 0
     for filepath in filepaths:

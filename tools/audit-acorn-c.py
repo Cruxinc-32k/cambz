@@ -23,9 +23,10 @@ right: "f = jmp_op1[n] ; (*f)(x)", and so is a call through a structure member.
 5. Right shifts. ">>" on a negative int or long is a logical shift in cc 1.6,
 where most compilers shift in the sign.
 
-    python3 tools/audit-acorn-c.py [FILE.c...]       default: src/*.c
+    python3 tools/audit-acorn-c.py [--panos] [FILE.c...]       default: src/*.c
 
-It reads clang's syntax tree of each file, compiled as the host build is, and
+It reads clang's syntax tree of each file, compiled as the host build is
+("-DHOST") or, with --panos, as the Panos build is ("-DPANOS_CHECK"), and
 prints:
 
   call     an unsigned short passed to a parameter that is not one, or to a
@@ -43,6 +44,7 @@ Each line is FILE:LINE, what was found, and the expression.
 import json, pathlib, subprocess, sys
 
 root_dirpath = pathlib.Path(__file__).resolve().parent.parent
+PANOS = False            # set by --panos
 USHORT = "unsigned short"
 CLANG_FLAGS = ["-std=gnu89", "-funsigned-char", "-w", "-Wno-return-type", "-DHOST", "-fsyntax-only",
                "-Xclang", "-ast-dump=json"]
@@ -58,7 +60,8 @@ def sdk_flags():
 
 
 def ast(filepath):
-    out = subprocess.run(["/usr/bin/clang", *sdk_flags(), *CLANG_FLAGS, str(filepath)],
+    flags = [("-DPANOS_CHECK" if f == "-DHOST" and PANOS else f) for f in CLANG_FLAGS]
+    out = subprocess.run(["/usr/bin/clang", *sdk_flags(), *flags, str(filepath)],
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)
 
@@ -252,5 +255,6 @@ def main(filepaths):
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:] or sorted(str(p.relative_to(root_dirpath)) for p in (root_dirpath / "src").glob("*.c"))
+    PANOS = "--panos" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--panos"] or sorted(str(p.relative_to(root_dirpath)) for p in (root_dirpath / "src").glob("*.c"))
     main(args)
