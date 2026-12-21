@@ -103,6 +103,7 @@ boolean			alternate_prompt	= FALSE ;
 boolean			xfer				= FALSE ;
 boolean			batch				= FALSE ;	/* CambZ: -b */
 FILE			*batch_input		= (FILE *)0 ;	/* CambZ: -i FILE */
+char			*program_path		= (char *)0 ;	/* CambZ: argv[0] */
 
 /*
 **	Opcode Jump Tables

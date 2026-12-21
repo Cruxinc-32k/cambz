@@ -201,6 +201,36 @@ transcripts stay the host's.
 - **The time** is Panos's `BinaryTime`, in centiseconds; a timed read counts
   in tenths of a second (`ONE_SECOND`).
 - Output is sent before each wait for a key (`FLUSH_IO`).
+- **The title screen** is `title-dat`, beside the program: a picture in MODE
+  0, drawn while the story loads and replaced by MODE 3 when the game first
+  uses the screen. `tools/make-title.py` makes it on the host from
+  `docs/images/`. It holds the VDU codes that draw the picture, compressed: each
+  8 by 8 cell is character 128 defined (VDU 23) and printed, hidden by the
+  palette until the end (VDU 19). The program only expands them (LZSS) and sends
+  them to `rawvdu:` (`panos_title` in `czio.c`), so it knows nothing of the
+  picture, and it reads the file through Panos, from any filing system. 24 KB of
+  codes are 13.6 KB on the disc.
+
+  At a real machine's speed it is drawn in 17.7 s, about 0.55 ms for each byte
+  of VDU codes; then the story (Adventure, 66 KB) takes 17 s to load, after the
+  program's own 24 s. Reading the file in blocks instead of `getc` changed
+  nothing, so the time is the VDU codes'. The console's serial copy of the
+  output (`console run`) makes it twice as slow: type the command through the
+  keyboard (`tools/press.py`) to time it. Plotting the picture as lines would
+  take 9,332 runs of white, and a cache of all 128 characters would save only
+  92 of 2,120 definitions. Loading the picture into the host's screen memory
+  with a host `*LOAD` (Panos's `Star` utility) works from the hard disc in a
+  few seconds, but it goes round Panos, and from a floppy it cannot work: the
+  host's filing system is whichever Panos used last (see below).
+- **How Panos reaches a filing system**, traced by Beebium's developers:
+  every operation is an ordinary MOS call from the 32016, run by the Tube host
+  code at &0400. Panos selects the host's filing system with OSBYTE 143
+  (service call 18: 4 for DFS, 8 for ADFS) only when an operation names another
+  one, and does not switch back. It sets the DFS directory with `*DIR`, reads a
+  DFS catalogue raw (OSWORD &7F), and loads a whole file with one OSFILE. So a
+  host command such as `Star LOAD` runs under whichever filing system loading
+  `Star` itself selected, and `Star DISC` leaves Panos unable to find its own
+  commands on the hard disc.
 
 ## Bugs fixed
 

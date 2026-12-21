@@ -25,6 +25,7 @@ char	*argv[] ;
 
 	extern boolean	batch ;
 	extern FILE		*batch_input ;
+	extern char		*program_path ;
 
 	word			opt		= NO_OPTIONS ;
 	int				i ;
@@ -38,6 +39,7 @@ char	*argv[] ;
 	**	is the last argument.
 	*/
 
+	program_path = argv[0] ;
 	for ( arg = 1 ; ( arg < argc ) && ( argv[arg][0] == '-' ) ; arg++ )
 	{
 				want_input = FALSE ;
