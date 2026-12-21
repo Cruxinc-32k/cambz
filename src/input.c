@@ -176,6 +176,7 @@ byte_ptr	buffer ;
 boolean		old_layout ;
 {
 	extern boolean		enhanced ;
+	extern boolean		own_keys ;
 	Void				PUT_CHAR () ;
 
 	register byte_ptr	char_ptr ;
@@ -219,7 +220,7 @@ boolean		old_layout ;
 				**	interpreter echoes the keys, "read_char ()" did not.
 				*/
 
-				if ( enhanced )
+				if ( enhanced || own_keys )
 					PUT_CHAR ( '\b' ) ;
 			}
 		}

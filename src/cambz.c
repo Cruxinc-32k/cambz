@@ -26,6 +26,7 @@ char	*argv[] ;
 	extern boolean	batch ;
 	extern FILE		*batch_input ;
 	extern char		*program_path ;
+	extern char		*story_path ;
 
 	word			opt		= NO_OPTIONS ;
 	int				i ;
@@ -116,6 +117,7 @@ char	*argv[] ;
 			}
 		}
 		INIT_SIGNAL () ;
+		story_path = argv[arg] ;
 		if ( open_file ( argv[arg] ) )
 		{
 			if ( stop == FALSE )

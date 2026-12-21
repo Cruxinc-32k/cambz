@@ -288,12 +288,19 @@ read_char ()
 {
 	extern boolean	echo_in ;
 	extern boolean	enhanced ;
+	extern boolean	own_keys ;
 	Void			PUT_CHAR () ;
 
 	byte			ch ;
 	int				in ;
 
-	if ( enhanced )
+	/*
+	**	CambZ: "own_keys" when the keys are read from the keyboard and
+	**	echoed here in any version, as on Panos: a version 3 game would
+	**	read standard input, which in a command file is the file.
+	*/
+
+	if ( enhanced || own_keys )
 	{
 		/*
 		**	CambZ: a key outside ASCII, such as a cursor key, would end
@@ -1084,6 +1091,7 @@ Void
 panos_init_io ()
 {
 	extern boolean	batch ;
+	extern boolean	own_keys ;
 	extern int		screen_width ;
 	extern int		screen_height ;
 
@@ -1099,6 +1107,7 @@ panos_init_io ()
 		return ;
 	}
 	panos_screen = TRUE ;
+	own_keys = TRUE ;
 	screen_width = 79 ;
 	screen_height = 25 ;
 
@@ -1142,40 +1151,47 @@ panos_begin ()
 }
 
 /*
-**	The title, from the file "title-dat" beside the program. It holds the
-**	codes that draw the title, for the VDU drivers, compressed by
-**	"tools/make-title.py". It begins with two lengths, two bytes each,
-**	lowest first: the codes compressed, which follow, and the codes. They
-**	are compressed with LZSS: a flag byte for each eight items, its bits
-**	from the lowest saying whether each is a byte as it is (0) or a copy
-**	(1) of two bytes, 12 bits of distance back less 1 and 4 of length
-**	less 3. The codes change the mode and hide the picture until it is
-**	whole; this only expands them and sends them on.
-**
-**	The file is read in one go, expanded in memory and sent in one write:
-**	the host takes the codes a byte at a time (one OSWRCH each), and it
-**	waits for the 32016 while it has none. FALSE if there is no title.
+**	The title. A story may have its own picture beside it, the story's
+**	name with the type "-pic": "dfs::2.advent-dat" has "dfs::2.advent-pic".
+**	Without one, CambZ's own picture is used, "title-dat" beside the
+**	program. FALSE if there is neither.
 */
 
-#define		TITLE_MAX			32768	/* the largest title file */
+static boolean	panos_load_title () ;
 
 static boolean
 panos_title ()
 {
 	extern char		*program_path ;
+	extern char		*story_path ;
 
 	char			title_filepath[256] ;
 	char			*dot ;
-	unsigned char	*in ;
-	unsigned char	*out ;
-	int				in_length ;
-	int				out_length ;
+	char			*hyphen ;
 	register int	i ;
-	register int	o ;
-	register int	flags ;
-	register int	bit ;
-	register int	length ;
-	register int	from ;
+
+	/*
+	**	"story_path" is the story's name as typed, such as
+	**	"dfs::2.advent-dat", "adfs::0.$.games.advent-dat" or "advent".
+	*/
+
+	if (( story_path != (char *)0 ) && ( strlen ( story_path ) <= 200 ))
+	{
+		strcpy ( title_filepath,story_path ) ;
+		hyphen = (char *)0 ;
+		for ( i = 0 ; title_filepath[i] != '\0' ; i++ )
+		{
+			if (( title_filepath[i] == '.' ) || ( title_filepath[i] == ':' ))
+				hyphen = (char *)0 ;
+			else if ( title_filepath[i] == '-' )
+				hyphen = &title_filepath[i] ;
+		}
+		if ( hyphen != (char *)0 )
+			*hyphen = '\0' ;
+		strcat ( title_filepath,"-pic" ) ;
+		if ( panos_load_title ( title_filepath ) )
+			return ( TRUE ) ;
+	}
 
 	/*
 	**	"program_path" is the program's name as typed, such as
@@ -1196,6 +1212,41 @@ panos_title ()
 		strcpy ( dot + 1,"title-dat" ) ;
 	else
 		strcpy ( title_filepath,"title-dat" ) ;
+	return ( panos_load_title ( title_filepath ) ) ;
+}
+
+/*
+**	Draws a title from the named file. It holds the codes that draw the
+**	picture, for the VDU drivers, compressed by "tools/make-title.py". It
+**	begins with two lengths, two bytes each, lowest first: the codes
+**	compressed, which follow, and the codes. They are compressed with
+**	LZSS: a flag byte for each eight items, its bits from the lowest saying
+**	whether each is a byte as it is (0) or a copy (1) of two bytes, 12 bits
+**	of distance back less 1 and 4 of length less 3. The codes change the
+**	mode and hide the picture until it is whole; this only expands them and
+**	sends them on.
+**
+**	The file is read in one go, expanded in memory and sent in one write:
+**	the host takes the codes a byte at a time (one OSWRCH each), and it
+**	waits for the 32016 while it has none. FALSE if there is no such file.
+*/
+
+#define		TITLE_MAX			32768	/* the largest title file */
+
+static boolean
+panos_load_title ( title_filepath )
+char	*title_filepath ;
+{
+	unsigned char	*in ;
+	unsigned char	*out ;
+	int				in_length ;
+	int				out_length ;
+	register int	i ;
+	register int	o ;
+	register int	flags ;
+	register int	bit ;
+	register int	length ;
+	register int	from ;
 
 	/*
 	**	Panos's "LoadFile" reads the whole file in one go (one OSFILE on
@@ -1505,7 +1556,7 @@ panos_get_ch ()
 	if ( panos_title_up )
 		panos_begin () ;
 	panos_flush () ;
-	if ( enhanced && ! panos_keys )
+	if ( ! panos_keys )
 		panos_set_keys ( TRUE ) ;
 	for ( ;; )
 	{
@@ -1551,7 +1602,7 @@ panos_kbd_hit ()
 	int				cbit ;
 
 	panos_flush () ;
-	if ( enhanced && ! panos_keys )
+	if ( ! panos_keys )
 		panos_set_keys ( TRUE ) ;
 	OSByte ( &r1,&r2,&cbit,128,255,0 ) ;
 	return ( ( r1 & 0xFF ) != 0 ) ;

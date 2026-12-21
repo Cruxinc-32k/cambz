@@ -104,6 +104,8 @@ boolean			xfer				= FALSE ;
 boolean			batch				= FALSE ;	/* CambZ: -b */
 FILE			*batch_input		= (FILE *)0 ;	/* CambZ: -i FILE */
 char			*program_path		= (char *)0 ;	/* CambZ: argv[0] */
+char			*story_path			= (char *)0 ;	/* CambZ: the story's name */
+boolean			own_keys			= FALSE ;	/* CambZ: keys read and echoed here */
 
 /*
 **	Opcode Jump Tables

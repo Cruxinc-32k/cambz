@@ -1,6 +1,6 @@
 """Make CambZ's title screen: a compressed stream of VDU codes that draws it.
 
-    uv run python -I tools/make-title.py [PICTURE] [--preview FILE.png]
+    uv run python -I tools/make-title.py [PICTURE] [--out FILE] [--preview FILE.png]
 
 The picture (default docs/images/CambZ Punting Beneath King's College.png)
 should be about 1.25 times as wide as it is high: MODE 0 is 640 by 256 pixels,
@@ -30,8 +30,8 @@ The stream is compressed with LZSS: a flag byte for each eight items, its bits
 from the lowest saying whether each is a byte as it is (0) or a copy (1) of
 two bytes, 12 bits of distance back less 1 and 4 of length less 3, from a
 window of 4096 bytes. The program on Panos ("panos_title" in src/czio.c)
-expands it and sends it to rawvdu:. It is written to build/title/title-dat;
-with --preview the picture is also written as the screen shows it, each row
+expands it and sends it to rawvdu:. It is written to build/title/title-dat,
+or with --out to another file, such as a story's own picture; with --preview the picture is also written as the screen shows it, each row
 doubled, to look at.
 """
 import collections, pathlib, sys
@@ -142,6 +142,11 @@ def unlzss(data):
 
 def main(argv):
     preview_filepath = None
+    out_filepath = root_dirpath / "build/title/title-dat"
+    if "--out" in argv:
+        i = argv.index("--out")
+        out_filepath = pathlib.Path(argv[i + 1]).resolve()
+        del argv[i:i + 2]
     if "--preview" in argv:
         i = argv.index("--preview")
         preview_filepath = argv[i + 1]
@@ -151,14 +156,13 @@ def main(argv):
     stream = vdu_stream(image)
     packed = lzss(stream)
     assert unlzss(packed) == stream
-    out_filepath = root_dirpath / "build/title/title-dat"
     out_filepath.parent.mkdir(parents=True, exist_ok=True)
     assert len(packed) < 65536 and len(stream) < 65536
     header = len(packed).to_bytes(2, "little") + len(stream).to_bytes(2, "little")
     out_filepath.write_bytes(header + packed)
     if preview_filepath:
         image.resize((WIDTH, HEIGHT * 2), Image.NEAREST).save(preview_filepath)
-    print(f"made {out_filepath.relative_to(root_dirpath)}: {len(stream)} bytes of VDU codes in {len(packed)}")
+    print(f"made {out_filepath}: {len(stream)} bytes of VDU codes in {len(packed)}")
 
 
 if __name__ == "__main__":

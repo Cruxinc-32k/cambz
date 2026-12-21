@@ -5,8 +5,15 @@
 #                                 and the title screen
 #   tools/make-discs.sh test      cambz-test.dsd: build/panos/cambz-rif, the title
 #                                 screen, and the test stories and their commands
+#   tools/make-discs.sh games     cambz-GAME.ssd for each game, single-sided: the
+#                                 program, the story, its picture as the title
+#                                 (or CambZ's, if it has none) and a command
+#                                 file that plays it (see "play" below)
 #
-# The title screen, build/title/title-dat, is made by tools/make-title.py.
+# The title screen, build/title/title-dat, is made by tools/make-title.py, and so
+# is each story's own picture, build/title/STORY-pic, from
+# docs/images/stories/STORY.png if there is one. Panos's type -pic is the
+# directory k on DFS, which Panos must be told: set var file$dfs:-pic "k.-".
 #
 # The discs are Acorn DFS, 80 tracks. The source does not fit on one side, so its
 # disc is double-sided: Panos reads the sides as dfs::0 and dfs::2.
@@ -16,6 +23,12 @@ cd "$project_dirpath"
 mkdir -p dist
 disc() { tools/disc.sh "$@"; }
 uv run --quiet --locked python -I tools/make-title.py >/dev/null
+for picture_filepath in docs/images/stories/*.png; do
+    [ -e "$picture_filepath" ] || continue
+    story_name=$(basename "$picture_filepath" .png)
+    uv run --quiet --locked python -I tools/make-title.py "$picture_filepath" \
+        --out "build/title/$story_name-pic" >/dev/null
+done
 
 # Modules on each side of the source disc, about half the source on each
 side0_modules="cambz plusfns czio input czfile options"
@@ -54,9 +67,46 @@ test)
     add 2.d.dejavu "$stories_dirpath/dejavu.z3"
     add 2.d.czech "$stories_dirpath/czech/czech.z5"
     add 2.d.praxix "$stories_dirpath/praxix/praxix.z5"
+    for name in advent catseye dejavu; do
+        [ -e "build/title/$name-pic" ] && add "2.k.$name" "build/title/$name-pic"
+    done
     for cmds_filepath in tests/*.cmds; do
         add "0.t.$(basename "$cmds_filepath" .cmds)" "$cmds_filepath"
     done
+    ;;
+games)
+    # The games, as disc name, story, Panos name (at most 7 characters on DFS)
+    # and disc title. With one game on a disc, its picture is the title beside
+    # the program, title-dat, which needs no type of its own (CambZ's, if the
+    # game has none). A command file of the game's name plays it, so after
+    # *Panos:
+    #     set dir dfs::0
+    #     advent
+    play() {
+        disc_name=$1 story_filepath=$2 name=$3 title=$4
+        image_filepath=dist/cambz-$disc_name.ssd
+        cmd_filepath=build/title/$name-cmd
+        picture_filepath=build/title/$(basename "$story_filepath" .z3)-pic
+        [ -e "$picture_filepath" ] || picture_filepath=build/title/title-dat
+        rm -f "$image_filepath"
+        disc create "$image_filepath" --title "$title"
+        printf '%s\n' \
+            "$ . Play $title with CAMBZ: type $name" \
+            "$ cambz $name-dat" > "$cmd_filepath"
+        for entry in "r.cambz build/panos/cambz-rif" "d.$name $story_filepath" \
+                "d.title $picture_filepath" "e.$name $cmd_filepath"; do
+            set -- $entry
+            [ -s "$2" ] || { echo "make-discs: $2 is missing or empty" >&2; exit 1; }
+            disc put --meta-format none "$image_filepath::0.$1" "$2"
+        done
+        disc ls "$image_filepath::0" >/dev/null
+        echo "made $image_filepath"
+    }
+    play adventure external/stories/advent.z3 advent ADVENTURE
+    play catseye external/stories/catseye.z3 catseye "CATS EYE"
+    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU"
+    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW
+    exit 0
     ;;
 *)
     echo "make-discs: unknown disc $1" >&2; exit 1 ;;

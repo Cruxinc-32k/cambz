@@ -277,6 +277,29 @@ transcripts stay the host's.
   `*LOAD` (Panos's `Star` utility) works from the hard disc, but it goes round
   Panos, and from a floppy it cannot work: the host's filing system is
   whichever Panos used last (see below).
+- **A story's own picture.** CambZ first looks for a picture beside the
+  story, with the story's name and the type `-pic`: `dfs::2.advent-dat` has
+  `dfs::2.advent-pic`. Without one it uses `title-dat` beside the program.
+  `tools/make-title.py --out` makes them from `docs/images/stories/STORY.png`.
+  A type is a directory: on ADFS and NFS `File$-` maps any type `-xyz` to
+  `_xyz`, so `-pic` needs nothing, but on DFS each type needs its own letter,
+  and Panos has none for `-pic`: `set var file$dfs:-pic "k.-"` (`k` is one of
+  the letters the Guide to Operations, Table 2-5, leaves to users). The discs
+  of single games (`tools/make-discs.sh games`, one game to a disc) need no
+  new type: the game's picture is the disc's `title-dat`.
+- **Keys in a command file.** A program run from a command file has the
+  command file as its standard input. A version 3 game read its commands
+  with `getchar`, so it met the end of the file and stopped. CambZ now reads
+  and echoes keys itself whenever it has the screen (`own_keys`), in every
+  version, as it did for versions 4 and 5.
+- **Open: a panic from a command file.** Run from a command file
+  (`$ cambz advent-dat`), CambZ makes Panos stop with "Panic:
+  Store.SystemDeallocate fails", before it changes the screen mode; typed at
+  the prompt, the same program and disc work, and Panos's `catalogue`, and
+  CambZ with no story, run from a command file. An earlier build ran from a
+  command file without it. Every block CambZ frees at the start it allocated
+  itself. Being traced with Beebium's developers; until then, type the
+  command.
 - **How Panos reaches a filing system**, traced by Beebium's developers:
   every operation is an ordinary MOS call from the 32016, run by the Tube host
   code at &0400. Panos selects the host's filing system with OSBYTE 143
