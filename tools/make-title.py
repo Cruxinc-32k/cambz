@@ -21,6 +21,11 @@ cells is spaces, a longer one a move of the cursor (VDU 31). The last cell of
 the last row is printed at the graphics cursor (VDU 5), as printing there with
 the text cursor would scroll the screen. Last, colour 1 is white again.
 
+The file begins with two lengths, two bytes each, lowest first: the codes
+compressed, which follow, and the codes. The program reads the file in one go
+and expands it in one go, and sends the codes on in one write, so that the
+host never waits for the 32016 between bytes.
+
 The stream is compressed with LZSS: a flag byte for each eight items, its bits
 from the lowest saying whether each is a byte as it is (0) or a copy (1) of
 two bytes, 12 bits of distance back less 1 and 4 of length less 3, from a
@@ -148,7 +153,9 @@ def main(argv):
     assert unlzss(packed) == stream
     out_filepath = root_dirpath / "build/title/title-dat"
     out_filepath.parent.mkdir(parents=True, exist_ok=True)
-    out_filepath.write_bytes(packed)
+    assert len(packed) < 65536 and len(stream) < 65536
+    header = len(packed).to_bytes(2, "little") + len(stream).to_bytes(2, "little")
+    out_filepath.write_bytes(header + packed)
     if preview_filepath:
         image.resize((WIDTH, HEIGHT * 2), Image.NEAREST).save(preview_filepath)
     print(f"made {out_filepath.relative_to(root_dirpath)}: {len(stream)} bytes of VDU codes in {len(packed)}")

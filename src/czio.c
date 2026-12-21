@@ -889,6 +889,7 @@ default_kbd_hit ()
 
 extern int		OSByte () PANOS_ASM ;
 extern int		BinaryTime () PANOS_ASM ;
+extern int		LoadFile () PANOS_ASM ;
 
 #define		PANOS_COLUMNS		80		/* the screen's width in MODE 3 */
 #define		PANOS_FKEYS			0xC0	/* the code of f0 */
@@ -1143,58 +1144,38 @@ panos_begin ()
 /*
 **	The title, from the file "title-dat" beside the program. It holds the
 **	codes that draw the title, for the VDU drivers, compressed by
-**	"tools/make-title.py" with LZSS: a flag byte for each eight items,
-**	its bits from the lowest saying whether each is a byte as it is (0) or
-**	a copy (1) of two bytes, 12 bits of distance back less 1 and 4 of
-**	length less 3, from the last 4096 bytes. The codes change the mode and
-**	hide the picture until it is whole; this only expands them and sends
-**	them on. FALSE if there is no title.
+**	"tools/make-title.py". It begins with two lengths, two bytes each,
+**	lowest first: the codes compressed, which follow, and the codes. They
+**	are compressed with LZSS: a flag byte for each eight items, its bits
+**	from the lowest saying whether each is a byte as it is (0) or a copy
+**	(1) of two bytes, 12 bits of distance back less 1 and 4 of length
+**	less 3. The codes change the mode and hide the picture until it is
+**	whole; this only expands them and sends them on.
+**
+**	The file is read in one go, expanded in memory and sent in one write:
+**	the host takes the codes a byte at a time (one OSWRCH each), and it
+**	waits for the 32016 while it has none. FALSE if there is no title.
 */
 
-#define		TITLE_WINDOW		4096
-#define		TITLE_BLOCK			1024
-
-/*
-**	The title file's next byte, or EOF. It is read in blocks: Panos's
-**	"getc" may fetch each byte from the host on its own.
-*/
-
-static char		title_block[TITLE_BLOCK] ;
-static int		title_count ;
-static int		title_next ;
-
-static int
-panos_title_byte ( title_file )
-FILE	*title_file ;
-{
-	if ( title_next >= title_count )
-	{
-		title_count = fread ( title_block,1,TITLE_BLOCK,title_file ) ;
-		title_next = 0 ;
-		if ( title_count <= 0 )
-			return ( EOF ) ;
-	}
-	return ( (int)title_block[title_next++] & 0xFF ) ;
-}
+#define		TITLE_MAX			32768	/* the largest title file */
 
 static boolean
 panos_title ()
 {
 	extern char		*program_path ;
 
-	static char		window[TITLE_WINDOW] ;
 	char			title_filepath[256] ;
-	FILE			*title_file ;
 	char			*dot ;
-	int				i ;
-	int				flags ;
-	int				bit ;
-	int				high ;
-	int				low ;
-	int				distance ;
-	int				length ;
-	int				c ;
-	int				at ;
+	unsigned char	*in ;
+	unsigned char	*out ;
+	int				in_length ;
+	int				out_length ;
+	register int	i ;
+	register int	o ;
+	register int	flags ;
+	register int	bit ;
+	register int	length ;
+	register int	from ;
 
 	/*
 	**	"program_path" is the program's name as typed, such as
@@ -1215,45 +1196,64 @@ panos_title ()
 		strcpy ( dot + 1,"title-dat" ) ;
 	else
 		strcpy ( title_filepath,"title-dat" ) ;
-	if (( title_file = fopen ( title_filepath,"r" )) == (FILE *)0 )
-		return ( FALSE ) ;
 
-	title_count = 0 ;
-	title_next = 0 ;
-	at = 0 ;
-	while (( flags = panos_title_byte ( title_file )) != EOF )
+	/*
+	**	Panos's "LoadFile" reads the whole file in one go (one OSFILE on
+	**	the host), where "fread" took 0.9 ms a byte. Its name is a STRING,
+	**	passed as the characters and their number.
+	*/
+
+	if (( in = (unsigned char *)MALLOC ( (long)TITLE_MAX )) == (unsigned char *)0 )
+		return ( FALSE ) ;
+	if ( LoadFile ( title_filepath,strlen ( title_filepath ),TITLE_MAX,(char *)in ) < 0 )
 	{
-		for ( bit = 0 ; bit < 8 ; bit++ )
+		FREE ( in ) ;
+		return ( FALSE ) ;
+	}
+	in_length = (int)in[0] | ( (int)in[1] << 8 ) ;
+	out_length = (int)in[2] | ( (int)in[3] << 8 ) ;
+	if (( in_length + 4 > TITLE_MAX )
+		|| (( out = (unsigned char *)MALLOC ( (long)out_length )) == (unsigned char *)0 ))
+	{
+		FREE ( in ) ;
+		return ( FALSE ) ;
+	}
+	in_length += 4 ;
+
+	i = 4 ;
+	o = 0 ;
+	while (( i < in_length ) && ( o < out_length ))
+	{
+		flags = in[i++] ;
+		for ( bit = 0 ; ( bit < 8 ) && ( i < in_length ) ; bit++ )
 		{
 			if ( flags & ( 1 << bit ))
 			{
-				if (( high = panos_title_byte ( title_file )) == EOF )
+				if ( i + 1 >= in_length )
 					break ;
-				if (( low = panos_title_byte ( title_file )) == EOF )
+				from = o - ((( (int)in[i] << 4 ) | ( (int)in[i + 1] >> 4 )) + 1 ) ;
+				length = ( (int)in[i + 1] & 15 ) + 3 ;
+				i += 2 ;
+				if (( from < 0 ) || ( o + length > out_length ))
 					break ;
-				distance = (( high << 4 ) | ( low >> 4 )) + 1 ;
-				length = ( low & 15 ) + 3 ;
 				while ( length != 0 )
 				{
+					out[o++] = out[from++] ;
 					--length ;
-					c = window[( at - distance ) & ( TITLE_WINDOW - 1 )] ;
-					window[at] = c ;
-					at = ( at + 1 ) & ( TITLE_WINDOW - 1 ) ;
-					putc ( c,panos_vdu ) ;
 				}
 			}
 			else
 			{
-				if (( c = panos_title_byte ( title_file )) == EOF )
+				if ( o >= out_length )
 					break ;
-				window[at] = c ;
-				at = ( at + 1 ) & ( TITLE_WINDOW - 1 ) ;
-				putc ( c,panos_vdu ) ;
+				out[o++] = in[i++] ;
 			}
 		}
 	}
-	fclose ( title_file ) ;
+	FREE ( in ) ;
+	fwrite ( (char *)out,1,o,panos_vdu ) ;
 	fflush ( panos_vdu ) ;
+	FREE ( out ) ;
 	return ( TRUE ) ;
 }
 

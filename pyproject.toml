@@ -10,7 +10,7 @@ dependencies = [
     "beebium[console,imaging]==0.27.0",
     # It has the BBC Micro's ROMs, and a hard disc with Panos and the C compiler
     "beebium-server==0.27.0",
-    "oaknut-disc==16.1.1",
+    "oaknut-disc==16.1.2",
     "pillow>=13",
 ]
 
