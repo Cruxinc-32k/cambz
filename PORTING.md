@@ -98,7 +98,7 @@ differently.
 
 ## Unsigned shorts, which the compiler gets wrong without a word
 
-The faults above stop the compiler. These two compile, and the program then
+The faults above stop the compiler. These three compile, and the program then
 does the wrong thing; the interpreter's `word` is an `unsigned short`, so they
 were everywhere. Beebium's developers confirmed the rules from the generated
 code.
@@ -136,6 +136,13 @@ and `(word)TIME_FUNCTION` in `czio.c`, stored straight into a `word`.
 
 `printf` has its own quirk: `%lX` prints the number in decimal followed by an
 X. `%lx` is right, and it and `%x` print capitals, so the `-d` trace uses `%lx`.
+
+`>>` on a negative `int` is a logical shift: `-8 >> 1` is 2147483644. C allows
+that, so it is no fault, but code that expects the sign to be shifted in goes
+wrong. ITF never shifts a negative number: `arithmetic_shift` (`plusfns.c`)
+shifts the complement of a negative value and complements the result, and the
+other shifts that `tools/audit-acorn-c.py` lists are of values that cannot be
+negative.
 
 ## Batch mode, for testing
 
