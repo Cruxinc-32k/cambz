@@ -24,7 +24,7 @@ result() { console run "show var cli\$resultcode" | grep -o '"16_[0-9A-F]*"' || 
 tools/make-discs.sh source >/dev/null
 console stop >/dev/null 2>&1 || true
 [ "${KEEP:-}" = 1 ] || trap "console stop >/dev/null 2>&1 || true" EXIT
-cp dist/cambz-source.dsd "$floppy_filepath"
+cp "dist/cambz-source-$(tools/version.sh --file).dsd" "$floppy_filepath"
 for filepath in "$@"; do        # install copies them to the hard disc too
     [ "$(dirname "$filepath")" = src ] && continue     # already on the disc
     tools/disc.sh put --meta-format none \

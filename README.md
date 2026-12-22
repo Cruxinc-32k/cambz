@@ -17,15 +17,36 @@ been tried on a real machine.
 
 The discs are published with each
 [release](https://github.com/rob-smallshire/cambz/releases). CambZ comes on its
-own floppy, and each game on another:
+own floppy, and each game on another. Each disc's name has the version, such as
+`cambz-2026_1.ssd` for 2026.1:
 
 | Disc | Holds |
 |---|---|
-| `cambz-program.ssd` | the program, CambZ's title picture, `install` and a readme |
-| `cambz-source.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
-| `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd` | a game, its own picture, `install` and a readme |
-| `905.ssd`, `balances.ssd`, `shade.ssd`, `zokoban.ssd`, `zsnake.ssd`, `samegame.ssd` | a version 5 game, `install` and a readme; CambZ's own picture shows while it loads |
-| `curses.dsd`, `minster.dsd` (Christminster), `photopia.dsd` | a version 5 game too big for one side, in two parts, to be installed on a hard disc or a file server |
+| `cambz-VERSION.ssd` | the program, CambZ's title picture, `install` and a readme |
+| `cambz-source-VERSION.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
+| `adventure-VERSION.ssd`, `catseye-…`, `dejavu-…`, `moonglow-…` | a game, its own picture, `install` and a readme |
+| `905-VERSION.ssd`, `balances-…`, `shade-…`, `zokoban-…`, `zsnake-…`, `samegame-…` | a version 5 game, `install` and a readme; CambZ's own picture shows while it loads |
+| `curses-VERSION.dsd`, `minster-…` (Christminster), `photopia-…` | a version 5 game too big for one side, in two parts, to be installed on a hard disc or a file server |
+
+For an Econet file server there are three zips instead, with every game whole:
+
+| Zip | Holds |
+|---|---|
+| `cambz-VERSION.zip` | the program, its title picture and a readme, in a directory `CambZ` |
+| `cambz-games-VERSION.zip` | all the games, with their pictures and `games-txt`, which lists them, in `CambZ` too |
+| `cambz-source-VERSION.zip` | the source and `build`, in `CambZSrc`, to build on the server |
+
+Copy them to the server and unpack them there with SparkFS, SparkPlug or another
+archiver that keeps Acorn file information, the program and the games in the
+same place. Then, in Panos, if `CambZ` is at the root of the server:
+
+```
+set dir nfs:$.CambZ
+cambz curses-dat
+```
+
+Panos keeps `curses-dat` on a file server as the file `curses` in a directory
+`_dat`, and so for its other types; the zips are laid out to suit.
 
 With two floppy drives, put CambZ in drive 0 and the game in drive 1, and at
 the Panos prompt type:
@@ -88,12 +109,13 @@ the DFS images:
 ```sh
 tools/fetch-stories.sh          # the stories and the conformance tests, from the IF Archive
 tools/build-panos.sh            # build CambZ with Acorn's compiler, on an emulated machine
-tools/make-discs.sh program     # dist/cambz-program.ssd
-tools/make-discs.sh games       # dist/adventure.ssd and the others
+tools/make-discs.sh program     # dist/cambz-VERSION.ssd, such as cambz-2026_1.ssd
+tools/make-discs.sh games       # dist/adventure-VERSION.ssd and the others
+tools/make-discs.sh archives    # dist/cambz-VERSION.zip and the others, for Econet
 ```
 
 `tools/build-panos.sh` does what someone with the source disc would do on a
-real machine: it puts `dist/cambz-source.dsd` in the drive, runs its `install`
+real machine: it puts `dist/cambz-source-VERSION.dsd` in the drive, runs its `install`
 to copy the source to the hard disc, and runs `build` there, compiling each
 module with `cc` and linking them. It takes about four minutes with Beebium at
 ten times a real machine's speed.
@@ -124,7 +146,8 @@ publishes the discs as a release (`.github/workflows/build.yml`).
 The version, such as 2026.1, is the year and the release within it, kept by
 [bump-my-version](https://github.com/callowayproject/bump-my-version) in
 `.bumpversion.toml`. `src/version.h` gives it to the program, which shows it
-when run without a story, and to the program disc's readme. To make a release:
+when run without a story, to the program disc's title and readme, and to the
+discs' names (`tools/version.sh`). To make a release:
 
 ```sh
 uvx bump-my-version bump n      # or bump year, for the first in a new year

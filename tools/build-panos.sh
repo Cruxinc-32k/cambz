@@ -25,7 +25,7 @@ panos() {
 
 tools/make-discs.sh source
 console stop >/dev/null 2>&1 || true
-cp dist/cambz-source.dsd "$floppy_filepath"      # the console's own floppy
+cp "dist/cambz-source-$(tools/version.sh --file).dsd" "$floppy_filepath"      # the console's own floppy
 console launch --preset model-b-plus-32016-copro -- --speed "$SPEED" \
     --floppy "0:$project_dirpath/$floppy_filepath"
 console run "*Panos" --prompt "->" --timeout 120

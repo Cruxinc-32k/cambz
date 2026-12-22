@@ -4,7 +4,8 @@
 # and in Panos: not with the games.
 #
 # A tag such as v2026.1, which bump-my-version makes, also publishes the source,
-# the program and the games' discs as a release.
+# the program and the games' discs, and zips of them for an Econet file server,
+# as a release.
 
 name: Build
 
@@ -57,10 +58,11 @@ jobs:
       - name: Check it in Panos
         run: tools/check-panos.sh $TESTS
 
-      - name: Make the program's disc and the games'
+      - name: Make the program's disc and the games', and the zips for Econet
         run: |
           tools/make-discs.sh program
           tools/make-discs.sh games
+          tools/make-discs.sh archives
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -70,6 +72,7 @@ jobs:
           path: |
             dist/*.ssd
             dist/*.dsd
+            dist/*.zip
             !dist/cambz-test.dsd
 
       - uses: actions/upload-artifact@v7
@@ -101,12 +104,19 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat > notes.md <<'NOTES'
+          v=$(echo "${TAG#v}" | tr . _)
+          cat > notes.md <<NOTES
           The InfoTaskForce Z-machine interpreter, ITF 4.02, for Panos on Acorn's 32016 Second Processor: Infocom's games and others like them, versions 1 to 5.
 
-          - `cambz-program.ssd`: the interpreter, ready to play, with `install` for a hard disc or a file server
-          - `cambz-source.dsd`: the source, to build with Acorn's C compiler
-          - A disc for each game: `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd`, `905.ssd`, `balances.ssd`, `shade.ssd`, `zokoban.ssd`, `zsnake.ssd` and `samegame.ssd`; and, too big for one side and to be installed on a hard disc, `curses.dsd`, `minster.dsd` (Christminster) and `photopia.dsd`
+          - \`cambz-$v.ssd\`: the interpreter, ready to play, with \`install\` for a hard disc or a file server
+          - \`cambz-source-$v.dsd\`: the source, to build with Acorn's C compiler
+          - A disc for each game, such as \`adventure-$v.ssd\`: Adventure, Cat's Eye, Déjà Vu, Moonglow, 9:05, Balances, Shade, Zokoban, ZSnake and SameGame; and, too big for one side and to be installed on a hard disc, Curses, Christminster (\`minster-$v.dsd\`) and Photopia
+
+          For an Econet file server, unpacked there with SparkFS, SparkPlug or another archiver that keeps Acorn file information:
+
+          - \`cambz-$v.zip\`: the program, in a directory \`CambZ\`
+          - \`cambz-games-$v.zip\`: all the games, whole, unpacked into the same \`CambZ\`, with \`games-txt\` listing them
+          - \`cambz-source-$v.zip\`: the source, in \`CambZSrc\`, to build there
 
           Each disc's readme says how to play. The games are their authors', who allow them to be given away; Curses and Shade may not be sold.
 

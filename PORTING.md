@@ -223,9 +223,9 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 `tools/make-discs.sh` makes them ([Making Panos discs][discs]).
 
-- **The program's disc**, `cambz-program.ssd`: the program, CambZ's title,
+- **The program's disc**, `cambz-VERSION.ssd`, such as `cambz-2026_1.ssd`: the program, CambZ's title,
   `install` and `readme-txt`.
-- **A disc for each game**, `adventure.ssd` and the others: the story, its
+- **A disc for each game**, `adventure-VERSION.ssd` and the others: the story, its
   picture as `title-dat`, `install` and `readme-txt`. From floppies, CAMBZ is in
   drive 0 and the game in drive 1: `set dir dfs::1`, then `dfs::0.cambz
   advent-dat`. `make-discs.sh` makes them with `cambz-disc`
@@ -247,7 +247,14 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
   file fails with "Channel" ([Panos commands][commands]).
 - **The readmes** fit on the screen with the command that shows them, `copy
   readme-txt`, Panos having no `type` command.
-- **The source disc**, `cambz-source.dsd`, and **the test disc**,
+- **Zips for an Econet file server**, made by `make-discs.sh archives` with
+  oaknut, which keeps Acorn's file information in them (a SparkFS extra field):
+  the program in `CambZ`, every game whole in `CambZ` too, and the source in
+  `CambZSrc`. On a file server, as on ADFS, Panos keeps `name-type` as the file
+  `name` in the directory `_type`, so the zips are laid out that way, and a game
+  too big for a floppy needs no splitting. Each file is of RISC OS type Text,
+  as Panos makes every file, and dated 1986. They are not yet tried on a server.
+- **The source disc**, `cambz-source-VERSION.dsd`, and **the test disc**,
   `cambz-test.dsd`, for building and checking CambZ on Panos.
 
 ## Bugs fixed
