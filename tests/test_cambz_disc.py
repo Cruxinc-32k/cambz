@@ -404,3 +404,20 @@ def test_readme_says_to_save_elsewhere_when_the_disc_is_too_full(tmp_path, monke
     with DFS.from_file(output_filepath) as dfs:
         readme_text = dfs.path("t.readme").read_bytes().decode("ascii")
     assert "save on\nanother disc, such as dfs::0.big1-dat, or install the game." in readme_text
+
+
+def test_preview_without_a_file_name(tmp_path, monkeypatch):
+    blorb_filepath = tmp_path / "dejavu.zblorb"
+    blorb_filepath.write_bytes(make_blorb(z_code(5), png((300, 300), 200), IFICTION))
+    # --preview followed by another option, then the story
+    result = run(["--preview", "-o", tmp_path / "out.ssd", "--no-input", blorb_filepath],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "dejavu-preview.png").exists()
+
+
+def test_readme_wraps_a_long_title():
+    lines = disc.readme("hhgttg", "Hitchhiker Invclues R31 S871119", disc.SAVE_NOTE)
+    assert lines[:2] == ["Hitchhiker Invclues R31 S871119. Play on a Z-machine interpreter, such",
+                         "as CAMBZ."]
+    assert not disc.readme_problems(lines)

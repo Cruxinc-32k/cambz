@@ -39,6 +39,10 @@ def asker(interactive):
     return ask
 
 
+# What --preview given without a file name means: STORY-preview.png
+PREVIEW_DEFAULT = "STORY-preview.png"
+
+
 @click.command(context_settings={"help_option_names": ["-h", "--help"]})
 @click.argument("story_filepath", metavar="STORY",
                 type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
@@ -67,7 +71,9 @@ def asker(interactive):
                    "picture's pixels or a percentage, such as 0,10%,100%,90%.")
 @click.option("--invert", is_flag=True, help="Swap black and white in the picture.")
 @click.option("--preview", "preview_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
-              help="Also write the picture as the screen shows it, as a PNG, to look at.")
+              is_flag=False, flag_value=PREVIEW_DEFAULT,
+              help="Also write the picture as the screen shows it, as a PNG, to look at: "
+                   "to FILE, or without one to STORY-preview.png.")
 @click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
               help="The disc image to write. [default: NAME.ssd]")
 @click.option("--force", is_flag=True, help="Replace the disc image if it is there already.")
@@ -85,6 +91,8 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
     except (OSError, stories.StoryError) as error:
         raise click.ClickException(str(error))
     report_story(story, story_filepath)
+    if preview_filepath == pathlib.Path(PREVIEW_DEFAULT):
+        preview_filepath = story_filepath.with_name(f"{story_filepath.stem}-preview.png")
     picture_file = make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert,
                                 preview_filepath)
     interactive = not no_input and terminal()

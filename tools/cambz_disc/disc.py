@@ -126,7 +126,7 @@ def byline(author, year):
 
 def readme(name, title, save_note, author=None, year=None, about=None, split=False):
     """readme-txt, as lines, which must fit one screen."""
-    lines = [f"{title}. Play on a Z-machine interpreter, such as CAMBZ."]
+    lines = textwrap.wrap(f"{title}. Play on a Z-machine interpreter, such as CAMBZ.", WRAP_WIDTH)
     if byline(author, year):
         lines += textwrap.wrap(byline(author, year), WRAP_WIDTH)
     if about:
