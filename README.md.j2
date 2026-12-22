@@ -152,27 +152,30 @@ defaults without asking.
 
 ### Installing cambz-disc
 
-`cambz-disc` is written in Python, and installed with
-[uv](https://docs.astral.sh/uv/). There are two ways to run it.
-
-Without installing it, from anywhere in a clone of this repository, put
-`uv run` in front, as the examples below do:
-
-```
-uv run cambz-disc --help
-```
-
-Or install it as a command of its own, from the top of a clone:
+`cambz-disc` is written in Python and installed with
+[uv](https://docs.astral.sh/uv/getting-started/installation/), which brings
+its own Python. Install uv first, then `cambz-disc`, either straight from
+GitHub:
 
 ```
+uv tool install git+https://github.com/rob-smallshire/cambz
+cambz-disc --help
+```
+
+or from a clone of this repository, which the examples below use:
+
+```
+git clone https://github.com/rob-smallshire/cambz.git
+cd cambz
 uv tool install .
 cambz-disc --help
 ```
 
 This puts `cambz-disc` in `~/.local/bin`; if your shell does not find it, run
-`uv tool update-shell` once and open a new terminal. After pulling changes,
-`uv tool install --reinstall .` updates it; `uv tool uninstall cambz` removes
-it. `cambz-disc --help` gives all its options.
+`uv tool update-shell` once and open a new terminal. To update it, run the same
+`uv tool install` with `--reinstall` (in a clone, after `git pull`);
+`uv tool uninstall cambz` removes it. In a clone, `uv run cambz-disc` runs it
+without installing it.
 
 ### A story file, with a picture of your own
 
@@ -182,7 +185,7 @@ repository. Being black and white, it is made 1-bit by `--dither threshold`.
 A story file carries no author or year, so they are typed in:
 
 ```
-$ uv run cambz-disc external/stories/advent.z3 --art docs/images/stories/advent.png \
+$ cambz-disc external/stories/advent.z3 --art docs/images/stories/advent.png \
       --dither threshold --preview advent-preview.png
 advent.z3: version 3, release 1, serial 151001, 66,414 bytes
 picture: advent.png, 1402 by 1122, made 1-bit by threshold: 26,379 bytes of VDU codes in 16,654
@@ -212,7 +215,7 @@ unless `--art` gives another. Here is
 Emily Short, from the IF Archive, where every answer is RETURN:
 
 ```
-$ uv run cambz-disc Glass.zblorb --preview glass-preview.png
+$ cambz-disc Glass.zblorb --preview glass-preview.png
 Glass.zblorb: version 5, release 1, serial 061008, 184,320 bytes
   from its Blorb: Glass, by Emily Short, 2006, with a cover
 picture: the Blorb's cover, 960 by 960, made 1-bit by floyd: 22,648 bytes of VDU codes in 6,578
