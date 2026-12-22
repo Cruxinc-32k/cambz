@@ -24,9 +24,21 @@ own floppy, and each game on another. Each disc's name has the version, such as
 |---|---|
 | `cambz-VERSION.ssd` | the program, CambZ's title picture, `install` and a readme |
 | `cambz-source-VERSION.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
-| `adventure-VERSION.ssd`, `catseye-…`, `dejavu-…`, `moonglow-…` | a game, its own picture, `install` and a readme |
-| `905-VERSION.ssd`, `balances-…`, `shade-…`, `zokoban-…`, `zsnake-…`, `samegame-…` | a version 5 game, `install` and a readme; CambZ's own picture shows while it loads |
-| `curses-VERSION.dsd`, `minster-…` (Christminster), `photopia-…` | a version 5 game too big for one side, in two parts, to be installed on a hard disc or a file server |
+| `adventure-VERSION.ssd` | Adventure |
+| `catseye-VERSION.ssd` | Cat's Eye |
+| `dejavu-VERSION.ssd` | Déjà Vu |
+| `moonglow-VERSION.ssd` | Moonglow |
+| `905-VERSION.ssd` | 9:05 |
+| `balances-VERSION.ssd` | Balances |
+| `shade-VERSION.ssd` | Shade |
+| `zokoban-VERSION.ssd` | Zokoban |
+| `zsnake-VERSION.ssd` | ZSnake |
+| `samegame-VERSION.ssd` | SameGame |
+| `curses-VERSION.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `minster-VERSION.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `photopia-VERSION.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+
+Each game's disc also has `install` and a readme, which names its author.
 
 For an Econet file server there are three zips instead, with every game whole:
 
