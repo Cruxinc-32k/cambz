@@ -172,7 +172,25 @@ word	param ;
 	int				x ;
 	int				y ;
 
+	extern word		current_window ;
+
 	window = SIGNED_WORD(param) ;
+
+	/*
+	**	CambZ: the text waiting in the print buffer is printed first, as
+	**	it was before the window was erased, and the buffer emptied. A
+	**	single key read ("get_key ()") shows the buffer without emptying
+	**	it, so that it is printed again in the same place; a window
+	**	erased in between had it printed after, on the cleared screen:
+	**	Christminster's "[press a key to begin]" stayed there.
+	**
+	**	As the Standard has it (1.0, 8.7.3.2), in version 5 the cursor goes
+	**	to the top left-hand corner of the window erased, if it is the
+	**	window in use, and -2 clears the screen without joining the
+	**	windows. ITF had no -2, and put the cursor back where it was.
+	*/
+
+	flush_prt_buff ( TRUE ) ;
 	x = GET_X () ;
 	y = GET_Y () ;
 	switch ( window )
@@ -189,12 +207,36 @@ word	param ;
 					GOTO_XY ( 0,screen_height - 1 ) ;
 					return ;
 				}
+				x = 0 ;
+				y = (int)top_screen_line ;
+				break ;
+		case -2:
+				ERASE_WINDOW ( top_screen_line,(word)(screen_height & 0xFFFF) ) ;
+				if ( data_head.z_code_version >= VERSION_5 )
+				{
+					x = 0 ;
+					y = (int)top_screen_line ;
+					if ( (int)(current_window) == 0 )
+						y += (int)window_height ;
+				}
 				break ;
 		case 0:
 				ERASE_WINDOW ( window_height,(word)(screen_height & 0xFFFF) ) ;
+				if (( data_head.z_code_version >= VERSION_5 )
+					&& ( (int)(current_window) == 0 ))
+				{
+					x = 0 ;
+					y = (int)window_height ;
+				}
 				break ;
 		case 1:
 				ERASE_WINDOW ( top_screen_line,window_height ) ;
+				if (( data_head.z_code_version >= VERSION_5 )
+					&& ( (int)(current_window) == 1 ))
+				{
+					x = 0 ;
+					y = (int)top_screen_line ;
+				}
 				break ;
 	}
 	GOTO_XY ( x,y ) ;

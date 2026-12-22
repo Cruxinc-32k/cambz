@@ -252,6 +252,19 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **Text printed before a window was erased came back after it**
+  (`do_clear_screen` in `plusfns.c`). A single key read shows the text
+  waiting in the print buffer without emptying it, to be printed again in
+  the same place; a window erased in between had it printed on the cleared
+  screen: Christminster's "[press a key to begin]" and SameGame's "[Press any
+  key to begin]" stayed. The buffer is now emptied first. In version 5 the
+  cursor goes to the top left-hand corner of the window erased, and -2 clears
+  the screen without joining the windows, as the Standard has them.
+- **The lower window's cursor kept its place when the screen was split**
+  (`split_screen` in `enhance.c`), unless the upper window covers it. ITF sent
+  it to the bottom line each time, so a game that splits the screen for its
+  status line each turn, as Christminster does, left the prompt alone at the
+  bottom, below text printed from the top of a cleared screen.
 - **Fonts** (`set_current_font` in `plusfns.c`): a font CambZ has not is
   refused with 0, as the Standard has it, so that games do without it. ITF
   took any, and SameGame drew its box in font 3, character graphics, which

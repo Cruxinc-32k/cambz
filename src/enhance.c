@@ -106,8 +106,22 @@ word	param ;
 			restore_cursor_position () ;
 		}
 		USE_WINDOW ( WINDOW_0 ) ;
+
+		/*
+		**	CambZ: the cursor of the lower window stays where it is,
+		**	unless the upper window now covers it, when it goes to the
+		**	lower window's top line (Standard 1.0, 8.7.2.2). ITF sent it
+		**	to the bottom line each time, so that a game that splits the
+		**	screen for its status line each turn, as Christminster does,
+		**	left a gap below text printed from the top of a cleared
+		**	screen, with the prompt alone at the bottom.
+		*/
+
 		if ( data_head.z_code_version >= VERSION_5 )
-			GOTO_XY ( 0,screen_height - 1 ) ;
+		{
+			if ( GET_Y () < (int)(top_screen_line + param) )
+				GOTO_XY ( 0,(int)(top_screen_line + param) ) ;
+		}
 	}
 }
 
