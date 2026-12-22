@@ -38,9 +38,67 @@ own floppy, and each game on another. Each disc's name has the version, 2026.1:
 | `minster-2026_1.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 | `curses-2026_1.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 
-Each game's disc also has `install` and a readme, which names its author.
+Many of the games can be played from a floppy, but each game's disc also has
+an `install` script, to install it from the floppy onto a hard disc, and a
+readme. The double-sided games must be installed: `install` joins their two
+parts on the hard disc.
 
-For an Econet file server there are three zips instead, with every game whole:
+### Playing from floppies
+
+With two floppy drives, put CambZ's disc in drive 0 and the game's in drive 1,
+and at the Panos prompt, `->`, type:
+
+```
+set dir dfs::1
+dfs::0.cambz advent-dat
+```
+
+### Installing CambZ on a hard disc
+
+Put CambZ's disc in drive 0 and type:
+
+```
+set dir dfs::0
+install
+```
+
+It makes the directory `adfs::0.$.games` and copies CambZ there. To put it
+somewhere else, name the directory: `install -dir adfs::0.$.cambz`.
+
+### Installing a game on a hard disc
+
+Put the game's disc in drive 1 and type:
+
+```
+set dir dfs::1
+install
+```
+
+It copies the game to `adfs::0.$.games`, beside CambZ. If CambZ went somewhere
+else, give the same directory: `install -dir adfs::0.$.cambz`. For a
+double-sided game, the other side is drive 3, and `install` joins the two parts.
+
+### Playing from a hard disc
+
+```
+set dir adfs::0.$.games
+cambz advent-dat
+```
+
+### Commands and saving
+
+Type commands at the `>` prompt and press RETURN; `quit` leaves. To save, type
+`save` and a name ending in `-dat`, such as `game1-dat`; games are saved in the
+current directory. `copy readme-txt` shows a disc's readme.
+
+Any Z-machine story of versions 1 to 5 will play: give its Panos name, with the
+type `-dat`. A picture for it may go beside it with the type `-pic` (or, on a
+DFS floppy, as `title-dat`).
+
+### On an Econet file server
+
+For a file server there are three zips instead of the discs, with every game
+whole:
 
 | Zip | Holds |
 |---|---|
@@ -48,43 +106,24 @@ For an Econet file server there are three zips instead, with every game whole:
 | `cambz-games-2026_1.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
 | `cambz-source-2026_1.zip` | the source and `build`, in `CambZSrc`, to build on the server |
 
-Copy them to the server and unpack them there with SparkFS, SparkPlug or another
-archiver that keeps Acorn file information, the program and the games in the
-same place. Then, in Panos, if `CambZ` is at the root of the server:
+The zips keep Acorn's file information. On a RISC OS file server, unzip them
+with !SparkFS or !SparkPlug, the program and the games into the same place.
+For a Level 3 file server, copy them onto its ADFS disc image's AFS partition
+with a tool such as oaknut's `disc` (`uv tool install oaknut-disc`):
 
 ```
-set dir nfs:$.CambZ
-cambz minster-dat
+disc cp -r cambz-2026_1.zip:CambZ server.dat:afs:$
+disc cp -r cambz-games-2026_1.zip:CambZ server.dat:afs:$
 ```
 
 Panos keeps `minster-dat` on a file server as the file `minster` in a directory
-`_dat`, and so for its other types; the zips are laid out to suit.
-
-With two floppy drives, put CambZ in drive 0 and the game in drive 1, and at
-the Panos prompt type:
+`_dat`, and so for its other types; the zips are laid out to suit. Then, in
+Panos, if `CambZ` is at the root of the server:
 
 ```
-set dir dfs::1
-dfs::0.cambz advent-dat
+set dir nfs::$.CambZ
+cambz minster-dat
 ```
-
-To play from a hard disc or an Econet file server, run `install` from each
-floppy, CambZ's and the game's: each copies from the current directory, by
-default to `adfs::0.$.games` (`install -dir nfs::$.games` for another
-directory). Then:
-
-```
-set dir adfs::0.$.games
-cambz advent-dat
-```
-
-Type commands at the `>` prompt and press RETURN; `quit` leaves. A saved game's
-name ends in `-dat`, such as `game1-dat`. `copy readme-txt` shows a disc's
-readme.
-
-Any Z-machine story of versions 1 to 5 will play: give its Panos name, with the
-type `-dat`. A picture for it may go beside it with the type `-pic` (or, on a
-DFS floppy, as `title-dat`).
 
 ## Making game discs for other Z-machine games
 
@@ -152,11 +191,14 @@ made glass.ssd: GLASS, with glass-dat, its picture, install and readme; 47 secto
 to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz glass-dat
 ```
 
-The cover is made 1-bit by `floyd`, which `auto` chooses for a picture with
-shades of grey. Glass fills most of its disc, so a saved game, 87 sectors, does
-not fit beside it: the readme says to save on another disc, giving its drive,
-as `save` then `dfs::0.glass1-dat`, or to install the game on a hard disc or
-file server.
+`glass-preview.png` is the cover as CambZ shows it, made 1-bit by `floyd`,
+which `auto` chooses for a picture with shades of grey:
+
+![Glass's cover as CambZ shows it](docs/images/examples/glass-preview.png)
+
+Glass fills most of its disc, so a saved game, 87 sectors, does not fit beside
+it: the readme says to save on another disc, giving its drive, as `save` then
+`dfs::0.glass1-dat`, or to install the game on a hard disc or file server.
 
 Without `--art` or a Blorb's cover, the disc has no picture of its own, and
 CambZ shows its title while the game loads.
