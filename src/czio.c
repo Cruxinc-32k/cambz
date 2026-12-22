@@ -915,6 +915,7 @@ static int		panos_x			= -1 ;		/* the cursor on the screen, as */
 static int		panos_y			= -1 ;		/* far as known: -1 if not */
 
 static Void		panos_begin () ;
+static Void		panos_end_title () ;
 static boolean	panos_title () ;
 
 static Void
@@ -1158,6 +1159,41 @@ panos_begin ()
 	panos_select () ;
 	putc ( 31,panos_vdu ) ;
 	panos_vdu2 ( 0,screen_height - 1 - panos_top ) ;
+}
+
+/*
+**	The game has loaded and is about to use the screen: the title stays
+**	up, to be looked at, until SPACE is pressed (or ESCAPE, which is
+**	acknowledged), with a line saying so on its bottom row, white on
+**	black, over the picture.
+*/
+
+#define		PANOS_CONTINUE		"Press SPACE BAR to continue."
+
+static Void
+panos_end_title ()
+{
+	unsigned int	r1 ;
+	unsigned int	r2 ;
+	int				cbit ;
+
+	putc ( 31,panos_vdu ) ;
+	panos_vdu2 ( ( PANOS_COLUMNS - (int)strlen ( PANOS_CONTINUE )) / 2,PANOS_ROWS - 1 ) ;
+	fputs ( PANOS_CONTINUE,panos_vdu ) ;
+	panos_flush () ;
+	OSByte ( &r1,&r2,&cbit,21,0,0 ) ;		/* forget keys pressed while it loaded */
+	for ( ;; )
+	{
+		OSByte ( &r1,&r2,&cbit,129,0xFF,0x7F ) ;
+		if ( cbit )
+		{
+			OSByte ( &r1,&r2,&cbit,126,0,0 ) ;
+			break ;
+		}
+		if (( r2 == 0 ) && (( r1 & 0xFF ) == ' ' ))
+			break ;
+	}
+	panos_begin () ;
 }
 
 /*
@@ -1451,7 +1487,7 @@ char	c ;
 		return ;
 	}
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 
 	/*
 	**	The windows may have changed since the text window was set.
@@ -1539,7 +1575,7 @@ int		x,y ;
 		return ;
 	}
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	if ( x < 0 )
 		x = 0 ;
 	if ( x > screen_width - 1 )
@@ -1569,7 +1605,7 @@ panos_get_x ()
 	if ( ! panos_screen )
 		return ( default_get_x () ) ;
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	panos_select () ;
 	panos_cursor ( &x,&y ) ;
 	return ( x ) ;
@@ -1584,7 +1620,7 @@ panos_get_y ()
 	if ( ! panos_screen )
 		return ( default_get_y () ) ;
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	panos_select () ;
 	panos_cursor ( &x,&y ) ;
 	return ( y ) ;
@@ -1597,7 +1633,7 @@ word	the_window ;
 	if ( ! panos_screen )
 		return ;
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	panos_upper = ( (int)the_window == 1 ) ;
 	panos_select () ;
 }
@@ -1611,7 +1647,7 @@ panos_erase_to_eoln ()
 	if ( ! panos_screen )
 		return ;
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	panos_select () ;
 	panos_cursor ( &x,&y ) ;
 	panos_erase ( x,y,y ) ;
@@ -1635,7 +1671,7 @@ word	bottom_of_window ;
 	if ( ! panos_screen )
 		return ;
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	top = (int)top_of_window ;
 	bottom = (int)bottom_of_window - 1 ;
 	if ( bottom < top )
@@ -1663,7 +1699,7 @@ panos_get_ch ()
 	int				ch ;
 
 	if ( panos_title_up )
-		panos_begin () ;
+		panos_end_title () ;
 	panos_flush () ;
 	if ( ! panos_keys )
 		panos_set_keys ( TRUE ) ;

@@ -196,8 +196,11 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 - Output is sent before each wait for a key (`FLUSH_IO`).
 - **The title screen** is a picture in MODE 0, drawn before the story is loaded
   (`INIT_IO` comes before `open_file` in `main`), so that it is on the screen
-  while the story loads, and cleared (MODE 0 again) when the game first uses the
-  screen. `tools/make-title.py` makes it on the host from `docs/images/`. It
+  while the story loads. When the game first uses the screen, it has loaded:
+  "Press SPACE BAR to continue." goes on the picture's bottom row, and the
+  picture stays until SPACE (or ESCAPE) is pressed, keys pressed while it
+  loaded being forgotten (OSBYTE 21), then is cleared (MODE 0 again)
+  (`panos_end_title`). Leaving CambZ, as after an error, clears it at once. `tools/make-title.py` makes it on the host from `docs/images/`. It
   holds the VDU codes that draw the picture, compressed: each 8 by 8 cell is
   character 128 defined (VDU 23) and printed, hidden by the palette until the end
   (VDU 19) ([The screen from C][screen]). The program loads the file with
