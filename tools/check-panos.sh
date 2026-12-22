@@ -15,7 +15,7 @@ floppy_filepath=build/console/default.dsd
 mkdir -p build/console build/panos
 
 [ -f build/panos/cambz-rif ] || { echo "check-panos: run tools/build-panos.sh first" >&2; exit 1; }
-tools/check-host.sh >/dev/null || true      # the host's transcripts, to compare
+tools/check-host.sh "$@" >/dev/null || true      # the host's transcripts, to compare
 tools/make-discs.sh test
 console stop >/dev/null 2>&1 || true
 trap "console stop >/dev/null 2>&1 || true" EXIT

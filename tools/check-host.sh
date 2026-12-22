@@ -2,8 +2,9 @@
 # Build CambZ on the host and play each test's commands in batch mode, comparing
 # the transcript with the one expected.
 #
-#   tools/check-host.sh            check every test
-#   tools/check-host.sh --update   make the transcripts the expected ones
+#   tools/check-host.sh                 check every test
+#   tools/check-host.sh czech praxix    check those tests
+#   tools/check-host.sh --update [...]  make the transcripts the expected ones
 #
 # Each test is tests/NAME.cmds, the commands typed, and tests/NAME.out, the
 # transcript expected. The story for each is in the table below. The stories are
@@ -12,7 +13,7 @@ set -eu
 project_dirpath=$(cd "$(dirname "$0")/.." && pwd)
 cd "$project_dirpath"
 update=false
-[ "${1:-}" = "--update" ] && update=true
+[ "${1:-}" = "--update" ] && { update=true; shift; }
 
 stories_dirpath=external/stories
 [ -d "$stories_dirpath" ] || tools/fetch-stories.sh
@@ -32,9 +33,12 @@ story_for() {
     esac
 }
 
+if [ $# -eq 0 ]; then
+    set -- $(for f in tests/*.cmds; do basename "$f" .cmds; done)
+fi
 failures=0
-for cmds_filepath in tests/*.cmds; do
-    name=$(basename "$cmds_filepath" .cmds)
+for name in "$@"; do
+    cmds_filepath="tests/$name.cmds"
     out_filepath="build/host/$name.out"
     # Saved games go in the current directory
     (cd build/host && rm -f "$name"[0-9] &&

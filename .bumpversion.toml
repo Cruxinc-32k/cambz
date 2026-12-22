@@ -1,0 +1,60 @@
+# Single source of truth for the CambZ version, managed by bump-my-version.
+# Versions are YYYY.N: the year, then the release within it. A release bumps the
+# version, then commits and tags:
+#
+#   uvx bump-my-version bump n          # 2026.1 -> 2026.2
+#   uvx bump-my-version bump year       # the first release of a new year: 2027.1
+#   git push --follow-tags
+#
+# The v* tag makes .github/workflows/build.yml publish a release.
+#
+# The first release, 2026.1, needs no bump: git tag -a v2026.1 -m "Release v2026.1"
+#
+# Validate first with:
+#   uvx bump-my-version bump --dry-run --verbose n
+#
+# current_version below is authoritative; the files listed are kept equal to it.
+# The program disc's readme takes the version from src/version.h
+# (tools/make-discs.sh).
+
+[tool.bumpversion]
+current_version = "2026.1"
+parse = "(?P<year>\\d{4})\\.(?P<n>\\d+)"
+serialize = ["{year}.{n}"]
+search = "{current_version}"
+replace = "{new_version}"
+regex = false
+ignore_missing_version = false
+ignore_missing_files = false
+allow_dirty = false
+commit = true
+tag = true
+tag_name = "v{new_version}"
+tag_message = "Release v{new_version}"
+message = "Release v{new_version}"
+
+# The year: always this year's; a change of year starts n again at 1
+[tool.bumpversion.parts.year]
+calver_format = "{YYYY}"
+
+[tool.bumpversion.parts.n]
+first_value = "1"
+
+# The version the program shows, when run without a story
+[[tool.bumpversion.files]]
+filename = "src/version.h"
+search = '#define		CAMBZ_VERSION	"{current_version}"'
+replace = '#define		CAMBZ_VERSION	"{new_version}"'
+
+# The version of the tools' Python project, and of the project in uv's lock file;
+# anchor on the name so that no dependency's entry matches.
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "uv.lock"
+regex = true
+search = 'name = "cambz"\nversion = "{current_version}"'
+replace = 'name = "cambz"\nversion = "{new_version}"'

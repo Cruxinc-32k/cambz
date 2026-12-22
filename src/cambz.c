@@ -5,6 +5,7 @@
 */
 
 #include	"infocom.h"
+#include	"version.h"
 
 int
 main ( argc,argv )
@@ -175,6 +176,7 @@ Void
 usage ( program_name )
 char	*program_name ;
 {
+	printf ( "CambZ %s, ITF 4.02 for Panos\n",CAMBZ_VERSION ) ;
 	printf ( "Usage: %s [-abdehlmnoprstvx] [-i commands] <filename>\n",program_name ) ;
 	exit ( 0 ) ;
 }

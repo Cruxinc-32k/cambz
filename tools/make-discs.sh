@@ -49,6 +49,7 @@ source)
     for module in $side2_modules; do add "2.c.$module" "src/$module.c"; done
     add 0.h.infocom src/infocom.h
     add 0.h.machine src/machine.h
+    add 0.h.version src/version.h
     add 0.e.install panos/install.cmd
     add 0.e.build panos/build.cmd
     add 2.d.title build/title/title-dat
@@ -104,9 +105,11 @@ program)
         "$ .echo CAMBZ is in <Dir>. Install games there from their discs." \
         > "$install_filepath"
     readme_filepath=build/title/cambz-readme-txt
+    version=$(sed -n 's/^#define[[:space:]]*CAMBZ_VERSION[[:space:]]*"\(.*\)"/\1/p' src/version.h)
+    [ -n "$version" ] || { echo "make-discs: no version in src/version.h" >&2; exit 1; }
     printf '%s\n' \
-        "CAMBZ, a Z-machine interpreter for Panos on the Acorn 32016 Second" \
-        "Processor, to play Infocom's games and others like them." \
+        "CAMBZ $version, a Z-machine interpreter for Panos on the Acorn 32016" \
+        "Second Processor, to play Infocom's games and others like them." \
         "" \
         "To play a game from its own disc, with this disc in drive 0 and the" \
         "game's in drive 1, type at the Panos prompt:" \

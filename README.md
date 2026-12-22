@@ -15,11 +15,14 @@ been tried on a real machine.
 
 ## Playing
 
-CambZ comes on its own floppy, and each game on another:
+The discs are published with each
+[release](https://github.com/rob-smallshire/cambz/releases). CambZ comes on its
+own floppy, and each game on another:
 
 | Disc | Holds |
 |---|---|
 | `cambz-program.ssd` | the program, CambZ's title picture, `install` and a readme |
+| `cambz-source.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
 | `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd` | a game, its own picture, `install` and a readme |
 | `905.ssd`, `balances.ssd`, `shade.ssd`, `zokoban.ssd`, `zsnake.ssd`, `samegame.ssd` | a version 5 game, `install` and a readme; CambZ's own picture shows while it loads |
 | `curses.dsd`, `minster.dsd` (Christminster), `photopia.dsd` | a version 5 game too big for one side, in two parts, to be installed on a hard disc or a file server |
@@ -106,9 +109,27 @@ tools/check-panos.sh            # play the same tests on Panos; the transcripts 
 uv run pytest tests             # test cambz-disc
 ```
 
-The tests play Adventure, Cat's Eye and Déjà Vu, and the conformance tests
-CZECH and Praxix, from `tests/NAME.cmds`, and compare each transcript with
-`tests/NAME.out`.
+The tests play Adventure, Cat's Eye, Déjà Vu and ZSnake, the conformance tests
+CZECH and Praxix, and `ext`, a story of CambZ's own that tries the opcodes ITF
+lacked, from `tests/NAME.cmds`, and compare each transcript with
+`tests/NAME.out`. Either script takes the names of the tests to play, such as
+`tools/check-panos.sh czech praxix ext`.
+
+GitHub Actions builds CambZ under Panos for every change and plays CZECH, Praxix
+and `ext`, on the host and in Panos, but not the games; for a version's tag it
+publishes the discs as a release (`.github/workflows/build.yml`).
+
+## Versions and releases
+
+The version, such as 2026.1, is the year and the release within it, kept by
+[bump-my-version](https://github.com/callowayproject/bump-my-version) in
+`.bumpversion.toml`. `src/version.h` gives it to the program, which shows it
+when run without a story, and to the program disc's readme. To make a release:
+
+```sh
+uvx bump-my-version bump n      # or bump year, for the first in a new year
+git push --follow-tags
+```
 
 ## The source
 
@@ -118,7 +139,9 @@ CZECH and Praxix, from `tests/NAME.cmds`, and compare each transcript with
 | `original/` | the three ITF releases CambZ was chosen from, as they were |
 | `panos/` | the source disc's command files, `install` and `build` |
 | `tools/` | the build, the tests, the discs, the title pictures, and the tools that find and fix the compiler's faults; `cambz_disc/`, the package of `cambz-disc` |
-| `tests/` | the commands and the expected transcripts |
+| `tests/` | the commands and the expected transcripts; `ext.z5`, made by `tools/make-ext-test.py` |
+| `.github/workflows/` | the build, the tests and the release, in GitHub Actions |
+| `.bumpversion.toml` | where the version is kept |
 | `docs/` | why ITF 4.02 was chosen, and the pictures |
 
 [PORTING.md](PORTING.md) says what CambZ changes in ITF and why. What the port

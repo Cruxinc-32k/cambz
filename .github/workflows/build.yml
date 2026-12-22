@@ -1,0 +1,116 @@
+# Build CambZ as its users would: with Acorn's C compiler, under Panos, on a BBC
+# Micro with a 32016 Second Processor, emulated by Beebium. Test it with the
+# Z-machine conformance tests, CZECH and Praxix, and CambZ's own, on this machine
+# and in Panos: not with the games.
+#
+# A tag such as v2026.1, which bump-my-version makes, also publishes the source,
+# the program and the games' discs as a release.
+
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The tests: the conformance tests and CambZ's own, not the games
+  TESTS: czech praxix ext
+
+jobs:
+  panos:
+    name: Compile and test in Panos
+    # Beebium's Linux package needs glibc 2.41, which is newer than ubuntu-24.04's
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v8.0.0
+        with:
+          version: "0.12.3"
+
+      - name: See that the tag is the program's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -E "CAMBZ_VERSION[[:space:]]+\"${GITHUB_REF_NAME#v}\"" src/version.h
+
+      - name: Install the tools
+        run: uv sync --locked
+
+      - name: Fetch the stories, from the IF Archive
+        run: tools/fetch-stories.sh
+
+      - name: Check the program on this machine
+        run: tools/check-host.sh $TESTS
+
+      - name: Check cambz-disc
+        run: uv run --locked pytest -q tests/test_cambz_disc.py
+
+      - name: Compile it in Panos
+        run: tools/build-panos.sh
+
+      - name: Check it in Panos
+        run: tools/check-panos.sh $TESTS
+
+      - name: Make the program's disc and the games'
+        run: |
+          tools/make-discs.sh program
+          tools/make-discs.sh games
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cambz
+          if-no-files-found: error
+          path: |
+            dist/*.ssd
+            dist/*.dsd
+            !dist/cambz-test.dsd
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-records
+          path: |
+            build/console/*.transcript
+            build/build-panos.log
+            build/host/*.out
+            build/panos/*.out
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: panos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: cambz
+          path: dist
+
+      - name: Publish the discs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          The InfoTaskForce Z-machine interpreter, ITF 4.02, for Panos on Acorn's 32016 Second Processor: Infocom's games and others like them, versions 1 to 5.
+
+          - `cambz-program.ssd`: the interpreter, ready to play, with `install` for a hard disc or a file server
+          - `cambz-source.dsd`: the source, to build with Acorn's C compiler
+          - A disc for each game: `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd`, `905.ssd`, `balances.ssd`, `shade.ssd`, `zokoban.ssd`, `zsnake.ssd` and `samegame.ssd`; and, too big for one side and to be installed on a hard disc, `curses.dsd`, `minster.dsd` (Christminster) and `photopia.dsd`
+
+          Each disc's readme says how to play. The games are their authors', who allow them to be given away; Curses and Shade may not be sold.
+
+          Compiled by Acorn's own compiler, under Panos, on an emulated BBC Micro.
+          NOTES
+          gh release create "$TAG" --verify-tag --title "CambZ ${TAG#v}" \
+            --notes-file notes.md dist/*
