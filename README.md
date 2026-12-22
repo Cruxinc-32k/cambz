@@ -111,9 +111,20 @@ Any picture Pillow reads will do. It is fitted to the screen's shape, 5 by 4
 (`--fit pad`, `crop` or `stretch`, `--align` to keep an edge, `--crop` to choose
 a part first), and made black and white: `threshold` for black and white art,
 `floyd` for photographs and paintings, `ordered` for a regular pattern that
-packs smaller, or `auto` to choose. `--preview` writes the screen as a PNG to
-look at first. `uv run cambz-disc --help` gives all the options;
-`uv tool install .` puts `cambz-disc` on your path.
+packs smaller, or `auto` to choose.
+
+To see the picture as CambZ will show it, without a BBC Micro or an emulator,
+give `--preview` a file name: it saves the screen as a PNG, 640 by 256 pixels
+in black and white, MODE 0, with each row doubled to give the screen's shape.
+The disc is made as well, so try `--dither`, `--fit` and `--crop` with
+`--preview` and `--force` until the picture looks right:
+
+```
+uv run cambz-disc zork1.z3 --art cover.jpg --dither floyd --fit crop --preview cover.png --force
+```
+
+`uv run cambz-disc --help` gives all the options; `uv tool install .` puts
+`cambz-disc` on your path.
 
 ## Building
 
