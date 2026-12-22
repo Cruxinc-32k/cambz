@@ -150,14 +150,12 @@ def readme(name, title, save_note, author=None, year=None, about=None, split=Fal
     else:
         lines += [
             "",
-            "To play with CAMBZ, with its disc in drive 0 and this disc in",
-            "drive 1, type at the Panos prompt:",
+            "To play, with CAMBZ's disc in drive 0 and this in drive 1, type:",
             "   set dir dfs::1",
             f"   dfs::0.cambz {name}-dat",
             "Type commands at the > prompt and press RETURN. Type quit to leave.",
             "",
-            "To install on a hard disc or a file server, beside CAMBZ, with this",
-            "disc in drive 1:",
+            "To install on a hard disc or a file server, beside CAMBZ, from drive 1:",
             "   set dir dfs::1",
             "   install                     to adfs::0.$.games, or",
             "   install -dir nfs::$.games   to another directory",

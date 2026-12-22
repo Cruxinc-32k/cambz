@@ -126,9 +126,10 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
     while problems := disc.readme_problems(readme_lines):
         for problem in problems:
             click.secho(problem, fg="red", err=True)
-        if not interactive:
+        if not interactive or not about:
             raise click.ClickException("the readme does not fit")
-        about = click.prompt("About the game, shorter", default=about or "", show_default=False) or None
+        about = click.prompt("About the game, shorter (RETURN for none)", default="",
+                             show_default=False) or None
         readme_lines = disc.readme(name, title, save_note, author, year, about, split)
 
 

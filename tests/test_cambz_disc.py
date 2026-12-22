@@ -144,7 +144,7 @@ def test_readme_as_the_discs_had_it():
     assert lines[0] == "ADVENTURE. Play on a Z-machine interpreter, such as CAMBZ."
     assert "   dfs::0.cambz advent-dat" in lines
     assert lines[-1] == "restore asks for it again. Games are saved in the current directory."
-    assert len(lines) == 19 and not disc.readme_problems(lines)
+    assert len(lines) == 17 and not disc.readme_problems(lines)
 
 
 def test_readme_too_long():
@@ -421,3 +421,20 @@ def test_readme_wraps_a_long_title():
     assert lines[:2] == ["Hitchhiker Invclues R31 S871119. Play on a Z-machine interpreter, such",
                          "as CAMBZ."]
     assert not disc.readme_problems(lines)
+
+
+def test_return_leaves_out_a_description_that_does_not_fit(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "hhgttg.z5"
+    story_filepath.write_bytes(z_code(5))
+    output_filepath = tmp_path / "out.ssd"
+    long_about = "A gloriously absurd adventure. " * 8
+    # name, title, disc title, author, year, about (too long), saves, then RETURN: none
+    answers = (f"hhgttg\nThe Hitchhiker's Guide to the Galaxy\nHHGTTG\n"
+               f"Douglas Adams and Steve Meretzky\n1987\n{long_about}\n\n\n")
+    result = run([story_filepath, "-o", output_filepath], True, answers, monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert result.output.count("About the game, shorter") == 1
+    with DFS.from_file(output_filepath) as dfs:
+        readme_lines = dfs.path("t.readme").read_bytes().decode().splitlines()
+    assert readme_lines[2] == "By Douglas Adams and Steve Meretzky, 1987."
+    assert readme_lines[3] == ""
