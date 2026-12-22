@@ -22,7 +22,7 @@ own floppy, and each game on another. Each disc's name has the version, such as
 
 | Disc | Holds |
 |---|---|
-| `cambz-VERSION.ssd` | the program, CambZ's title picture, `install` and a readme |
+| `cambz-VERSION.ssd` | the program, `install` and a readme |
 | `cambz-source-VERSION.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
 | `adventure-VERSION.ssd` | Adventure |
 | `catseye-VERSION.ssd` | Cat's Eye |
@@ -44,8 +44,8 @@ For an Econet file server there are three zips instead, with every game whole:
 
 | Zip | Holds |
 |---|---|
-| `cambz-VERSION.zip` | the program, its title picture and a readme, in a directory `CambZ` |
-| `cambz-games-VERSION.zip` | all the games, with their pictures and `games-txt`, which lists them, in `CambZ` too |
+| `cambz-VERSION.zip` | the program and a readme, in a directory `CambZ` |
+| `cambz-games-VERSION.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
 | `cambz-source-VERSION.zip` | the source and `build`, in `CambZSrc`, to build on the server |
 
 Copy them to the server and unpack them there with SparkFS, SparkPlug or another
