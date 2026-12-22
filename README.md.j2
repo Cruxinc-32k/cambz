@@ -148,8 +148,31 @@ like, a picture: the story, its picture, the installer and a readme. It asks
 for anything not given as an option (the name on the disc, the title, the
 author, the year, a line about the game and whether it saves), offering a
 default from the story in brackets, which RETURN takes. `--no-input` takes the
-defaults without asking. `uv run cambz-disc --help` gives all the options;
-`uv tool install .` puts `cambz-disc` on your path.
+defaults without asking.
+
+### Installing cambz-disc
+
+`cambz-disc` is written in Python, and installed with
+[uv](https://docs.astral.sh/uv/). There are two ways to run it.
+
+Without installing it, from anywhere in a clone of this repository, put
+`uv run` in front, as the examples below do:
+
+```
+uv run cambz-disc --help
+```
+
+Or install it as a command of its own, from the top of a clone:
+
+```
+uv tool install .
+cambz-disc --help
+```
+
+This puts `cambz-disc` in `~/.local/bin`; if your shell does not find it, run
+`uv tool update-shell` once and open a new terminal. After pulling changes,
+`uv tool install --reinstall .` updates it; `uv tool uninstall cambz` removes
+it. `cambz-disc --help` gives all its options.
 
 ### A story file, with a picture of your own
 

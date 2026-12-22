@@ -60,8 +60,6 @@ name = "cambz"
 version = "2026.1"
 source = { editable = "." }
 dependencies = [
-    { name = "beebium", extra = ["console", "imaging"] },
-    { name = "beebium-server" },
     { name = "click" },
     { name = "oaknut-disc" },
     { name = "pillow" },
@@ -69,6 +67,8 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "beebium", extra = ["console", "imaging"] },
+    { name = "beebium-server" },
     { name = "jinja2" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -76,8 +76,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "beebium", extras = ["console", "imaging"], specifier = "==0.28.0" },
-    { name = "beebium-server", specifier = "==0.28.0" },
     { name = "click", specifier = ">=8.1" },
     { name = "oaknut-disc", specifier = "==16.1.2" },
     { name = "pillow", specifier = ">=13" },
@@ -85,6 +83,8 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "beebium", extras = ["console", "imaging"], specifier = "==0.28.0" },
+    { name = "beebium-server", specifier = "==0.28.0" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "pre-commit", specifier = ">=4" },
     { name = "pytest", specifier = ">=8" },

@@ -6,10 +6,8 @@ name = "cambz"
 version = "2026.1"
 description = "The InfoTaskForce Z-machine interpreter for Acorn Panos"
 requires-python = ">=3.12"
+# What cambz-disc needs: all "uv tool install ." installs
 dependencies = [
-    "beebium[console,imaging]==0.28.0",
-    # It has the BBC Micro's ROMs, and a hard disc with Panos and the C compiler
-    "beebium-server==0.28.0",
     "click>=8.1",
     "oaknut-disc==16.1.2",
     "pillow>=13",
@@ -20,7 +18,12 @@ dependencies = [
 cambz-disc = "cambz_disc.cli:main"
 
 [dependency-groups]
+# What building and testing CambZ needs too, which "uv sync" and "uv run" install
 dev = [
+    # The emulated BBC Micro with a 32016 Second Processor, for building and testing
+    "beebium[console,imaging]==0.28.0",
+    # It has the BBC Micro's ROMs, and a hard disc with Panos and the C compiler
+    "beebium-server==0.28.0",
     # README.md is made from README.md.j2 (tools/generate_readme.py)
     "jinja2>=3.1",
     "pre-commit>=4",
