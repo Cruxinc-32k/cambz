@@ -371,3 +371,36 @@ def test_crop_option(tmp_path, monkeypatch):
     result = run([story_filepath, "--art", art_filepath, "--crop", "0,0,5000,10", "-o", tmp_path / "x.ssd",
                   "--no-input"], monkeypatch=monkeypatch)
     assert result.exit_code != 0 and "not within the picture" in result.output
+
+
+def test_preview_that_cannot_be_written(tmp_path, monkeypatch):
+    blorb_filepath = tmp_path / "dejavu.zblorb"
+    blorb_filepath.write_bytes(make_blorb(z_code(5), png((300, 300), 200), IFICTION))
+    preview_filepath = tmp_path / "no-such-dirname" / "cover.png"
+    result = run([blorb_filepath, "-o", tmp_path / "out.ssd", "--no-input", "--preview", preview_filepath],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 1
+    assert "cannot write the preview" in result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_save_sectors():
+    # Glass: 19,642 bytes of dynamic memory, in 39 blocks of 512, and the stack
+    code = bytearray(z_code(5))
+    code[14:16] = (19642).to_bytes(2, "big")
+    assert disc.save_sectors(bytes(code)) == -(-(39 * 512 + (0x400 + 4) * 2) // 256) == 87
+
+
+def test_readme_says_to_save_elsewhere_when_the_disc_is_too_full(tmp_path, monkeypatch):
+    # A story that fills most of the disc, with dynamic memory too big to save beside it
+    code = bytearray(z_code(5, 180 * 1024))
+    code[14:16] = (30000).to_bytes(2, "big")
+    story_filepath = tmp_path / "big.z5"
+    story_filepath.write_bytes(bytes(code))
+    output_filepath = tmp_path / "big.ssd"
+    result = run([story_filepath, "-o", output_filepath, "--no-input", "--no-art"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert "a saved game takes" in result.output
+    with DFS.from_file(output_filepath) as dfs:
+        readme_text = dfs.path("t.readme").read_bytes().decode("ascii")
+    assert "save on\nanother disc, such as dfs::0.big1-dat, or install the game." in readme_text

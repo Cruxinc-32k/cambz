@@ -87,47 +87,98 @@ DFS floppy, as `title-dat`).
 
 `cambz-disc` makes a disc like those above from any Z-machine story file of
 versions 1 to 5, whether written in Infocom's ZIL or in Inform, and, if you
-like, a picture: the story, its picture, the installer and a readme.
+like, a picture: the story, its picture, the installer and a readme. It asks
+for anything not given as an option (the name on the disc, the title, the
+author, the year, a line about the game and whether it saves), offering a
+default from the story in brackets, which RETURN takes. `--no-input` takes the
+defaults without asking. `uv run cambz-disc --help` gives all the options;
+`uv tool install .` puts `cambz-disc` on your path.
+
+### A story file, with a picture of your own
+
+The release's Adventure disc is made this way. `tools/fetch-stories.sh` fetches
+`advent.z3` from the IF Archive; the picture, drawn for CambZ, is in this
+repository. Being black and white, it is made 1-bit by `--dither threshold`.
+A story file carries no author or year, so they are typed in:
 
 ```
-uv run cambz-disc zork1.z3 --art cover.jpg --preview cover.png
+$ uv run cambz-disc external/stories/advent.z3 --art docs/images/stories/advent.png \
+      --dither threshold --preview advent-preview.png
+advent.z3: version 3, release 1, serial 151001, 66,414 bytes
+picture: advent.png, 1402 by 1122, made 1-bit by threshold: 26,379 bytes of VDU codes in 16,654
+preview: advent-preview.png
+Name on the disc [advent]:
+Title [Advent]: ADVENTURE
+Disc title [ADVENTURE]:
+Author: Jesse McGrew
+Year: 2015
+About the game: Adapted from Adventure by Willie Crowther and Don Woods (1977).
+Can the game be saved? [Y/n]:
+made advent.ssd: ADVENTURE, with advent-dat, its picture, install and readme; 467 sectors free
+to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz advent-dat
 ```
 
-It asks for anything not given as an option (the name on the disc, the title,
-the author, the year, a line about the game and whether it saves), offering a
-default from the story, and writes `NAME.ssd`. `--no-input` takes the defaults
-without asking.
+`advent-preview.png` is the picture as CambZ shows it while the game loads:
+
+![Adventure's picture as CambZ shows it](docs/images/examples/advent-preview.png)
+
+### A Blorb, with its own cover
 
 A story may come as a Blorb file (`.zblorb`): a package of the story with,
 often, a cover picture and details such as its title and author. Given a Blorb,
-`cambz-disc` takes the details from it as its defaults, and the cover as the
-picture unless `--art` gives another. Without either, the disc has no picture
-of its own, and CambZ shows its title while the game loads.
+`cambz-disc` takes the details as its defaults, and the cover as the picture
+unless `--art` gives another. Here is
+[Glass](https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb), by
+Emily Short, from the IF Archive, where every answer is RETURN:
+
+```
+$ uv run cambz-disc Glass.zblorb --preview glass-preview.png
+Glass.zblorb: version 5, release 1, serial 061008, 184,320 bytes
+  from its Blorb: Glass, by Emily Short, 2006, with a cover
+picture: the Blorb's cover, 960 by 960, made 1-bit by floyd: 22,648 bytes of VDU codes in 6,578
+preview: glass-preview.png
+Name on the disc [glass]:
+Title [Glass]:
+Disc title [GLASS]:
+Author [Emily Short]:
+Year [2006]:
+About the game [A fractured fairy tale]:
+Can the game be saved? [Y/n]:
+a saved game takes 87 sectors, and this disc has 47 free: the readme says to save on another disc, or to install the game
+made glass.ssd: GLASS, with glass-dat, its picture, install and readme; 47 sectors free
+to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz glass-dat
+```
+
+The cover is made 1-bit by `floyd`, which `auto` chooses for a picture with
+shades of grey. Glass fills most of its disc, so a saved game, 87 sectors, does
+not fit beside it: the readme says to save on another disc, giving its drive,
+as `save` then `dfs::0.glass1-dat`, or to install the game on a hard disc or
+file server.
+
+Without `--art` or a Blorb's cover, the disc has no picture of its own, and
+CambZ shows its title while the game loads.
+
+### Pictures
+
+The picture can be in any common format, such as JPEG or PNG, and in colour.
+It is fitted to the screen's shape, 5 by 4 (`--fit pad`, `crop` or `stretch`,
+`--align` to keep an edge, `--crop` to choose a part first), and made black and
+white: `threshold` for black and white art, `floyd` for photographs and
+paintings, `ordered` for a regular pattern that packs smaller, or `auto` to
+choose.
+
+To see the picture as CambZ will show it, without a BBC Micro or an emulator,
+give `--preview` a file name: it saves the screen as a PNG, MODE 0's 640 by 256
+black and white pixels with each row doubled, 640 by 512, to give the screen's
+shape. The disc is made as well, so try `--dither`, `--fit` and `--crop` with
+`--preview` and `--force` until the picture looks right.
+
+### Big games
 
 A story too big for one side of a disc, about 200 KB, such as Christminster,
 goes in two parts on the two sides of a double-sided disc, `NAME.dsd`. It is
 played once installed: its `install` joins the parts on the hard disc or file
 server.
-
-The picture can be in any common format, such as JPEG or PNG, and in colour.
-It is fitted to the screen's shape, 5 by 4
-(`--fit pad`, `crop` or `stretch`, `--align` to keep an edge, `--crop` to choose
-a part first), and made black and white: `threshold` for black and white art,
-`floyd` for photographs and paintings, `ordered` for a regular pattern that
-packs smaller, or `auto` to choose.
-
-To see the picture as CambZ will show it, without a BBC Micro or an emulator,
-give `--preview` a file name: it saves the screen as a PNG, 640 by 256 pixels
-in black and white, MODE 0, with each row doubled to give the screen's shape.
-The disc is made as well, so try `--dither`, `--fit` and `--crop` with
-`--preview` and `--force` until the picture looks right:
-
-```
-uv run cambz-disc zork1.z3 --art cover.jpg --dither floyd --fit crop --preview cover.png --force
-```
-
-`uv run cambz-disc --help` gives all the options; `uv tool install .` puts
-`cambz-disc` on your path.
 
 ## Building
 

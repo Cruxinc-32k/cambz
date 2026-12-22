@@ -139,6 +139,21 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                               disc.installer(name, title, picture_file is not None, split), split)
     except disc.DiscError as error:
         raise click.ClickException(str(error))
+    needed = disc.save_sectors(story.code)
+    if not split and save_note == disc.SAVE_NOTE and needed > free:
+        # Say in the readme where to save instead, if it still fits
+        elsewhere_lines = disc.readme(name, title, disc.save_note_elsewhere(name, needed),
+                                      author, year, about, split)
+        if disc.readme_problems(elsewhere_lines):
+            told = "the readme has no room to say so"
+        else:
+            readme_lines = elsewhere_lines
+            free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file,
+                                  readme_lines, disc.installer(name, title, picture_file is not None),
+                                  split)
+            told = "the readme says to save on another disc, or to install the game"
+        click.secho(f"a saved game takes {needed} sectors, and this disc has {free} free: {told}",
+                    fg="yellow", err=True)
     if split:
         click.echo(f"made {output_filepath}: {disc_title}, with {name}-dat in two parts, "
                    f"{disc.PARTS[0]}-dat and {disc.PARTS[1]}-dat, on its two sides"
@@ -190,6 +205,9 @@ def make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert, 
     click.echo(f"picture: {source}, {image.width} by {image.height}, made 1-bit by {used}: "
                f"{codes:,} bytes of VDU codes in {packed:,}")
     if preview_filepath:
-        picture.preview(screen).save(preview_filepath)
+        try:
+            picture.preview(screen).save(preview_filepath)
+        except (OSError, ValueError) as error:
+            raise click.ClickException(f"cannot write the preview {preview_filepath}: {error}")
         click.echo(f"preview: {preview_filepath}")
     return data

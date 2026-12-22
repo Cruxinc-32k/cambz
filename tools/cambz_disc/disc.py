@@ -44,9 +44,24 @@ PARTS = ("part1", "part2")          # a split story's parts
 RESERVED_NAMES = ("title",) + PARTS # d.title is the picture
 DISC_SECTORS = 80 * 10 - 2          # on a side, less the catalogue
 SECTOR = 256
+STACK_WORDS = 0x400                 # STACK_SIZE_N, in src/infocom.h
 
 SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
              "restore asks for it again. Games are saved in the current directory.")
+
+
+def save_note_elsewhere(name, sectors):
+    """The save note for a disc with too little room for a saved game."""
+    return (f"A saved game takes {sectors} sectors, more than this disc has free: save "
+            f"on another disc, such as dfs::0.{name}1-dat, or install the game.")
+
+
+def save_sectors(code):
+    """The sectors a saved game takes: as CambZ saves on Panos (src/czfile.c),
+    the dynamic memory in whole 512-byte blocks, then the stack."""
+    dynamic = int.from_bytes(code[14:16], "big")
+    length = -(-dynamic // 512) * 512 + (STACK_WORDS + 4) * 2
+    return -(-length // SECTOR)
 
 
 class DiscError(Exception):
