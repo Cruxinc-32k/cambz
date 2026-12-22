@@ -49,6 +49,16 @@ boolean		init_pc ;
 	*ptr++ = MOST_SIGNIFICANT_BYTE ( data_head.script_status ) ;
 	*ptr = LEAST_SIGNIFICANT_BYTE ( data_head.script_status ) ;
 
+	/*
+	**	CambZ: the revision of the Standard followed, 1.0, in bytes $32
+	**	and $33, which ITF left 0. Games such as SameGame warn of an
+	**	interpreter that leaves them so.
+	*/
+
+	ptr = base_ptr + 0x32 ;
+	*ptr++ = 1 ;
+	*ptr = 0 ;
+
 	if ( alternate_prompt )
 	{
 		((header_ptr)base_ptr) -> mode_bits |= ALTERNATIVE_PROMPT ;

@@ -65,6 +65,7 @@ test)
         disc put --meta-format none "$image_filepath::$1" "$2"; }
     add 0.r.cambz build/panos/cambz-rif
     add 0.d.title build/title/title-dat
+    add 0.d.ext tests/ext.z5            # side 2 is full
     stories_dirpath=external/stories
     add 2.d.advent "$stories_dirpath/advent.z3"
     add 2.d.catseye "$stories_dirpath/catseye.z3"

@@ -542,6 +542,156 @@ word	*number ;
 	return ( FALSE ) ;
 }
 
+/*
+**	CambZ: the auxiliary forms of save and restore (Standard 1.0, 7.6),
+**	which games such as SameGame keep their high scores with. "save table
+**	bytes name" writes the "bytes" bytes at "table" to a file, and stores
+**	1, or 0 if it cannot; "restore table bytes name" reads at most "bytes"
+**	of them back, and stores how many, 0 if it cannot. ITF took them for a
+**	whole game saved or restored. A name given is a length byte and its
+**	characters, such as "SAMEGAME.AUX": CambZ takes up to seven letters and
+**	digits before any ".", in lower case, and adds "-dat", as Panos's names
+**	have it ("samegam-dat"). With no name it asks for one.
+*/
+
+static boolean
+aux_name ()
+{
+	extern byte_ptr	base_ptr ;
+	extern word		param_stack[] ;
+
+	byte_ptr		ptr ;
+	int				length ;
+	int				ch ;
+	int				i ;
+
+	if (( (int)(param_stack[0]) < 3 ) || ( param_stack[3] == 0 ))
+		return ( FALSE ) ;
+	ptr = base_ptr + param_stack[3] ;
+	length = (int)(*ptr) & 0xFF ;
+	++ptr ;
+	i = 0 ;
+	while (( length > 0 ) && ( i < 7 ))
+	{
+		ch = (int)(*ptr) & 0xFF ;
+		++ptr ;
+		--length ;
+		if ( ch == '.' )
+			length = 0 ;
+		else
+		{
+			if (( ch >= 'A' ) && ( ch <= 'Z' ))
+				ch = ch - 'A' + 'a' ;
+			if ((( ch >= 'a' ) && ( ch <= 'z' )) || (( ch >= '0' ) && ( ch <= '9' )))
+				name[i++] = (char)(ch & 0xFF) ;
+		}
+	}
+	if ( i == 0 )
+		return ( FALSE ) ;
+	strcpy ( &name[i],"-dat" ) ;
+	return ( TRUE ) ;
+}
+
+static Void
+aux_save ()
+{
+	extern byte_ptr	base_ptr ;
+	extern word		param_stack[] ;
+
+	char			*table ;
+	long			length ;
+	boolean			err ;
+
+#ifdef	HOST
+	FILE			*file ;
+#endif	/* HOST */
+
+	if ( ! aux_name () )
+		while ( ! filename ( "Save Filename: " ) ) ;
+	table = (char *)( base_ptr + param_stack[1] ) ;
+	length = (long)param_stack[2] ;
+
+#ifdef	HOST
+
+	err = TRUE ;
+	if (( file = fopen ( name,WRITE_STRING )) != (FILE *)0 )
+	{
+		err = ( (long)fwrite ( table,1,(int)length,file ) != length ) ;
+		if ( fclose ( file ) != 0 )
+			err = TRUE ;
+	}
+
+#else
+
+	err = ( SaveFile ( name,strlen ( name ),(unsigned int)length,table ) < 0 ) ;
+
+#endif	/* HOST */
+
+	if ( err )
+		store ( (word)0 ) ;
+	else
+		store ( (word)1 ) ;
+}
+
+static Void
+aux_restore ()
+{
+	extern byte_ptr	base_ptr ;
+	extern word		param_stack[] ;
+
+	char			*table ;
+	long			length ;
+	long			got ;
+
+#ifdef	HOST
+
+	FILE			*file ;
+
+#else
+
+	struct panos_file_data		information ;
+	struct panos_binary_time	date ;
+	char						*bytes ;
+	long						i ;
+
+#endif	/* HOST */
+
+	if ( ! aux_name () )
+		while ( ! filename ( "Restore Filename: " ) ) ;
+	table = (char *)( base_ptr + param_stack[1] ) ;
+	length = (long)param_stack[2] ;
+	got = 0L ;
+
+#ifdef	HOST
+
+	if (( file = fopen ( name,READ_STRING )) != (FILE *)0 )
+	{
+		got = (long)fread ( table,1,(int)length,file ) ;
+		fclose ( file ) ;
+	}
+
+#else
+
+	if (( GetFileInformation ( &information,&date,name,strlen ( name )) >= 0 )
+		&& ( information.length > 0 )
+		&& (( bytes = (char *)MALLOC ( (long)information.length )) != (char *)0 ))
+	{
+		if ( LoadFile ( name,strlen ( name ),information.length,bytes ) >= 0 )
+		{
+			got = (long)information.length ;
+			if ( got > length )
+				got = length ;
+			for ( i = 0L ; i < got ; i++ )
+				table[i] = bytes[i] ;
+		}
+		FREE ( bytes ) ;
+	}
+
+#endif	/* HOST */
+
+	store ( (word)(got & 0xFFFF) ) ;
+}
+
 Void
 save_game ()
 {
@@ -554,6 +704,7 @@ save_game ()
 	extern word			pc_page ;
 	extern word			pc_offset ;
 	extern word			save_blocks ;
+	extern word			param_stack[] ;
 
 	boolean				err = FALSE ;
 	word				s_offset ;
@@ -575,6 +726,11 @@ save_game ()
 	**							"store ( (word)2 )" -> Restore was Ok.
 	*/
 
+	if (( data_head.z_code_version >= VERSION_5 ) && ( (int)(param_stack[0]) >= 2 ))
+	{
+		aux_save () ;
+		return ;
+	}
 	while ( ! filename ( "Save Filename: " ) ) ;
 	if ( ! save_open ( TRUE ) )
 	{
@@ -662,6 +818,7 @@ restore_game ()
 	extern word			pc_page ;
 	extern word			pc_offset ;
 	extern word			save_blocks ;
+	extern word			param_stack[] ;
 
 	header				test ;
 	boolean				err = FALSE ;
@@ -684,6 +841,11 @@ restore_game ()
 	**							"store ( (word)2 )" -> Restore was Ok.
 	*/
 
+	if (( data_head.z_code_version >= VERSION_5 ) && ( (int)(param_stack[0]) >= 2 ))
+	{
+		aux_restore () ;
+		return ;
+	}
 	while ( ! filename ( "Restore Filename: " ) ) ;
 	if ( ! save_open ( FALSE ) )
 	{

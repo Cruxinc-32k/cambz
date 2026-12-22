@@ -271,6 +271,8 @@ byte	version ;
 			jmp_op2[0x48] = new_opcode0 ;
 			jmp_op2[0x49] = save_context ;
 			jmp_op2[0x4A] = restore_context ;
+			jmp_op2[0x4B] = print_unicode ;
+			jmp_op2[0x4C] = check_unicode ;
 			operands[0x1A] = 0 ;		/* gosub4                 */
 			operands[0x1B] = 2 ;		/* new_opcode0            */
 			operands[0x1C] = 2 ;		/* throw_away_stack_frame */
@@ -293,6 +295,8 @@ byte	version ;
 			operands[0x48] = 2 ;		/* new_opcode0            */
 			operands[0x49] = 0 ;		/* save_context           */
 			operands[0x4A] = 0 ;		/* restore_context        */
+			operands[0x4B] = 1 ;		/* print_unicode          */
+			operands[0x4C] = 1 ;		/* check_unicode          */
 		}
 	}
 }

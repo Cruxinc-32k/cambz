@@ -22,6 +22,7 @@ mkdir -p build/host
 story_for() {
     case "$1" in
         advent)  echo "$stories_dirpath/advent.z3" ;;
+        ext)     echo tests/ext.z5 ;;      # made by tools/make-ext-test.py
         catseye) echo "$stories_dirpath/catseye.z3" ;;
         dejavu)  echo "$stories_dirpath/dejavu.z3" ;;
         czech)   echo "$stories_dirpath/czech/czech.z5" ;;

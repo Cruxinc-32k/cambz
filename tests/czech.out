@@ -26,6 +26,7 @@ Indirect Opcodes [283]: load..................store.........................
     inc_chk...............dec_chk...............
 Misc [401]: test...random.verify.piracy.
 Header (No tests)
+    standard 1.0 
     interpreter 2 A (Apple IIe)
     Flags on: 
     Flags off: color, pictures, boldface, italic, fixed-space, sound, timer, 

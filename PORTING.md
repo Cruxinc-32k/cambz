@@ -151,6 +151,8 @@ procedures from C][calling].
   in batch mode, `GET_CH` for a single key, or `getchar`.
 - The single-key read of versions 4 and 5 (`plusfns.c`) ends the game at the end
   of the input, as the line read did, instead of looping for ever.
+- A `` ` `` in the commands is a key not pressed in a timed read: the time runs
+  out there at once (`wait_for_key` in `plusfns.c`).
 
 ## The screen and keyboard on Panos
 
@@ -250,6 +252,15 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **Opcodes of Standard 1.0 that ITF had not.** The auxiliary forms of `save`
+  and `restore`, with a table, a length and a name (`aux_save` and
+  `aux_restore` in `czfile.c`), which SameGame keeps its high scores with: ITF
+  took them for a whole game saved or restored, and asked for a file name. The
+  name is made a Panos one: "SAMEGAME.AUX" is `samegam-dat`, in the current
+  directory. `print_unicode` and `check_unicode` (`plusfns.c`) know the
+  printable ASCII characters only. The header now gives the revision of the
+  Standard followed, 1.0 (`init_interpreter` in `interp.c`), which ITF left 0,
+  and SameGame warned of.
 - **A timed read's routine** (`std_rtn` and `adv_rtn` in `jump.c`). Returning
   to `special_gosub`, the routine left its value off the stack, so the page
   saved under it was taken for the value and the next word for the page, and
@@ -315,6 +326,10 @@ interpreter as it is, bugs included; a fix changes them, in the same commit.
 
 CZECH passes all its 425 tests, and Praxix all of its own, `specfixes`
 included.
+
+`tests/ext.z5`, made by `tools/make-ext-test.py`, is a story assembled by hand
+that tries the extended opcodes above. `tests/zsnake` plays ZSnake, with keys
+not pressed in time.
 
 `tools/check-panos.sh` plays the same tests on an emulated machine, with the
 program `tools/build-panos.sh` built, and compares each transcript with the

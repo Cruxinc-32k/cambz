@@ -1150,3 +1150,31 @@ restore_context ()
 	fix_pc () ;
 	store ( (word)2 ) ;
 }
+
+/*
+**	CambZ: "print_unicode" and "check_unicode", extended opcodes 11 and 12
+**	(Standard 1.0, 3.8.5), which ITF had not. CambZ has the printable ASCII
+**	characters only: "check_unicode" says those can be printed and typed
+**	(3), and no others (0); "print_unicode" prints them, and "?" for any
+**	other character.
+*/
+
+Void
+print_unicode ( ch )
+word	ch ;
+{
+	if (( (int)(ch) >= 32 ) && ( (int)(ch) <= 126 ))
+		print_char ( ch ) ;
+	else
+		print_char ( (word)'?' ) ;
+}
+
+Void
+check_unicode ( ch )
+word	ch ;
+{
+	if (( (int)(ch) >= 32 ) && ( (int)(ch) <= 126 ))
+		store ( (word)3 ) ;
+	else
+		store ( (word)0 ) ;
+}

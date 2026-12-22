@@ -785,6 +785,8 @@ dclproto ( extern int				array_test,( byte_ptr,word ) )
 dclproto ( extern Void				test_byte_array,( word,word ) )
 dclproto ( extern Void				save_context,( Void ) )
 dclproto ( extern Void				restore_context,( Void ) )
+dclproto ( extern Void				print_unicode,( word ) )
+dclproto ( extern Void				check_unicode,( word ) )
 
 /*
 **	File:	print.c

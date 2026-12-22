@@ -31,7 +31,11 @@ if [ $# -eq 0 ]; then
 fi
 failures=0
 for name in "$@"; do
-    command="cambz -b -i $name-txt dfs::2.$name-dat"     # stories on side 2
+    case "$name" in
+        ext) side=0 ;;          # side 2 is full
+        *)   side=2 ;;          # stories on side 2
+    esac
+    command="cambz -b -i $name-txt dfs::$side.$name-dat"
     console run "$command" --prompt "->" --timeout 6000 > "build/panos/$name.raw" || true
     # Drop the command line echoed and the prompt after, and the console's notes;
     # make the line ends the host's, and the beeps the console writes as [07]
