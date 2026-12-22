@@ -116,6 +116,11 @@ disc cp -r cambz-2026_1.zip:CambZ server.dat:afs:$
 disc cp -r cambz-games-2026_1.zip:CambZ server.dat:afs:$
 ```
 
+The files are copied as user Syst, whose quota must have room for them: about
+900 KB, with the source. `disc afs init` gives Syst too little by default, so
+give it more when making the partition, such as
+`disc afs init --disc-name Server --user Syst:S:4MiB server.dat`.
+
 Panos keeps `minster-dat` on a file server as the file `minster` in a directory
 `_dat`, and so for its other types; the zips are laid out to suit. Then, in
 Panos, if `CambZ` is at the root of the server:
