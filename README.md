@@ -18,25 +18,25 @@ been tried on a real machine.
 
 The discs are published with each
 [release](https://github.com/rob-smallshire/cambz/releases). CambZ comes on its
-own floppy, and each game on another. Each disc's name has the version, 2026.1:
+own floppy, and each game on another. Each disc's name has the version, 2026.2:
 
 | Disc | Holds |
 |---|---|
-| `cambz-2026_1.ssd` | the program, `install` and a readme |
-| `cambz-source-2026_1.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
-| `adventure-2026_1.ssd` | Adventure |
-| `catseye-2026_1.ssd` | Cat's Eye |
-| `dejavu-2026_1.ssd` | Déjà Vu |
-| `moonglow-2026_1.ssd` | Moonglow |
-| `905-2026_1.ssd` | 9:05 |
-| `balances-2026_1.ssd` | Balances |
-| `shade-2026_1.ssd` | Shade |
-| `zokoban-2026_1.ssd` | Zokoban |
-| `zsnake-2026_1.ssd` | ZSnake |
-| `samegame-2026_1.ssd` | SameGame |
-| `photopia-2026_1.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `minster-2026_1.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `curses-2026_1.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `cambz-2026_2.ssd` | the program, `install` and a readme |
+| `cambz-source-2026_2.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
+| `adventure-2026_2.ssd` | Adventure |
+| `catseye-2026_2.ssd` | Cat's Eye |
+| `dejavu-2026_2.ssd` | Déjà Vu |
+| `moonglow-2026_2.ssd` | Moonglow |
+| `905-2026_2.ssd` | 9:05 |
+| `balances-2026_2.ssd` | Balances |
+| `shade-2026_2.ssd` | Shade |
+| `zokoban-2026_2.ssd` | Zokoban |
+| `zsnake-2026_2.ssd` | ZSnake |
+| `samegame-2026_2.ssd` | SameGame |
+| `photopia-2026_2.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `minster-2026_2.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `curses-2026_2.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 
 Many of the games can be played from a floppy, but each game's disc also has
 an `install` script, to install it from the floppy onto a hard disc, and a
@@ -103,9 +103,9 @@ whole:
 
 | Zip | Holds |
 |---|---|
-| `cambz-2026_1.zip` | the program and a readme, in a directory `CambZ` |
-| `cambz-games-2026_1.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
-| `cambz-source-2026_1.zip` | the source and `build`, in `CambZSrc`, to build on the server |
+| `cambz-2026_2.zip` | the program and a readme, in a directory `CambZ` |
+| `cambz-games-2026_2.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
+| `cambz-source-2026_2.zip` | the source and `build`, in `CambZSrc`, to build on the server |
 
 The zips keep Acorn's file information. On a RISC OS file server, unzip them
 with !SparkFS or !SparkPlug, the program and the games into the same place.
@@ -115,8 +115,8 @@ with a tool such as oaknut's `disc`, which
 `uv tool install oaknut-disc`:
 
 ```
-disc cp -r cambz-2026_1.zip:CambZ server.dat:afs:$
-disc cp -r cambz-games-2026_1.zip:CambZ server.dat:afs:$
+disc cp -r cambz-2026_2.zip:CambZ server.dat:afs:$
+disc cp -r cambz-games-2026_2.zip:CambZ server.dat:afs:$
 ```
 
 The files are copied as user Syst, whose quota must have room for them: about
@@ -281,13 +281,13 @@ the DFS images:
 ```sh
 tools/fetch-stories.sh          # the stories and the conformance tests, from the IF Archive
 tools/build-panos.sh            # build CambZ with Acorn's compiler, on an emulated machine
-tools/make-discs.sh program     # dist/cambz-2026_1.ssd
-tools/make-discs.sh games       # dist/adventure-2026_1.ssd and the others
-tools/make-discs.sh archives    # dist/cambz-2026_1.zip and the others, for Econet
+tools/make-discs.sh program     # dist/cambz-2026_2.ssd
+tools/make-discs.sh games       # dist/adventure-2026_2.ssd and the others
+tools/make-discs.sh archives    # dist/cambz-2026_2.zip and the others, for Econet
 ```
 
 `tools/build-panos.sh` does what someone with the source disc would do on a
-real machine: it puts `dist/cambz-source-2026_1.dsd` in the drive, runs its
+real machine: it puts `dist/cambz-source-2026_2.dsd` in the drive, runs its
 `install` to copy the source to the hard disc, and runs `build` there, compiling each
 module with `cc` and linking them. It takes about four minutes with Beebium at
 ten times a real machine's speed.
@@ -315,7 +315,7 @@ publishes the discs as a release (`.github/workflows/build.yml`).
 
 ## Versions and releases
 
-The version, such as 2026.1, is the year and the release within it, kept by
+The version, such as 2026.2, is the year and the release within it, kept by
 [bump-my-version](https://github.com/callowayproject/bump-my-version) in
 `.bumpversion.toml`. `src/version.h` gives it to the program, which shows it
 when run without a story, to the program disc's title and readme, and to the
