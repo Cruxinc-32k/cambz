@@ -911,8 +911,28 @@ word	new_font ;
 	**	These are currently the only valid parameters - used in "Beyond Zork".
 	*/
 
+	/*
+	**	CambZ: as the Standard has it (1.0, 8.1.3), a font the interpreter
+	**	has not is refused, with 0, and the font is not changed: CambZ has
+	**	the normal font, 1, which is of fixed pitch, as font 4 is, and not
+	**	font 3, the character graphics, which games then do without, as
+	**	SameGame draws its box. Font 0 asks for the font, changing nothing
+	**	(Standard 1.1). ITF took every font, and SameGame drew its box in
+	**	letters.
+	*/
+
 	last_font = current_font ;
-	if ( new_font != last_font )
+	if ( (int)(new_font) == 0 )
+	{
+		store ( last_font ) ;
+		return ;
+	}
+	if (( (int)(new_font) != 1 ) && ( (int)(new_font) != 4 ))
+	{
+		store ( (word)0 ) ;
+		return ;
+	}
+	if ( (int)(new_font) != (int)(last_font) )
 	{
 		current_font = new_font ;
 		SET_FONT ( new_font ) ;

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Make tests/ext.z5: a version 5 story, assembled here, that tries extended
-opcodes ITF had not: the auxiliary forms of save and restore (Standard 1.0,
-7.6), and print_unicode and check_unicode (3.8.5).
+opcodes ITF had not, or had otherwise: the auxiliary forms of save and
+restore (Standard 1.0, 7.6), print_unicode and check_unicode (3.8.5), and
+set_font (8.1.3).
 
 It saves the four bytes "WXYZ" to a file named "TEST.AUX" (CambZ's
-"test-dat"), restores them into a table that held "...." and prints what
+"test-txt"), restores them into a table that held "...." and prints what
 each call stored and the table; then restores from "NONE.AUX", which is
 not there, and prints what that stored, 0. Then it prints what
 check_unicode stores for "A" (3, printed and typed) and for e acute (0), and
-prints both with print_unicode: "A?". Run it with tools/check-host.sh and
+prints both with print_unicode: "A?". Last, what set_font stores asked for
+fonts 3 (0: CambZ has not character graphics), 0 (1, the font, unchanged),
+4 (1) and 1 (4). Run it with tools/check-host.sh and
 tools/check-panos.sh, which compare its output with tests/ext.out.
 
     tools/make-aux-test.py [OUTPUT]
@@ -32,6 +35,7 @@ GLOBALS = 0x300         # global 0 is variable 0x10
 
 SAVE, RESTORE = 0x00, 0x01      # extended opcodes
 PRINT_UNICODE, CHECK_UNICODE = 0x0B, 0x0C
+SET_FONT = 0x04
 STACK = 0x00
 
 
@@ -48,6 +52,11 @@ def check_unicode(ch, store):
 
 def print_unicode(ch):
     return bytes([0xBE, PRINT_UNICODE, 0b00_11_11_11]) + struct.pack(">H", ch)
+
+
+def set_font(font, store):
+    """set_font: one small constant; store."""
+    return bytes([0xBE, SET_FONT, 0b01_11_11_11, font, store])
 
 
 def print_num(variable):
@@ -103,6 +112,10 @@ def story():
         + check_unicode(ord("A"), 0x13) + print_num(0x13) + NEW_LINE
         + check_unicode(0xE9, 0x14) + print_num(0x14) + NEW_LINE
         + print_unicode(ord("A")) + print_unicode(0xE9) + NEW_LINE
+        + set_font(3, 0x15) + print_num(0x15) + NEW_LINE
+        + set_font(0, 0x16) + print_num(0x16) + NEW_LINE
+        + set_font(4, 0x17) + print_num(0x17) + NEW_LINE
+        + set_font(1, 0x18) + print_num(0x18) + NEW_LINE
         + QUIT
     )
     memory[CODE:CODE + len(code)] = code

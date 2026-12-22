@@ -252,12 +252,17 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
 
 ## Bugs fixed
 
+- **Fonts** (`set_current_font` in `plusfns.c`): a font CambZ has not is
+  refused with 0, as the Standard has it, so that games do without it. ITF
+  took any, and SameGame drew its box in font 3, character graphics, which
+  came out as letters. Fonts 1 and 4 are the screen's own.
 - **Opcodes of Standard 1.0 that ITF had not.** The auxiliary forms of `save`
   and `restore`, with a table, a length and a name (`aux_save` and
   `aux_restore` in `czfile.c`), which SameGame keeps its high scores with: ITF
   took them for a whole game saved or restored, and asked for a file name. The
-  name is made a Panos one: "SAMEGAME.AUX" is `samegam-dat`, in the current
-  directory. `print_unicode` and `check_unicode` (`plusfns.c`) know the
+  name is made a Panos one, "SAMEGAME.AUX" `samegam-txt`, in the current
+  directory: not `-dat`, which the story is, often by the same name, and of
+  the other types a DFS floppy holds, `-txt` is the least strange. `print_unicode` and `check_unicode` (`plusfns.c`) know the
   printable ASCII characters only. The header now gives the revision of the
   Standard followed, 1.0 (`init_interpreter` in `interp.c`), which ITF left 0,
   and SameGame warned of.

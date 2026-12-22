@@ -550,8 +550,9 @@ word	*number ;
 **	of them back, and stores how many, 0 if it cannot. ITF took them for a
 **	whole game saved or restored. A name given is a length byte and its
 **	characters, such as "SAMEGAME.AUX": CambZ takes up to seven letters and
-**	digits before any ".", in lower case, and adds "-dat", as Panos's names
-**	have it ("samegam-dat"). With no name it asks for one.
+**	digits before any ".", in lower case, and adds "-txt" ("samegam-txt"):
+**	of the types a DFS floppy can hold, not "-dat", which a story is, and
+**	often of the same name. With no name it asks for one.
 */
 
 static boolean
@@ -588,7 +589,7 @@ aux_name ()
 	}
 	if ( i == 0 )
 		return ( FALSE ) ;
-	strcpy ( &name[i],"-dat" ) ;
+	strcpy ( &name[i],"-txt" ) ;
 	return ( TRUE ) ;
 }
 
