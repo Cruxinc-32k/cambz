@@ -120,7 +120,7 @@ set dir nfs::$.CambZ
 cambz minster-dat
 ```
 
-### Commands and saving
+### In-game commands and saving progress
 
 Type commands at the `>` prompt and press RETURN; `quit` leaves. To save, type
 `save` and a name ending in `-dat`, such as `game1-dat`; games are saved in the
