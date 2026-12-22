@@ -148,11 +148,17 @@ games)
             --art "docs/images/stories/$(basename "$story_filepath" .z3).png" \
             --dither threshold --name "$name" --title "$title" "$@"
     }
-    play adventure external/stories/advent.z3 advent ADVENTURE
+    # The years are those of the releases here, from their serial numbers
+    play adventure external/stories/advent.z3 advent ADVENTURE \
+        --author "Jesse McGrew" --year 2015 \
+        --about "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
     play catseye external/stories/catseye.z3 catseye "CATS EYE" \
+        --author "Dave Bernazzani" --year 2004 \
         --save-note "Cat's Eye is a short game, with no save or restore."
-    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU"
-    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW
+    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU" \
+        --author "Graham Nelson" --year 1993
+    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW \
+        --author "Dave Bernazzani" --year 2004
     exit 0
     ;;
 *)
