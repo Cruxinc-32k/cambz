@@ -169,11 +169,19 @@ def readme(name, title, save_note, author=None, year=None, about=None, split=Fal
     return [ascii_text(line) for line in lines]
 
 
+def readme_too_long(lines):
+    """A warning if the readme is more than a screen, or None. Panos has no
+    page mode: VDU 14 does not stop "copy readme-txt" at a full screen, as it
+    stops "*TYPE", so the first lines scroll off the top."""
+    if len(lines) <= SCREEN_LINES:
+        return None
+    return (f"the readme is {len(lines)} lines, and one screen shows {SCREEN_LINES}: its first "
+            f"{len(lines) - SCREEN_LINES} will scroll off the top when it is shown")
+
+
 def readme_problems(lines):
+    """What stops the readme being made: a line too wide for the screen."""
     problems = []
-    if len(lines) > SCREEN_LINES:
-        problems.append(f"the readme is {len(lines)} lines, and one screen shows {SCREEN_LINES}: "
-                        f"shorten the description or the save note by {len(lines) - SCREEN_LINES}")
     for line in lines:
         if len(line) > LINE_WIDTH:
             problems.append(f"this line of the readme is over {LINE_WIDTH} characters: {line}")

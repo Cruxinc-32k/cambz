@@ -150,7 +150,8 @@ def test_readme_as_the_discs_had_it():
 def test_readme_too_long():
     lines = disc.readme("advent", "Adventure", disc.SAVE_NOTE, "Will Crowther and Don Woods", "1977",
                         "A cave. " * 40)
-    assert any("one screen shows 21" in problem for problem in disc.readme_problems(lines))
+    assert "one screen shows 21" in disc.readme_too_long(lines)
+    assert not disc.readme_problems(lines)
 
 
 def test_readme_wraps_a_long_save_note():
@@ -423,18 +424,29 @@ def test_readme_wraps_a_long_title():
     assert not disc.readme_problems(lines)
 
 
-def test_return_leaves_out_a_description_that_does_not_fit(tmp_path, monkeypatch):
+def test_a_readme_too_long_is_a_warning(tmp_path, monkeypatch):
     story_filepath = tmp_path / "hhgttg.z5"
     story_filepath.write_bytes(z_code(5))
     output_filepath = tmp_path / "out.ssd"
     long_about = "A gloriously absurd adventure. " * 8
-    # name, title, disc title, author, year, about (too long), saves, then RETURN: none
+    # name, title, disc title, author, year, about (too long), saves, then RETURN: keep it
     answers = (f"hhgttg\nThe Hitchhiker's Guide to the Galaxy\nHHGTTG\n"
                f"Douglas Adams and Steve Meretzky\n1987\n{long_about}\n\n\n")
     result = run([story_filepath, "-o", output_filepath], True, answers, monkeypatch)
     assert result.exit_code == 0, result.output
     assert result.output.count("About the game, shorter") == 1
+    assert "will scroll off the top" in result.output
     with DFS.from_file(output_filepath) as dfs:
         readme_lines = dfs.path("t.readme").read_bytes().decode().splitlines()
-    assert readme_lines[2] == "By Douglas Adams and Steve Meretzky, 1987."
-    assert readme_lines[3] == ""
+    assert readme_lines[3].startswith("A gloriously absurd adventure.")
+    assert len(readme_lines) > 21
+
+
+def test_a_readme_too_long_is_a_warning_without_questions(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "hhgttg.z5"
+    story_filepath.write_bytes(z_code(5))
+    output_filepath = tmp_path / "out.ssd"
+    result = run([story_filepath, "-o", output_filepath, "--no-input", "--about",
+                  "A gloriously absurd adventure. " * 16], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert "will scroll off the top" in result.output

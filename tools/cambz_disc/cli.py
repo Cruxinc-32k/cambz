@@ -118,19 +118,24 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
         click.echo(f"{story_filepath.name} is too big for one side of a disc: it goes in two parts "
                    f"on a double-sided disc, to be installed")
     readme_lines = disc.readme(name, title, save_note, author, year, about, split)
-    if disc.readme_problems(readme_lines) and about and not about_given and not interactive:
+    if disc.readme_too_long(readme_lines) and about and not about_given and not interactive:
         click.secho(f"the readme leaves out the Blorb's headline, which does not fit: {about}",
                     fg="yellow", err=True)
         about = None
         readme_lines = disc.readme(name, title, save_note, author, year, about, split)
-    while problems := disc.readme_problems(readme_lines):
+    if problems := disc.readme_problems(readme_lines):
         for problem in problems:
             click.secho(problem, fg="red", err=True)
-        if not interactive or not about:
-            raise click.ClickException("the readme does not fit")
-        about = click.prompt("About the game, shorter (RETURN for none)", default="",
-                             show_default=False) or None
-        readme_lines = disc.readme(name, title, save_note, author, year, about, split)
+        raise click.ClickException("the readme does not fit")
+    if (warning := disc.readme_too_long(readme_lines)) and interactive and about:
+        click.secho(warning, fg="yellow", err=True)
+        shorter = click.prompt("About the game, shorter (RETURN keeps it)", default="",
+                               show_default=False)
+        if shorter:
+            about = shorter
+            readme_lines = disc.readme(name, title, save_note, author, year, about, split)
+    if warning := disc.readme_too_long(readme_lines):
+        click.secho(warning, fg="yellow", err=True)
 
 
     extension = ".dsd" if split else ".ssd"
@@ -153,7 +158,8 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
         # Say in the readme where to save instead, if it still fits
         elsewhere_lines = disc.readme(name, title, disc.save_note_elsewhere(name, needed),
                                       author, year, about, split)
-        if disc.readme_problems(elsewhere_lines):
+        if disc.readme_problems(elsewhere_lines) or (disc.readme_too_long(elsewhere_lines)
+                                                     and not disc.readme_too_long(readme_lines)):
             told = "the readme has no room to say so"
         else:
             readme_lines = elsewhere_lines
