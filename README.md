@@ -99,8 +99,14 @@ uv run cambz-disc zork1.z3 --art cover.jpg --preview cover.png
 
 It asks for anything not given as an option (the name on the disc, the title,
 the author, the year, a line about the game and whether it saves), offering a
-default from the story, and writes `NAME.ssd`. A Blorb (`.zblorb`) brings its
-own cover and details. `--no-input` takes the defaults without asking.
+default from the story, and writes `NAME.ssd`. `--no-input` takes the defaults
+without asking.
+
+A story may come as a Blorb file (`.zblorb`): a package of the story with,
+often, a cover picture and details such as its title and author. Given a Blorb,
+`cambz-disc` takes the details from it as its defaults, and the cover as the
+picture unless `--art` gives another. Without either, the disc has no picture
+of its own, and CambZ shows its title while the game loads.
 
 A story too big for one side of a disc, about 200 KB, such as Christminster,
 goes in two parts on the two sides of a double-sided disc, `NAME.dsd`. It is

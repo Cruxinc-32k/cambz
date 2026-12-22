@@ -44,7 +44,7 @@ def asker(interactive):
                 type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
 @click.option("--art", "art_filepath", type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path),
               help="The picture to show while the story loads: in any common format, such as JPEG or PNG. "
-                   "Without it, a Blorb's cover is used, if it has one.")
+                   "Without it, if STORY is a Blorb (.zblorb) with a cover picture, the cover is used.")
 @click.option("--no-art", is_flag=True, help="No picture: CambZ shows its own.")
 @click.option("--name", help="The story's name on the disc, NAME-dat: at most 7 lower-case letters and digits.")
 @click.option("--title", help="The game's title, for the readme and the installer.")
