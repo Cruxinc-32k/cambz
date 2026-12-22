@@ -110,7 +110,9 @@ whole:
 The zips keep Acorn's file information. On a RISC OS file server, unzip them
 with !SparkFS or !SparkPlug, the program and the games into the same place.
 For an emulated Level 3 File Server, copy them onto its ADFS disc image's AFS partition
-with a tool such as oaknut's `disc` (`uv tool install oaknut-disc`):
+with a tool such as oaknut's `disc`, which
+[uv](https://docs.astral.sh/uv/getting-started/installation/) installs with
+`uv tool install oaknut-disc`:
 
 ```
 disc cp -r cambz-2026_1.zip:CambZ server.dat:afs:$
