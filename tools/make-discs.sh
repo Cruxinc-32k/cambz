@@ -141,24 +141,58 @@ games)
     # cambz-program.ssd. With CAMBZ in drive 0, after *Panos:
     #     set dir dfs::1
     #     dfs::0.cambz advent-dat
+    # A story too big for one side goes on a double-sided disc, GAME.dsd,
+    # in two parts, to be installed (cambz-disc); the rest are GAME.ssd. A
+    # game with no picture in docs/images/stories/ shows CambZ's own.
     play() {
-        disc_name=$1 story_filepath=$2 name=$3 title=$4; shift 4
+        disc_filename=$1 story_filepath=$2 name=$3 title=$4; shift 4
+        story_filename=$(basename "$story_filepath")
+        picture_filepath="docs/images/stories/${story_filename%.*}.png"
+        if [ -e "$picture_filepath" ]; then
+            set -- --art "$picture_filepath" --dither threshold "$@"
+        else
+            set -- --no-art "$@"
+        fi
         uv run --quiet --locked cambz-disc --no-input --force \
-            -o "dist/$disc_name.ssd" "$story_filepath" \
-            --art "docs/images/stories/$(basename "$story_filepath" .z3).png" \
-            --dither threshold --name "$name" --title "$title" "$@"
+            -o "dist/$disc_filename" "$story_filepath" \
+            --name "$name" --title "$title" "$@"
     }
     # The years are those of the releases here, from their serial numbers
-    play adventure external/stories/advent.z3 advent ADVENTURE \
+    play adventure.ssd external/stories/advent.z3 advent ADVENTURE \
         --author "Jesse McGrew" --year 2015 \
         --about "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
-    play catseye external/stories/catseye.z3 catseye "CATS EYE" \
+    play catseye.ssd external/stories/catseye.z3 catseye "CATS EYE" \
         --author "Dave Bernazzani" --year 2004 \
         --save-note "Cat's Eye is a short game, with no save or restore."
-    play dejavu external/stories/dejavu.z3 dejavu "DEJA VU" \
+    play dejavu.ssd external/stories/dejavu.z3 dejavu "DEJA VU" \
         --author "Graham Nelson" --year 1993
-    play moonglow external/stories/moonglow.z3 moonglo MOONGLOW \
+    play moonglow.ssd external/stories/moonglow.z3 moonglo MOONGLOW \
         --author "Dave Bernazzani" --year 2004
+    # Version 5
+    play 905.ssd external/stories/905.z5 game905 9:05 \
+        --author "Adam Cadre" --year 2012
+    play balances.ssd external/stories/Balances.z5 balance BALANCES \
+        --author "Graham Nelson" --year 1996
+    play photopia.dsd external/stories/photopia.z5 photopi PHOTOPIA \
+        --author "Adam Cadre" --year 2012
+    play shade.ssd external/stories/shade.z5 shade SHADE \
+        --author "Andrew Plotkin" --year 2000 \
+        --about "It may be given away, but not sold or put in a collection for profit."
+    play minster.dsd external/stories/minster.z5 minster CHRISTMINSTER \
+        --disc-title MINSTER --author "Gareth Rees" --year 1996 \
+        --about "Type help licence in the game for the terms on which it may be copied."
+    play curses.dsd external/stories/curses.z5 curses CURSES \
+        --author "Graham Nelson" --year 1995 \
+        --about "It may be given away, as long as no one makes a profit on it."
+    play zokoban.ssd external/stories/Zokoban.z5 zokoban ZOKOBAN \
+        --author "Jake Wildstrom" --year 1999 \
+        --save-note "Zokoban is played with single keys, listed at the top of the screen. It has no save or restore."
+    play zsnake.ssd external/stories/zsnake.z5 zsnake ZSNAKE \
+        --author "Zach Matley" --year 2001 \
+        --save-note "ZSnake is played with single keys. S saves its settings and scores to a file you name, such as zsnake1-dat; R restores them."
+    play samegame.ssd external/stories/SameGame.z5 samegam SAMEGAME \
+        --author "Kevin Bracey" --year 1998 \
+        --save-note "SameGame is played with the cursor keys and RETURN. It keeps its high scores in samegam-txt, in the current directory."
     exit 0
     ;;
 *)

@@ -24,9 +24,12 @@ for name in advent catseye dejavu moonglow; do
     fetch "$archive_url/games/zcode/$name.z3"
 done
 
-# Version 5: ZSnake, which plays in real time, for timed reads ("`" in a
-# test's commands is a key not pressed: the time runs out there)
-fetch "$archive_url/games/zcode/zsnake.z5"
+# Version 5 games, on discs of their own (tools/make-discs.sh games). ZSnake,
+# which plays in real time, is also a test of timed reads ("`" in a test's
+# commands is a key not pressed: the time runs out there)
+for name in 905 Balances photopia shade minster curses Zokoban zsnake SameGame; do
+    fetch "$archive_url/games/zcode/$name.z5"
+done
 
 # Conformance tests: CZECH (with its expected output) and Praxix
 fetch "$archive_url/infocom/interpreters/tools/czech_0_8.zip"

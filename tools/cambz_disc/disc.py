@@ -151,7 +151,8 @@ def readme(name, title, save_note, author=None, year=None, about=None, split=Fal
             f"   cambz {name}-dat",
             "",
         ]
-    lines += save_note.splitlines()
+    for line in save_note.splitlines():                # a blank line kept
+        lines += textwrap.wrap(line, WRAP_WIDTH) or [""]
     return [ascii_text(line) for line in lines]
 
 

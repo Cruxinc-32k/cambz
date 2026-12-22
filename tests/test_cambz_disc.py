@@ -153,6 +153,14 @@ def test_readme_too_long():
     assert any("one screen shows 21" in problem for problem in disc.readme_problems(lines))
 
 
+def test_readme_wraps_a_long_save_note():
+    note = "ZSnake is played with single keys. S saves its settings and scores to a file you name."
+    lines = disc.readme("zsnake", "ZSNAKE", note)
+    assert lines[-2:] == ["ZSnake is played with single keys. S saves its settings and scores to a",
+                          "file you name."]
+    assert not disc.readme_problems(lines)
+
+
 def test_readme_in_ascii():
     lines = disc.readme("dejavu", "D\u00e9j\u00e0 Vu", "Save \u2018often\u2019.")
     assert lines[0].startswith("Deja Vu.") and lines[-1] == "Save 'often'."

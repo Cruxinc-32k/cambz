@@ -21,6 +21,8 @@ CambZ comes on its own floppy, and each game on another:
 |---|---|
 | `cambz-program.ssd` | the program, CambZ's title picture, `install` and a readme |
 | `adventure.ssd`, `catseye.ssd`, `dejavu.ssd`, `moonglow.ssd` | a game, its own picture, `install` and a readme |
+| `905.ssd`, `balances.ssd`, `shade.ssd`, `zokoban.ssd`, `zsnake.ssd`, `samegame.ssd` | a version 5 game, `install` and a readme; CambZ's own picture shows while it loads |
+| `curses.dsd`, `minster.dsd` (Christminster), `photopia.dsd` | a version 5 game too big for one side, in two parts, to be installed on a hard disc or a file server |
 
 With two floppy drives, put CambZ in drive 0 and the game in drive 1, and at
 the Panos prompt type:
