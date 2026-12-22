@@ -18,26 +18,25 @@ been tried on a real machine.
 
 The discs are published with each
 [release](https://github.com/rob-smallshire/cambz/releases). CambZ comes on its
-own floppy, and each game on another. Each disc's name has the version, such as
-`cambz-2026_1.ssd` for 2026.1:
+own floppy, and each game on another. Each disc's name has the version, 2026.1:
 
 | Disc | Holds |
 |---|---|
-| `cambz-VERSION.ssd` | the program, `install` and a readme |
-| `cambz-source-VERSION.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
-| `adventure-VERSION.ssd` | Adventure |
-| `catseye-VERSION.ssd` | Cat's Eye |
-| `dejavu-VERSION.ssd` | Déjà Vu |
-| `moonglow-VERSION.ssd` | Moonglow |
-| `905-VERSION.ssd` | 9:05 |
-| `balances-VERSION.ssd` | Balances |
-| `shade-VERSION.ssd` | Shade |
-| `zokoban-VERSION.ssd` | Zokoban |
-| `zsnake-VERSION.ssd` | ZSnake |
-| `samegame-VERSION.ssd` | SameGame |
-| `photopia-VERSION.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `minster-VERSION.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `curses-VERSION.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `cambz-2026_1.ssd` | the program, `install` and a readme |
+| `cambz-source-2026_1.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
+| `adventure-2026_1.ssd` | Adventure |
+| `catseye-2026_1.ssd` | Cat's Eye |
+| `dejavu-2026_1.ssd` | Déjà Vu |
+| `moonglow-2026_1.ssd` | Moonglow |
+| `905-2026_1.ssd` | 9:05 |
+| `balances-2026_1.ssd` | Balances |
+| `shade-2026_1.ssd` | Shade |
+| `zokoban-2026_1.ssd` | Zokoban |
+| `zsnake-2026_1.ssd` | ZSnake |
+| `samegame-2026_1.ssd` | SameGame |
+| `photopia-2026_1.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `minster-2026_1.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `curses-2026_1.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 
 Each game's disc also has `install` and a readme, which names its author.
 
@@ -45,9 +44,9 @@ For an Econet file server there are three zips instead, with every game whole:
 
 | Zip | Holds |
 |---|---|
-| `cambz-VERSION.zip` | the program and a readme, in a directory `CambZ` |
-| `cambz-games-VERSION.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
-| `cambz-source-VERSION.zip` | the source and `build`, in `CambZSrc`, to build on the server |
+| `cambz-2026_1.zip` | the program and a readme, in a directory `CambZ` |
+| `cambz-games-2026_1.zip` | all the games, and `games-txt`, which lists them, in `CambZ` too |
+| `cambz-source-2026_1.zip` | the source and `build`, in `CambZSrc`, to build on the server |
 
 Copy them to the server and unpack them there with SparkFS, SparkPlug or another
 archiver that keeps Acorn file information, the program and the games in the
@@ -193,14 +192,14 @@ the DFS images:
 ```sh
 tools/fetch-stories.sh          # the stories and the conformance tests, from the IF Archive
 tools/build-panos.sh            # build CambZ with Acorn's compiler, on an emulated machine
-tools/make-discs.sh program     # dist/cambz-VERSION.ssd, such as cambz-2026_1.ssd
-tools/make-discs.sh games       # dist/adventure-VERSION.ssd and the others
-tools/make-discs.sh archives    # dist/cambz-VERSION.zip and the others, for Econet
+tools/make-discs.sh program     # dist/cambz-2026_1.ssd
+tools/make-discs.sh games       # dist/adventure-2026_1.ssd and the others
+tools/make-discs.sh archives    # dist/cambz-2026_1.zip and the others, for Econet
 ```
 
 `tools/build-panos.sh` does what someone with the source disc would do on a
-real machine: it puts `dist/cambz-source-VERSION.dsd` in the drive, runs its `install`
-to copy the source to the hard disc, and runs `build` there, compiling each
+real machine: it puts `dist/cambz-source-2026_1.dsd` in the drive, runs its
+`install` to copy the source to the hard disc, and runs `build` there, compiling each
 module with `cc` and linking them. It takes about four minutes with Beebium at
 ten times a real machine's speed.
 
