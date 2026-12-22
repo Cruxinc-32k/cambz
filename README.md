@@ -87,10 +87,11 @@ Any Z-machine story of versions 1 to 5 will play: give its Panos name, with the
 type `-dat`. A picture for it may go beside it with the type `-pic` (or, on a
 DFS floppy, as `title-dat`).
 
-## A disc for another game
+## Making game discs for other Z-machine games
 
-`cambz-disc` makes a disc like those above from any story of versions 1 to 5
-and, if you like, a picture: the story, its picture, the installer and a readme.
+`cambz-disc` makes a disc like those above from any Z-machine story file of
+versions 1 to 5, whether written in Infocom's ZIL or in Inform, and, if you
+like, a picture: the story, its picture, the installer and a readme.
 
 ```
 uv run cambz-disc zork1.z3 --art cover.jpg --preview cover.png
