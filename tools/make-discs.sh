@@ -45,47 +45,11 @@ done
 side0_modules="cambz plusfns czio input czfile options"
 side2_modules="message object globals init jump prop interp page print enhance vars support fns status"
 
-# Each game: its disc's name, the story, its name on the disc, its title, and
-# cambz-disc's options for the readme. "each_game FUNCTION" calls the function
-# with each, for the discs ("play") and the games' archive ("archive_game").
-each_game() {
-    # The years are those of the releases here, from their serial numbers
-    "$1" adventure-$disc_version.ssd external/stories/advent.z3 advent ADVENTURE \
-        --author "Jesse McGrew" --year 2015 \
-        --about "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
-    "$1" catseye-$disc_version.ssd external/stories/catseye.z3 catseye "CATS EYE" \
-        --author "Dave Bernazzani" --year 2004 \
-        --save-note "Cat's Eye is a short game, with no save or restore."
-    "$1" dejavu-$disc_version.ssd external/stories/dejavu.z3 dejavu "DEJA VU" \
-        --author "Graham Nelson" --year 1993
-    "$1" moonglow-$disc_version.ssd external/stories/moonglow.z3 moonglo MOONGLOW \
-        --author "Dave Bernazzani" --year 2004
-    # Version 5
-    "$1" 905-$disc_version.ssd external/stories/905.z5 game905 9:05 \
-        --author "Adam Cadre" --year 2012
-    "$1" balances-$disc_version.ssd external/stories/Balances.z5 balance BALANCES \
-        --author "Graham Nelson" --year 1996
-    "$1" photopia-$disc_version.dsd external/stories/photopia.z5 photopi PHOTOPIA \
-        --author "Adam Cadre" --year 2012
-    "$1" shade-$disc_version.ssd external/stories/shade.z5 shade SHADE \
-        --author "Andrew Plotkin" --year 2000 \
-        --about "It may be given away, but not sold or put in a collection for profit."
-    "$1" minster-$disc_version.dsd external/stories/minster.z5 minster CHRISTMINSTER \
-        --disc-title MINSTER --author "Gareth Rees" --year 1996 \
-        --about "Type help licence in the game for the terms on which it may be copied."
-    "$1" curses-$disc_version.dsd external/stories/curses.z5 curses CURSES \
-        --author "Graham Nelson" --year 1995 \
-        --about "It may be given away, as long as no one makes a profit on it."
-    "$1" zokoban-$disc_version.ssd external/stories/Zokoban.z5 zokoban ZOKOBAN \
-        --author "Jake Wildstrom" --year 1999 \
-        --save-note "Zokoban is played with single keys, listed at the top of the screen. It has no save or restore."
-    "$1" zsnake-$disc_version.ssd external/stories/zsnake.z5 zsnake ZSNAKE \
-        --author "Zach Matley" --year 2001 \
-        --save-note "ZSnake is played with single keys. S saves its settings and scores to a file you name, such as zsnake1-dat; R restores them."
-    "$1" samegame-$disc_version.ssd external/stories/SameGame.z5 samegam SAMEGAME \
-        --author "Kevin Bracey" --year 1998 \
-        --save-note "SameGame is played with the cursor keys and RETURN. It keeps its high scores in samegam-txt, in the current directory."
-}
+# Each game, from games.toml: "each_game FUNCTION" calls the function with its
+# disc's file name, the story, its name on the disc, its title, and cambz-disc's
+# options for the readme, for the discs ("play") and the games' zip
+# ("archive_game"). tools/games.py makes each_game.
+eval "$(uv run --quiet --locked python -I tools/games.py shell)"
 
 case $1 in
 source)

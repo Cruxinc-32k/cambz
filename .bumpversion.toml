@@ -31,6 +31,11 @@ commit = true
 tag = true
 tag_name = "v{new_version}"
 tag_message = "Release v{new_version}"
+# README.md gives the version: remake it from README.md.j2 for the release's commit
+pre_commit_hooks = [
+    "uv run --quiet --locked python tools/generate_readme.py",
+    "git add README.md",
+]
 message = "Release v{new_version}"
 
 # The year: always this year's; a change of year starts n again at 1

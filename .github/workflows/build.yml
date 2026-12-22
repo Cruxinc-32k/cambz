@@ -43,6 +43,9 @@ jobs:
       - name: Install the tools
         run: uv sync --locked
 
+      - name: See that README.md is made from README.md.j2
+        run: uv run --locked python tools/generate_readme.py --check
+
       - name: Fetch the stories, from the IF Archive
         run: tools/fetch-stories.sh
 
@@ -110,7 +113,7 @@ jobs:
 
           - \`cambz-$v.ssd\`: the interpreter, ready to play, with \`install\` for a hard disc or a file server
           - \`cambz-source-$v.dsd\`: the source, to build with Acorn's C compiler
-          - A disc for each game, such as \`adventure-$v.ssd\`: Adventure, Cat's Eye, Déjà Vu, Moonglow, 9:05, Balances, Shade, Zokoban, ZSnake and SameGame; and, too big for one side and to be installed on a hard disc, Curses, Christminster (\`minster-$v.dsd\`) and Photopia
+          - A disc for each game, such as \`adventure-$v.ssd\`; a \`.dsd\` is a game too big for a single-sided floppy, to be installed on a hard disc or file server. The README lists them.
 
           For an Econet file server, unpacked there with SparkFS, SparkPlug or another archiver that keeps Acorn file information:
 

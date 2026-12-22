@@ -1,3 +1,4 @@
+<!-- Made from README.md.j2 by tools/generate_readme.py: edit that, not this. -->
 # CambZ
 
 ![Adventuring on the Cam](docs/images/CambZ%20Punting%20Beneath%20King's%20College.png "Adventuring on the Cam")
@@ -34,9 +35,9 @@ own floppy, and each game on another. Each disc's name has the version, such as
 | `zokoban-VERSION.ssd` | Zokoban |
 | `zsnake-VERSION.ssd` | ZSnake |
 | `samegame-VERSION.ssd` | SameGame |
-| `curses-VERSION.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `minster-VERSION.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 | `photopia-VERSION.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `minster-VERSION.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `curses-VERSION.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 
 Each game's disc also has `install` and a readme, which names its author.
 
@@ -54,10 +55,10 @@ same place. Then, in Panos, if `CambZ` is at the root of the server:
 
 ```
 set dir nfs:$.CambZ
-cambz curses-dat
+cambz minster-dat
 ```
 
-Panos keeps `curses-dat` on a file server as the file `curses` in a directory
+Panos keeps `minster-dat` on a file server as the file `minster` in a directory
 `_dat`, and so for its other types; the zips are laid out to suit.
 
 With two floppy drives, put CambZ in drive 0 and the game in drive 1, and at
@@ -100,9 +101,10 @@ the author, the year, a line about the game and whether it saves), offering a
 default from the story, and writes `NAME.ssd`. A Blorb (`.zblorb`) brings its
 own cover and details. `--no-input` takes the defaults without asking.
 
-A story too big for one side of a disc, about 200 KB, such as Curses, goes in
-two parts on the two sides of a double-sided disc, `NAME.dsd`. It is played once
-installed: its `install` joins the parts on the hard disc or file server.
+A story too big for one side of a disc, about 200 KB, such as Christminster,
+goes in two parts on the two sides of a double-sided disc, `NAME.dsd`. It is
+played once installed: its `install` joins the parts on the hard disc or file
+server.
 
 Any picture Pillow reads will do. It is fitted to the screen's shape, 5 by 4
 (`--fit pad`, `crop` or `stretch`, `--align` to keep an edge, `--crop` to choose
@@ -177,6 +179,8 @@ git push --follow-tags
 | `tests/` | the commands and the expected transcripts; `ext.z5`, made by `tools/make-ext-test.py` |
 | `.github/workflows/` | the build, the tests and the release, in GitHub Actions |
 | `.bumpversion.toml` | where the version is kept |
+| `games.toml` | the games, for their discs, their zip and this README |
+| `README.md.j2` | this README's source: `tools/generate_readme.py` makes `README.md` from it, and a pre-commit hook (`uv run pre-commit install`) keeps it up to date |
 | `docs/` | why ITF 4.02 was chosen, and the pictures |
 
 [PORTING.md](PORTING.md) says what CambZ changes in ITF and why. What the port

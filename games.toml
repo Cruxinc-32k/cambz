@@ -1,0 +1,149 @@
+# The games CambZ is published with: one disc each, in the release, and all of
+# them in the zip for an Econet file server. tools/make-discs.sh makes the discs
+# and the zip from this list (by way of tools/games.py), and
+# tools/generate_readme.py lists them in README.md.
+#
+# Each game:
+#   name           the README's name for it
+#   disc           its disc's name, before the version: adventure-2026_1.ssd
+#   double_sided   too big for one side of a floppy: a .dsd, to be installed
+#   story          the story file, in external/stories (tools/fetch-stories.sh)
+#   story_name     its name on the disc, NAME-dat: at most 7 letters and digits
+#   title          its title in the disc's readme and installer
+#   disc_title     the disc's own title, if not the title: at most 12 characters
+#   author, year   for the readme; the year is that of the release, from its
+#                  serial number
+#   about          a sentence or two for the readme: its terms, if it has any
+#   save_note      what the readme says about saving, in place of the usual words
+#
+# A picture of its own, shown while it loads, is docs/images/stories/STORY.png,
+# STORY being the story file's name without its extension.
+
+[[game]]
+name = "Adventure"
+disc = "adventure"
+story = "advent.z3"
+story_name = "advent"
+title = "ADVENTURE"
+author = "Jesse McGrew"
+year = 2015
+about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
+
+[[game]]
+name = "Cat's Eye"
+disc = "catseye"
+story = "catseye.z3"
+story_name = "catseye"
+title = "CATS EYE"
+author = "Dave Bernazzani"
+year = 2004
+save_note = "Cat's Eye is a short game, with no save or restore."
+
+[[game]]
+name = "Déjà Vu"
+disc = "dejavu"
+story = "dejavu.z3"
+story_name = "dejavu"
+title = "DEJA VU"
+author = "Graham Nelson"
+year = 1993
+
+[[game]]
+name = "Moonglow"
+disc = "moonglow"
+story = "moonglow.z3"
+story_name = "moonglo"
+title = "MOONGLOW"
+author = "Dave Bernazzani"
+year = 2004
+
+[[game]]
+name = "9:05"
+disc = "905"
+story = "905.z5"
+story_name = "game905"
+title = "9:05"
+author = "Adam Cadre"
+year = 2012
+
+[[game]]
+name = "Balances"
+disc = "balances"
+story = "Balances.z5"
+story_name = "balance"
+title = "BALANCES"
+author = "Graham Nelson"
+year = 1996
+
+[[game]]
+name = "Photopia"
+disc = "photopia"
+double_sided = true
+story = "photopia.z5"
+story_name = "photopi"
+title = "PHOTOPIA"
+author = "Adam Cadre"
+year = 2012
+
+[[game]]
+name = "Shade"
+disc = "shade"
+story = "shade.z5"
+story_name = "shade"
+title = "SHADE"
+author = "Andrew Plotkin"
+year = 2000
+about = "It may be given away, but not sold or put in a collection for profit."
+
+[[game]]
+name = "Christminster"
+disc = "minster"
+double_sided = true
+story = "minster.z5"
+story_name = "minster"
+title = "CHRISTMINSTER"
+disc_title = "MINSTER"
+author = "Gareth Rees"
+year = 1996
+about = "Type help licence in the game for the terms on which it may be copied."
+
+[[game]]
+name = "Curses"
+disc = "curses"
+double_sided = true
+story = "curses.z5"
+story_name = "curses"
+title = "CURSES"
+author = "Graham Nelson"
+year = 1995
+about = "It may be given away, as long as no one makes a profit on it."
+
+[[game]]
+name = "Zokoban"
+disc = "zokoban"
+story = "Zokoban.z5"
+story_name = "zokoban"
+title = "ZOKOBAN"
+author = "Jake Wildstrom"
+year = 1999
+save_note = "Zokoban is played with single keys, listed at the top of the screen. It has no save or restore."
+
+[[game]]
+name = "ZSnake"
+disc = "zsnake"
+story = "zsnake.z5"
+story_name = "zsnake"
+title = "ZSNAKE"
+author = "Zach Matley"
+year = 2001
+save_note = "ZSnake is played with single keys. S saves its settings and scores to a file you name, such as zsnake1-dat; R restores them."
+
+[[game]]
+name = "SameGame"
+disc = "samegame"
+story = "SameGame.z5"
+story_name = "samegam"
+title = "SAMEGAME"
+author = "Kevin Bracey"
+year = 1998
+save_note = "SameGame is played with the cursor keys and RETURN. It keeps its high scores in samegam-txt, in the current directory."
