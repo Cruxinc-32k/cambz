@@ -316,7 +316,9 @@ README take it in. Its `[catalogue]` gives its name in this README, says whether
 it is double-sided, and may give the `story-url` and `art-url` the story and
 the picture came from. A file with a url need not be kept in the repository:
 `tools/fetch-stories.sh` fetches it if it is missing, and if `story` or `art`
-puts it in `downloads/`, git ignores it there.
+puts it in `downloads/`, git ignores it there. A game whose story or picture
+cannot be fetched is left out of the build with a warning, except on GitHub
+Actions, or with `CAMBZ_STRICT=1`, where it stops the build.
 [games/README.md](games/README.md) lists the keys.
 
 A game here goes into the release, so it must be one its author allows to be

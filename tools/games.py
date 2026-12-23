@@ -21,7 +21,14 @@ that may not be given away.
 "each_game FUNCTION" calls the function with each game's folder, its disc's
 file name, its story file, its name on the disc, its title, its picture (or
 ""), and cambz-disc's options for its readme (--author and the others).
+
+A game whose story or picture is missing, such as one whose url could not be
+fetched, is left out of each_game, with a warning. In a strict build it is an
+error instead: with CAMBZ_STRICT=1, or CI=true, as on GitHub Actions, so that
+a release has every game its README lists.
 """
+
+import os
 
 import re
 import shlex
@@ -121,9 +128,37 @@ def art_filepath(game):
     return game["dirpath"] / art if art else None
 
 
-def shell_function():
-    lines = ["each_game() {"]
+def strict():
+    """Whether a missing file stops the build, rather than leaving its game out."""
+    return any(os.environ.get(name, "").lower() in ("1", "true", "yes")
+               for name in ("CAMBZ_STRICT", "CI"))
+
+
+def missing_files(game):
+    """The game's story and picture that are not there."""
+    return [path for path in (story_filepath(game), art_filepath(game))
+            if path is not None and not path.is_file()]
+
+
+def available_games(warn=print):
+    """The games with their files, warning of the others, or in a strict build
+    stopping at the first game without."""
+    available = []
     for game in games(local=True):
+        if missing := missing_files(game):
+            files = " and ".join(relative(path) for path in missing)
+            if strict():
+                raise GameError(f"{game['disc']} has no {files} (tools/fetch-stories.sh fetches "
+                                f"files with a url)")
+            warn(f"games: warning: leaving out {game['disc']}, which has no {files}")
+            continue
+        available.append(game)
+    return available
+
+
+def shell_function(warn=print):
+    lines = ["each_game() {"]
+    for game in available_games(warn):
         options = game["options"]
         art = art_filepath(game)
         words = ['"$1"', shlex.quote(relative(game["dirpath"])),
@@ -153,7 +188,7 @@ def downloads():
 def main(argv):
     try:
         if argv == ["shell"]:
-            print(shell_function())
+            print(shell_function(lambda text: print(text, file=sys.stderr)))
             return 0
         if argv == ["downloads"]:
             print(downloads())

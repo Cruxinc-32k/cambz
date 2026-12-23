@@ -21,7 +21,9 @@
 #                                 readme-txt
 #
 # The games' zip takes each game's picture from its disc, so "games" comes
-# before "archives". The title screen, build/title/title-dat, is made by
+# before "archives". A game whose story or picture is missing is left out,
+# with a warning, or in a strict build (CAMBZ_STRICT=1, or CI=true) stops
+# the build (tools/games.py). The title screen, build/title/title-dat, is made by
 # tools/make-title.py, and so is each game's own picture for the test disc,
 # build/title/NAME-pic. Panos's type -pic is the directory k on DFS, which
 # Panos must be told: set var file$dfs:-pic "k.-".

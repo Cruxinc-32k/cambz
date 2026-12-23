@@ -89,6 +89,12 @@ story-url = "https://example.org/games/lighthouse.z5"
 art-url = "https://example.org/games/keeper.jpg"
 ```
 
+If a file cannot be fetched, `fetch-stories.sh` warns, and the build leaves
+the game out, with a warning, rather than stopping; a game whose picture is
+missing is left out too, rather than shown with CambZ's own. A strict build
+stops instead, so that a release has every game the README lists: GitHub
+Actions' is strict (it sets `CI=true`), and `CAMBZ_STRICT=1` makes any build so.
+
 Either way the story and the picture go into the release, so every game here
 must be one its author allows to be given away, and its picture one that may be
 given away with it. The games here give the `story-url` they came from, on the

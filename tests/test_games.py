@@ -73,3 +73,30 @@ def test_local_games_join_the_others(tmp_path, monkeypatch):
     write_game(tmp_path / "games-local" / "zork", good)
     with pytest.raises(games.GameError, match="a game called zork"):
         games.games(local=True)
+
+
+def test_a_game_without_its_files_is_left_out(tmp_path, monkeypatch):
+    kept = write_game(tmp_path / "games" / "kept", 'story = "k.z3"\nname = "kept"\ntitle = "KEPT"\n'
+                      '[catalogue]\nname = "Kept"\n')
+    (kept / "k.z3").write_bytes(b"\3")
+    nopic = write_game(tmp_path / "games" / "nopic", 'story = "n.z3"\nart = "downloads/n.png"\n'
+                       'name = "nopic"\ntitle = "NOPIC"\n[catalogue]\nname = "No picture"\n')
+    (nopic / "n.z3").write_bytes(b"\3")
+    write_game(tmp_path / "games" / "gone", 'story = "downloads/g.z5"\nname = "gone"\ntitle = "GONE"\n'
+               '[catalogue]\nname = "Gone"\n')
+    monkeypatch.setattr(games, "GAMES_DIRPATH", tmp_path / "games")
+    monkeypatch.setattr(games, "LOCAL_GAMES_DIRPATH", tmp_path / "games-local")
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("CAMBZ_STRICT", raising=False)
+    warnings = []
+    assert [game["disc"] for game in games.available_games(warnings.append)] == ["kept"]
+    assert warnings == [f"games: warning: leaving out gone, which has no {tmp_path}/games/gone/downloads/g.z5",
+                        f"games: warning: leaving out nopic, which has no {tmp_path}/games/nopic/downloads/n.png"]
+    assert "games/kept" in games.shell_function(warnings.append)
+    # All games are in the README, which a strict build sees are all made
+    assert len(games.games()) == 3
+    for name, value in [("CI", "true"), ("CAMBZ_STRICT", "1")]:
+        monkeypatch.setenv(name, value)
+        with pytest.raises(games.GameError, match="gone has no"):
+            games.available_games(warnings.append)
+        monkeypatch.delenv(name)
