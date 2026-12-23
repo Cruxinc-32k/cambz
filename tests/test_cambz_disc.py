@@ -1,6 +1,7 @@
 """Tests of cambz-disc, which makes a game's disc: uv run pytest tests"""
 import io
 import pathlib
+import tomllib
 
 import pytest
 from click.testing import CliRunner
@@ -518,3 +519,71 @@ def test_a_bad_options_file(tmp_path, monkeypatch, text, message):
     result = run(["--options", options_filepath, "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
     assert result.exit_code != 0 and message in result.output, result.output
     assert not list(tmp_path.glob("*.ssd"))
+
+
+# cambz-disc template
+
+def test_template_beside_a_story_with_a_picture(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "Moonglow.z3"
+    story_filepath.write_bytes(z_code(3))
+    (tmp_path / "moon.jpg").write_bytes(b"not looked at")
+    result = run(["template", story_filepath], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    options_filepath = tmp_path / "game.toml"
+    text = options_filepath.read_text()
+    data = tomllib.loads(text)
+    assert data["story"] == "Moonglow.z3" and data["art"] == "moon.jpg"
+    assert data["name"] == "moonglo" and data["title"] == "Moonglow" and data["saves"] is True
+    assert data["catalogue"] == {"name": "Moonglow"}
+    assert "author" not in data and '# author = ""' in text and '# dither = "auto"' in text
+    # Again, it is not replaced unasked
+    result = run(["template", story_filepath], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "--force" in result.output
+
+
+def test_template_from_a_blorb_makes_a_disc(tmp_path, monkeypatch):
+    game_dirpath = tmp_path / "dejavu"
+    game_dirpath.mkdir()
+    blorb_filepath = game_dirpath / "dejavu.zblorb"
+    blorb_filepath.write_bytes(make_blorb(z_code(5), png((300, 300), 200), IFICTION))
+    options_filepath = tmp_path / "options" / "dejavu.toml"
+    options_filepath.parent.mkdir()
+    result = run(["template", blorb_filepath, "-o", options_filepath], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    text = options_filepath.read_text()
+    data = tomllib.loads(text)
+    assert data["story"] == "../dejavu/dejavu.zblorb"
+    assert (data["title"], data["author"], data["year"], data["about"]) == \
+        ("D\u00e9j\u00e0 Vu", "Ann Onymous", 1999, "An Interactive Repetition")
+    assert "art" not in data and "the Blorb's cover is used" in text
+    result = run(["--options", options_filepath, "--no-input", "-o", tmp_path / "out.ssd"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    with DFS.from_file(tmp_path / "out.ssd") as dfs:
+        assert dfs.title == "DEJA VU" and dfs.path("d.title").exists()
+
+
+def test_template_says_when_a_story_is_double_sided(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "curses.z5"
+    story_filepath.write_bytes(z_code(5, 250_000))
+    result = run(["template", story_filepath, "-o", "-"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert tomllib.loads(result.output)["catalogue"]["double-sided"] is True
+    assert not (tmp_path / "game.toml").exists()
+
+
+def test_template_suits_the_build(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(root_dirpath / "tools"))
+    import games
+    game_dirpath = tmp_path / "zork"
+    game_dirpath.mkdir()
+    (game_dirpath / "zork1.z3").write_bytes(z_code(3))
+    assert run(["template", game_dirpath / "zork1.z3"], monkeypatch=monkeypatch).exit_code == 0
+    game = games.read_game(game_dirpath)
+    assert game["name"] == "Zork1" and game["options"]["name"] == "zork1"
+
+
+def test_help_names_the_commands(monkeypatch):
+    result = run(["--help"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0 and "template" in result.output and "make" in result.output

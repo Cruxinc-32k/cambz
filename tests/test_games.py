@@ -14,7 +14,7 @@ from cambz_disc import cli, disc  # noqa: E402
 @pytest.mark.parametrize("game", games.games(), ids=lambda game: game["disc"])
 def test_each_game_toml_is_good(game):
     """Each game's options are cambz-disc's, its picture is there, and its names fit."""
-    names = {parameter.name for parameter in cli.main.params}
+    names = {parameter.name for parameter in cli.make.params}
     cli.read_options(game["dirpath"] / games.GAME_FILENAME, names)
     options = game["options"]
     assert not disc.name_problem(options["name"])

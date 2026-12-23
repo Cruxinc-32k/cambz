@@ -13,6 +13,12 @@ To add a game, make a folder named for its disc, in lower-case letters, digits,
 - a picture to show while it loads, if it is to have one;
 - `game.toml`, which says what to do with them.
 
+`cambz-disc template games/lighthouse/lighthouse.z5` writes a `game.toml` to
+start from. It fills in what it can from the story and from the picture beside
+it, and lists the other options, commented out, each with what it does. Edit
+it: check the title and the `[catalogue]` name, and give the author and the
+year. Here it might become:
+
 ```
 games/lighthouse/
     game.toml
@@ -44,7 +50,7 @@ Apart from `[catalogue]`, `game.toml` holds options for `cambz-disc`. Each key
 is a long option without its `--`, such as `author` for `--author` or
 `save-note` for `--save-note`, and `story` is the story file. Files are named
 from the game's folder. A flag is `true` or `false`: `invert = true`, or for
-`--saves`/`--no-saves`, `saves = false`. `cambz-disc --help` lists the options.
+`--saves`/`--no-saves`, `saves = false`. `cambz-disc make --help` lists the options.
 
 | key | |
 |---|---|

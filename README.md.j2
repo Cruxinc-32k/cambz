@@ -294,12 +294,20 @@ story-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
 nothing. An option given on the command line as well wins over the file's.
 `cambz-disc` ignores the `[catalogue]` table, which is for the build.
 
+`cambz-disc template STORY` writes a `game.toml` beside the story to start from
+(`-o FILE` puts it elsewhere, and `-o -` on the screen). It fills in what the
+story gives: the name on the disc and the title, from the file's name or from a
+Blorb, with a Blorb's author, year and headline, and the picture beside the
+story, if there is just one. Every other option is there too, commented out,
+with what it does. Edit it, then make the disc with `--options`.
+
 ### Adding a game to the release
 
 Each game in the release is a folder in [`games/`](games/README.md), named for
 its disc, holding `game.toml`, its story and its picture, if it has one. To add
-one, make a folder with the story, its picture and a `game.toml`;
-`tools/make-discs.sh games` then makes its disc, and the games' zip and this
+one, put the story and its picture in a new folder, run `cambz-disc template`
+on the story, and edit the `game.toml` it writes; `tools/make-discs.sh games`
+then makes its disc, and the games' zip and this
 README take it in. Its `[catalogue]` gives its name in this README, says whether
 it is double-sided, and may give the `story-url` and `art-url` the story and
 the picture came from. A file with a url need not be kept in the repository:

@@ -1,12 +1,14 @@
 """cambz-disc: make a game's disc for CambZ from a Z-machine story and a picture.
 
-    cambz-disc STORY [--art PICTURE] [options]
+    cambz-disc STORY [--art PICTURE] [options]     (cambz-disc make)
     cambz-disc --options game.toml [options]
+    cambz-disc template STORY                      write game.toml beside STORY
 
 Anything not given as an option is asked for, with a default from the story,
 unless --no-input is given or the input is not a terminal: then the defaults
 are taken. A Blorb gives the story, its cover and its details. --options
-reads options from a file, as the build does for each game in games/.
+reads options from a file, as the build does for each game in games/, and
+template writes one to start from.
 """
 import pathlib
 import sys
@@ -15,7 +17,7 @@ import tomllib
 import click
 from PIL import Image, UnidentifiedImageError
 
-from cambz_disc import disc, picture, story as stories
+from cambz_disc import disc, picture, story as stories, template as templates
 
 
 def terminal():
@@ -89,7 +91,29 @@ def load_options(ctx, param, options_filepath):
         ctx.default_map = {**(ctx.default_map or {}), **read_options(options_filepath, names)}
 
 
-@click.command(context_settings={"help_option_names": ["-h", "--help"]})
+class DefaultGroup(click.Group):
+    """A group whose first command is the one run when no command is named:
+    cambz-disc STORY is cambz-disc make STORY."""
+
+    def parse_args(self, ctx, args):
+        if args and args[0] not in self.commands and args[0] not in ctx.help_option_names:
+            args = [next(iter(self.commands)), *args]
+        return super().parse_args(ctx, args)
+
+
+CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
+
+
+@click.group(cls=DefaultGroup, context_settings=CONTEXT_SETTINGS)
+def main():
+    """Make Acorn DFS disc images of Z-machine stories for CambZ on Panos.
+
+    cambz-disc STORY [options] is cambz-disc make STORY [options]: see
+    cambz-disc make --help.
+    """
+
+
+@main.command(context_settings=CONTEXT_SETTINGS)
 @click.argument("story_filepath", metavar="STORY",
                 type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
 @click.option("--options", "options_filepath", metavar="FILE", is_eager=True, expose_value=False,
@@ -129,7 +153,7 @@ def load_options(ctx, param, options_filepath):
               help="The disc image to write. [default: NAME.ssd]")
 @click.option("--force", is_flag=True, help="Replace the disc image if it is there already.")
 @click.option("--no-input", is_flag=True, help="Ask nothing: take the defaults.")
-def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
+def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
          save_note, dither, fit, align, crop, invert, preview_filepath, output_filepath, force, no_input):
     """Make an Acorn DFS disc image of a Z-machine STORY for CambZ on Panos.
 
@@ -232,6 +256,43 @@ def main(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                    f"{free} sectors free")
         click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
                    f"set dir dfs::1, then dfs::0.cambz {name}-dat")
+
+
+@main.command(context_settings=CONTEXT_SETTINGS)
+@click.argument("story_filepath", metavar="STORY",
+                type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, allow_dash=True,
+              path_type=pathlib.Path),
+              help="The file to write, or - for the screen. [default: game.toml beside STORY]")
+@click.option("--force", is_flag=True, help="Replace the file if it is there already.")
+def template(story_filepath, output_filepath, force):
+    """Write a game.toml for STORY, to edit and give to cambz-disc --options.
+
+    What the story gives is filled in: the name on the disc and the title from
+    its file name, or from a Blorb, with its author, year and headline; a
+    picture beside it, if there is just one, as art. The other options are
+    there commented out, each with what it does. In CambZ's repository, put
+    the story, its picture and game.toml in a folder of games/, and the build
+    makes the disc.
+    """
+    try:
+        story = stories.read_story(story_filepath)
+    except (OSError, stories.StoryError) as error:
+        raise click.ClickException(str(error))
+    to_screen = output_filepath == pathlib.Path("-")
+    if output_filepath is None:
+        output_filepath = story_filepath.parent / "game.toml"
+    text = templates.template(story_filepath, story, None if to_screen else output_filepath, make.params)
+    if to_screen:
+        click.echo(text, nl=False)
+        return
+    if output_filepath.exists() and not force:
+        raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
+    try:
+        output_filepath.write_text(text, encoding="utf-8")
+    except OSError as error:
+        raise click.ClickException(f"cannot write {output_filepath}: {error}")
+    click.echo(f"made {output_filepath}: edit it, then cambz-disc --options {output_filepath}")
 
 
 def report_story(story, story_filepath):
