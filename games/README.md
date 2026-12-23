@@ -15,7 +15,13 @@ To add a game, make a folder named for its disc, in lower-case letters, digits,
 
 `cambz-disc template games/lighthouse/lighthouse.z5` writes a `game.toml` to
 start from. It fills in what it can from the story and from the picture beside
-it, and lists the other options, commented out, each with what it does. Edit
+it, and lists the other options, commented out, each with what it does. The
+story may be a URL, and so may the picture, given with `--art`: run in the
+game's folder, `cambz-disc template https://example.org/games/lighthouse.z5
+--art https://example.org/games/keeper.jpg` fetches both into `downloads/` and
+fills in `story-url` and `art-url`, so that the build fetches them, and the
+repository need not keep them. With `--keep`, it fetches them into the folder
+itself instead, to be committed, and still records the URLs. Edit
 it: check the title and the `[catalogue]` name, and give the author and the
 year. Here it might become:
 

@@ -587,3 +587,49 @@ def test_template_suits_the_build(tmp_path, monkeypatch):
 def test_help_names_the_commands(monkeypatch):
     result = run(["--help"], monkeypatch=monkeypatch)
     assert result.exit_code == 0 and "template" in result.output and "make" in result.output
+
+
+def test_template_from_urls(tmp_path, monkeypatch):
+    source_dirpath = tmp_path / "archive"
+    source_dirpath.mkdir()
+    (source_dirpath / "zork1.z3").write_bytes(z_code(3))
+    (source_dirpath / "zork.png").write_bytes(png())
+    story_url = (source_dirpath / "zork1.z3").as_uri()
+    art_url = (source_dirpath / "zork.png").as_uri()
+    game_dirpath = tmp_path / "zork"
+    game_dirpath.mkdir()
+    result = run(["template", story_url, "--art", art_url], monkeypatch=monkeypatch, cwd=game_dirpath)
+    assert result.exit_code == 0, result.output
+    data = tomllib.loads((game_dirpath / "game.toml").read_text())
+    assert (data["story"], data["art"]) == ("downloads/zork1.z3", "downloads/zork.png")
+    assert data["catalogue"] == {"name": "Zork1", "story-url": story_url, "art-url": art_url}
+    assert (game_dirpath / "downloads" / "zork1.z3").read_bytes() == z_code(3)
+    result = run(["--options", game_dirpath / "game.toml", "--no-input", "-o", tmp_path / "out.ssd"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+
+
+def test_template_keeps_a_url_s_file_beside_it(tmp_path, monkeypatch):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    game_dirpath = tmp_path / "zork"
+    result = run(["template", (tmp_path / "zork1.z3").as_uri(), "--keep", "-o", game_dirpath / "game.toml"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert tomllib.loads((game_dirpath / "game.toml").read_text())["story"] == "zork1.z3"
+    assert sorted(path.name for path in game_dirpath.iterdir()) == ["game.toml", "zork1.z3"]
+
+
+@pytest.mark.parametrize("make_args, message", [
+    (lambda tmp_path: [(tmp_path / "missing.z3").as_uri()], "cannot fetch"),
+    (lambda tmp_path: [tmp_path / "missing.z3"], "is not a file or a URL"),
+    (lambda tmp_path: [tmp_path / "zork1.z3", "--art", (tmp_path / "zork1.z3").as_uri()],
+     "cannot read the picture"),
+])
+def test_template_without_a_story_or_a_picture(tmp_path, monkeypatch, make_args, message):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    game_dirpath = tmp_path / "zork"
+    game_dirpath.mkdir()
+    result = run(["template", *make_args(tmp_path)], monkeypatch=monkeypatch, cwd=game_dirpath)
+    assert result.exit_code != 0 and message in result.output, result.output
+    assert not (game_dirpath / "game.toml").exists() and not (tmp_path / "game.toml").exists()
+    assert not list(game_dirpath.glob("downloads/*.partial"))

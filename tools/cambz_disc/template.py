@@ -38,15 +38,21 @@ def comment(text):
     return textwrap.fill(text, 78, initial_indent="# ", subsequent_indent="# ")
 
 
-def pictures_beside(story_filepath):
+def find_pictures(story_filepath):
     """The pictures in the story's folder, but not cambz-disc's previews."""
     return sorted(path for path in story_filepath.parent.iterdir()
                   if path.suffix.lower() in PICTURE_SUFFIXES and path.is_file()
                   and not path.stem.endswith("-preview"))
 
 
-def template(story_filepath, story, output_filepath, parameters):
-    """game.toml's text. parameters are cambz-disc make's, for their help and defaults."""
+def template(story_filepath, story, output_filepath, parameters, art_filepath=None,
+             story_url=None, art_url=None, pictures_beside=True):
+    """game.toml's text. parameters are cambz-disc make's, for their help and defaults.
+
+    art_filepath is the picture, if one was given; otherwise, with
+    pictures_beside, the one picture beside the story is. story_url and
+    art_url are where they were fetched from.
+    """
     base_dirpath = (output_filepath.parent if output_filepath else pathlib.Path.cwd()).resolve()
 
     def relative(path):
@@ -55,7 +61,8 @@ def template(story_filepath, story, output_filepath, parameters):
     stem = story_filepath.stem
     title = story.title or disc.default_title(stem)
     year = int(story.year) if story.year and story.year.isdigit() else story.year
-    pictures = pictures_beside(story_filepath)
+    pictures = [art_filepath] if art_filepath else (
+        find_pictures(story_filepath) if pictures_beside else [])
     art = relative(pictures[0]) if len(pictures) == 1 else None
     art_note = None
     if len(pictures) > 1:
@@ -105,6 +112,6 @@ def template(story_filepath, story, output_filepath, parameters):
               comment("Where the story and the picture came from: tools/fetch-stories.sh fetches "
                       "either from there if it is missing. To be fetched rather than kept, a file "
                       "goes in downloads/, which git ignores."),
-              '# story-url = "https://"',
-              '# art-url = "https://"']
+              f"{'' if story_url else '# '}story-url = {quote(story_url or 'https://')}",
+              f"{'' if art_url else '# '}art-url = {quote(art_url or 'https://')}"]
     return "\n".join(lines) + "\n"

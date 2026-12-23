@@ -2,7 +2,7 @@
 
     cambz-disc STORY [--art PICTURE] [options]     (cambz-disc make)
     cambz-disc --options game.toml [options]
-    cambz-disc template STORY                      write game.toml beside STORY
+    cambz-disc template STORY|URL [--art PICTURE|URL]   write game.toml
 
 Anything not given as an option is asked for, with a default from the story,
 unless --no-input is given or the input is not a terminal: then the defaults
@@ -17,7 +17,7 @@ import tomllib
 import click
 from PIL import Image, UnidentifiedImageError
 
-from cambz_disc import disc, picture, story as stories, template as templates
+from cambz_disc import disc, fetch as fetching, picture, story as stories, template as templates
 
 
 def terminal():
@@ -258,31 +258,86 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                    f"set dir dfs::1, then dfs::0.cambz {name}-dat")
 
 
+def fetched(url, dirpath, what):
+    """The file a URL names, fetched into dirpath unless it is there already."""
+    try:
+        filepath = dirpath / fetching.url_filename(url)
+        if filepath.is_file():
+            click.echo(f"{what}: {filepath}, there already")
+        else:
+            fetching.fetch(url, filepath)
+            click.echo(f"{what}: fetched {filepath}")
+    except fetching.FetchError as error:
+        raise click.ClickException(str(error))
+    return filepath
+
+
 @main.command(context_settings=CONTEXT_SETTINGS)
-@click.argument("story_filepath", metavar="STORY",
-                type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@click.argument("story_source", metavar="STORY")
+@click.option("--art", "art_source", metavar="PICTURE",
+              help="The picture, a file or a URL. [default: the one picture beside a story file]")
 @click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, allow_dash=True,
               path_type=pathlib.Path),
-              help="The file to write, or - for the screen. [default: game.toml beside STORY]")
-@click.option("--force", is_flag=True, help="Replace the file if it is there already.")
-def template(story_filepath, output_filepath, force):
+              help="The file to write, or - for the screen. [default: game.toml beside a story "
+                   "file, or in the current folder for a URL]")
+@click.option("--keep", is_flag=True,
+              help="Fetch a URL's file beside game.toml, to be kept with it, not into downloads/.")
+@click.option("--force", is_flag=True, help="Replace game.toml if it is there already.")
+def template(story_source, art_source, output_filepath, keep, force):
     """Write a game.toml for STORY, to edit and give to cambz-disc --options.
 
+    STORY is a story file, or a URL, such as one on the IF Archive. A URL's
+    story is fetched into downloads/ beside game.toml, which git ignores in
+    CambZ's games/, and game.toml gives the URL as story-url, from which the
+    build fetches it again when it is missing; with --keep it is fetched
+    beside game.toml, to be kept with it. --art may be a URL too (art-url).
+
     What the story gives is filled in: the name on the disc and the title from
-    its file name, or from a Blorb, with its author, year and headline; a
-    picture beside it, if there is just one, as art. The other options are
-    there commented out, each with what it does. In CambZ's repository, put
-    the story, its picture and game.toml in a folder of games/, and the build
-    makes the disc.
+    its file name, or from a Blorb, with its author, year and headline; and a
+    picture beside a story file, if there is just one, as art. The other
+    options are there commented out, each with what it does. In CambZ's
+    repository, put game.toml, with the story and the picture if they are
+    kept, in a folder of games/, and the build makes the disc.
     """
+    to_screen = output_filepath == pathlib.Path("-")
+    story_url = story_source if fetching.is_url(story_source) else None
+    if story_url:
+        base_dirpath = output_filepath.parent if output_filepath and not to_screen else pathlib.Path()
+    else:
+        story_filepath = pathlib.Path(story_source)
+        if not story_filepath.is_file():
+            raise click.BadParameter(f"{story_source} is not a file or a URL", param_hint="STORY")
+        base_dirpath = output_filepath.parent if output_filepath and not to_screen else story_filepath.parent
+    if output_filepath is None:
+        output_filepath = base_dirpath / "game.toml"
+    if not to_screen and output_filepath.exists() and not force:
+        raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
+    fetch_dirpath = base_dirpath if keep else base_dirpath / "downloads"
+    if story_url:
+        story_filepath = fetched(story_url, fetch_dirpath, "story")
     try:
         story = stories.read_story(story_filepath)
     except (OSError, stories.StoryError) as error:
         raise click.ClickException(str(error))
-    to_screen = output_filepath == pathlib.Path("-")
-    if output_filepath is None:
-        output_filepath = story_filepath.parent / "game.toml"
-    text = templates.template(story_filepath, story, None if to_screen else output_filepath, make.params)
+
+    art_url = art_source if art_source and fetching.is_url(art_source) else None
+    art_filepath = None
+    if art_url:
+        art_filepath = fetched(art_url, fetch_dirpath, "picture")
+    elif art_source:
+        art_filepath = pathlib.Path(art_source)
+        if not art_filepath.is_file():
+            raise click.BadParameter(f"{art_source} is not a file or a URL", param_hint="--art")
+    if art_filepath:
+        try:
+            with Image.open(art_filepath) as image:
+                image.verify()
+        except (OSError, UnidentifiedImageError) as error:
+            raise click.ClickException(f"cannot read the picture {art_filepath}: {error}")
+
+    text = templates.template(story_filepath, story, None if to_screen else output_filepath, make.params,
+                              art_filepath=art_filepath, story_url=story_url, art_url=art_url,
+                              pictures_beside=not story_url)
     if to_screen:
         click.echo(text, nl=False)
         return

@@ -301,6 +301,19 @@ Blorb, with a Blorb's author, year and headline, and the picture beside the
 story, if there is just one. Every other option is there too, commented out,
 with what it does. Edit it, then make the disc with `--options`.
 
+The story may be a URL instead, and so may `--art`, the picture. A URL's file is
+fetched into `downloads/` beside `game.toml`, and `game.toml` gives the URL as
+`story-url` or `art-url`, from which the build fetches it again if it goes
+missing; with `--keep` the file is fetched beside `game.toml`, to be kept with
+it. For Glass, from the IF Archive, in a new folder of `games/`:
+
+```
+$ cd games/glass
+$ cambz-disc template https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
+story: fetched downloads/Glass.zblorb
+made game.toml: edit it, then cambz-disc --options game.toml
+```
+
 ### Adding a game to the release
 
 Each game in the release is a folder in [`games/`](games/README.md), named for
