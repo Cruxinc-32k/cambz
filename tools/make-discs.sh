@@ -34,6 +34,10 @@ set -eu
 project_dirpath=$(cd "$(dirname "$0")/.." && pwd)
 cd "$project_dirpath"
 mkdir -p dist
+# Where cambz-disc finds a game's story or picture given as a URL, which
+# tools/fetch-stories.sh fetches (tools/games.py)
+CAMBZ_DISC_CACHE=${CAMBZ_DISC_CACHE:-$project_dirpath/build/downloads}
+export CAMBZ_DISC_CACHE
 disc() { tools/disc.sh "$@"; }
 version=$(tools/version.sh)
 disc_version=$(tools/version.sh --file)
@@ -262,7 +266,7 @@ archives)
             "The games are their authors', who allow them to be given away."
     } > "$games_readme_filepath"
     archive_game() {
-        disc_filename=$2 story_filepath=$3 name=$4 title=$5; shift 6
+        disc_filename=$2 name=$4 title=$5; shift 6
         author="" year="" about="" save_note=""
         while [ $# -gt 0 ]; do
             case $1 in
@@ -273,19 +277,22 @@ archives)
             *) shift 2 ;;
             esac
         done
-        zip_put "$zip_filepath" "CambZ._dat.$name" "$story_filepath"
-        # Its picture, if it has one, as it is on its disc
+        # Its story and its picture, if it has one, as they are on its disc: the
+        # Z-code, even from a Blorb, and from a double-sided disc, its two parts
+        # joined
         disc_filepath=dist/$disc_filename
         [ -e "$disc_filepath" ] || { echo "make-discs: no $disc_filepath: make the games first" >&2; exit 1; }
-        picture_filepath=build/title/$name-pic
-        rm -f "$picture_filepath"
-        if disc ls "$disc_filepath::0.d" | grep -q "^title$(printf '\t')"; then
-            disc get --meta-format none "$disc_filepath::0.d.title" "$picture_filepath"
-            zip_put "$zip_filepath" "CambZ._pic.$name" "$picture_filepath"
+        uv run --quiet --locked python -I tools/games.py read "$disc_filepath" "$name" build/zip
+        zip_put "$zip_filepath" "CambZ._dat.$name" "build/zip/$name-dat"
+        if [ -e "build/zip/$name-pic" ]; then
+            zip_put "$zip_filepath" "CambZ._pic.$name" "build/zip/$name-pic"
         fi
         {
             echo
-            echo "$name-dat   $title, by $author, $year."
+            byline=$title
+            [ -z "$author" ] || byline="$byline, by $author"
+            [ -z "$year" ] || byline="$byline, $year"
+            echo "$name-dat   $byline."
             [ -z "$about" ] || echo "$about" | wrap
             [ -z "$save_note" ] || echo "$save_note" | wrap
         } >> "$games_readme_filepath"

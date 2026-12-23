@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/dejavu.z3
 story = "dejavu.z3"
 art = "dejavu.png"
 dither = "threshold"
@@ -8,4 +9,3 @@ year = 1993
 
 [catalogue]
 name = "Déjà Vu"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/dejavu.z3"

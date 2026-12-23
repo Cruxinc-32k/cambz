@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/minster.z5
 story = "minster.z5"
 name = "minster"
 title = "CHRISTMINSTER"
@@ -8,5 +9,3 @@ about = "Type help licence in the game for the terms on which it may be copied."
 
 [catalogue]
 name = "Christminster"
-double-sided = true
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/minster.z5"

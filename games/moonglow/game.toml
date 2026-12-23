@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/moonglow.z3
 story = "moonglow.z3"
 art = "moonglow.png"
 dither = "threshold"
@@ -8,4 +9,3 @@ year = 2004
 
 [catalogue]
 name = "Moonglow"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/moonglow.z3"

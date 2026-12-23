@@ -210,6 +210,13 @@ def test_auto_chooses_threshold_for_stippled_art():
 
 # The command
 
+@pytest.fixture(autouse=True)
+def cache(tmp_path, monkeypatch):
+    """A cache of its own for each test, for the files of URLs."""
+    monkeypatch.setenv("CAMBZ_DISC_CACHE", str(tmp_path / "cache"))
+    return tmp_path / "cache"
+
+
 def run(args, interactive=False, answers="", monkeypatch=None, cwd=None):
     monkeypatch.setattr(cli, "terminal", lambda: interactive)
     if cwd:
@@ -511,7 +518,7 @@ def test_the_command_line_wins_over_the_options_file(tmp_path, monkeypatch):
     ('story = "zork1.z3"\nauthr = "Infocom"\n', "has authr, which is not one of the options"),
     ('story = "zork1.z3"\nno-input = true\n', "has no-input, which is not one of the options"),
     ('story = "zork1.z3\n', "cannot read"),
-    ('story = "missing.z3"\n', "does not exist"),
+    ('story = "missing.z3"\n', "is not a file or a URL"),
 ])
 def test_a_bad_options_file(tmp_path, monkeypatch, text, message):
     (tmp_path / "zork1.z3").write_bytes(z_code(3))
@@ -563,13 +570,23 @@ def test_template_from_a_blorb_makes_a_disc(tmp_path, monkeypatch):
         assert dfs.title == "DEJA VU" and dfs.path("d.title").exists()
 
 
-def test_template_says_when_a_story_is_double_sided(tmp_path, monkeypatch):
-    story_filepath = tmp_path / "curses.z5"
-    story_filepath.write_bytes(z_code(5, 250_000))
-    result = run(["template", story_filepath, "-o", "-"], monkeypatch=monkeypatch)
-    assert result.exit_code == 0, result.output
-    assert tomllib.loads(result.output)["catalogue"]["double-sided"] is True
-    assert not (tmp_path / "game.toml").exists()
+def test_make_works_out_a_double_sided_disc(tmp_path, monkeypatch):
+    big_filepath = tmp_path / "curses.z5"
+    big_filepath.write_bytes(z_code(5, 250_000))
+    small_filepath = tmp_path / "zork1.z3"
+    small_filepath.write_bytes(z_code(3))
+    for story_filepath, double in ((big_filepath, True), (small_filepath, False)):
+        options_filepath = tmp_path / f"{story_filepath.stem}.toml"
+        options_filepath.write_text(f'story = "{story_filepath.name}"\n')
+        assert cli.double_sided(options_filepath) is double
+        # -o without .ssd or .dsd: the right one is added
+        result = run(["--options", options_filepath, "--no-input", "-o", tmp_path / f"{story_filepath.stem}-1"],
+                     monkeypatch=monkeypatch)
+        assert result.exit_code == 0, result.output
+        assert (tmp_path / f"{story_filepath.stem}-1.{'dsd' if double else 'ssd'}").is_file()
+    # The template no longer asks for it
+    result = run(["template", big_filepath, "-o", "-"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0 and "double-sided" not in result.output, result.output
 
 
 def test_template_suits_the_build(tmp_path, monkeypatch):
@@ -600,23 +617,38 @@ def test_template_from_urls(tmp_path, monkeypatch):
     game_dirpath.mkdir()
     result = run(["template", story_url, "--art", art_url], monkeypatch=monkeypatch, cwd=game_dirpath)
     assert result.exit_code == 0, result.output
+    # game.toml gives the URLs, and nothing is fetched beside it
     data = tomllib.loads((game_dirpath / "game.toml").read_text())
-    assert (data["story"], data["art"]) == ("downloads/zork1.z3", "downloads/zork.png")
-    assert data["catalogue"] == {"name": "Zork1", "story-url": story_url, "art-url": art_url}
-    assert (game_dirpath / "downloads" / "zork1.z3").read_bytes() == z_code(3)
+    assert (data["story"], data["art"], data["name"]) == (story_url, art_url, "zork1")
+    assert data["catalogue"] == {"name": "Zork1"}
+    assert [path.name for path in game_dirpath.iterdir()] == ["game.toml"]
+    # make fetches them, from wherever it is run
     result = run(["--options", game_dirpath / "game.toml", "--no-input", "-o", tmp_path / "out.ssd"],
-                 monkeypatch=monkeypatch)
+                 monkeypatch=monkeypatch, cwd=tmp_path)
     assert result.exit_code == 0, result.output
+    with DFS.from_file(tmp_path / "out.ssd") as dfs:
+        assert dfs.path("d.zork1").read_bytes() == z_code(3) and dfs.path("d.title").exists()
 
 
-def test_template_keeps_a_url_s_file_beside_it(tmp_path, monkeypatch):
+def test_make_fetches_a_url_once(tmp_path, monkeypatch):
     (tmp_path / "zork1.z3").write_bytes(z_code(3))
-    game_dirpath = tmp_path / "zork"
-    result = run(["template", (tmp_path / "zork1.z3").as_uri(), "--keep", "-o", game_dirpath / "game.toml"],
-                 monkeypatch=monkeypatch)
+    story_url = (tmp_path / "zork1.z3").as_uri()
+    result = run([story_url, "--no-input", "-o", tmp_path / "a.ssd", "--preview"],
+                 monkeypatch=monkeypatch, cwd=tmp_path)
     assert result.exit_code == 0, result.output
-    assert tomllib.loads((game_dirpath / "game.toml").read_text())["story"] == "zork1.z3"
-    assert sorted(path.name for path in game_dirpath.iterdir()) == ["game.toml", "zork1.z3"]
+    assert f"fetched {story_url}" in result.output
+    assert (tmp_path / "zork1-preview.png").exists() is False      # no picture, no preview
+    (tmp_path / "zork1.z3").unlink()
+    result = run([story_url, "--no-input", "-o", tmp_path / "b.ssd"], monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code == 0 and "fetched" not in result.output, result.output
+    assert (tmp_path / "a.ssd").read_bytes() == (tmp_path / "b.ssd").read_bytes()
+
+
+def test_make_cannot_fetch(tmp_path, monkeypatch):
+    result = run([(tmp_path / "missing.z3").as_uri(), "--no-input", "-o", tmp_path / "a.ssd"],
+                 monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code != 0 and "cannot fetch" in result.output, result.output
+    assert not (tmp_path / "a.ssd").exists()
 
 
 @pytest.mark.parametrize("make_args, message", [

@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/SameGame.z5
 story = "SameGame.z5"
 name = "samegam"
 title = "SAMEGAME"
@@ -7,4 +8,3 @@ save-note = "SameGame is played with the cursor keys and RETURN. It keeps its hi
 
 [catalogue]
 name = "SameGame"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/SameGame.z5"

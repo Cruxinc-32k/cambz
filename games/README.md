@@ -2,28 +2,23 @@
 
 Each folder here is one of the games CambZ is published with. The build
 (`tools/make-discs.sh games`) makes each folder into a disc, `FOLDER-VERSION.ssd`,
-or `.dsd` for a game too big for one side. The games' zip for an Econet file
-server (`tools/make-discs.sh archives`) holds them all, and the README lists
-them (`tools/generate_readme.py`).
+or `.dsd` for a game too big for one side, which `cambz-disc` works out. The
+games' zip for an Econet file server (`tools/make-discs.sh archives`) holds them
+all, and the README lists them (`tools/generate_readme.py`).
 
 To add a game, make a folder named for its disc, in lower-case letters, digits,
-`-` and `_`, holding:
+`-` and `_`, holding `game.toml`, which says how to make the disc. The story and
+the picture to show while it loads, if it is to have one, are each a file in the
+folder or a URL.
 
-- the story file: `.z3`, `.z5` or another version from 1 to 5, or a `.zblorb`;
-- a picture to show while it loads, if it is to have one;
-- `game.toml`, which says what to do with them.
+`cambz-disc template` writes a `game.toml` to start from, given the story, a
+file or a URL, and if you like `--art` and the picture, a file or a URL. It
+fills in what it can from the story, and from the picture beside a story file,
+and lists the other options, commented out, each with what it does. Edit it:
+check the title and the `[catalogue]` name, and give the author and the year if
+the story did not.
 
-`cambz-disc template games/lighthouse/lighthouse.z5` writes a `game.toml` to
-start from. It fills in what it can from the story and from the picture beside
-it, and lists the other options, commented out, each with what it does. The
-story may be a URL, and so may the picture, given with `--art`: run in the
-game's folder, `cambz-disc template https://example.org/games/lighthouse.z5
---art https://example.org/games/keeper.jpg` fetches both into `downloads/` and
-fills in `story-url` and `art-url`, so that the build fetches them, and the
-repository need not keep them. With `--keep`, it fetches them into the folder
-itself instead, to be committed, and still records the URLs. Edit
-it: check the title and the `[catalogue]` name, and give the author and the
-year. Here it might become:
+With files, the folder might be:
 
 ```
 games/lighthouse/
@@ -45,6 +40,22 @@ about = "It may be given away, but not sold."
 name = "The Lighthouse"
 ```
 
+With URLs, the folder holds only `game.toml`, made in it with
+`cambz-disc template https://example.org/games/lighthouse.z5 --art
+https://example.org/games/keeper.jpg`:
+
+```toml
+story = "https://example.org/games/lighthouse.z5"
+art = "https://example.org/games/keeper.jpg"
+name = "lightho"
+title = "THE LIGHTHOUSE"
+author = "A. N. Author"
+year = 2026
+
+[catalogue]
+name = "The Lighthouse"
+```
+
 Then `tools/make-discs.sh games` makes `dist/lighthouse-VERSION.ssd`. To try the
 disc first, run `cambz-disc --options games/lighthouse/game.toml`. It asks for
 nothing `game.toml` gives, so add `--preview` to see the picture, and
@@ -54,20 +65,21 @@ nothing `game.toml` gives, so add `--preview` to see the picture, and
 
 Apart from `[catalogue]`, `game.toml` holds options for `cambz-disc`. Each key
 is a long option without its `--`, such as `author` for `--author` or
-`save-note` for `--save-note`, and `story` is the story file. Files are named
-from the game's folder. A flag is `true` or `false`: `invert = true`, or for
-`--saves`/`--no-saves`, `saves = false`. `cambz-disc make --help` lists the options.
+`save-note` for `--save-note`, and `story` is the story. Files are named from
+the game's folder. A flag is `true` or `false`: `invert = true`, or for
+`--saves`/`--no-saves`, `saves = false`. `cambz-disc make --help` lists the
+options.
 
 | key | |
 |---|---|
-| `story` | the story file (required) |
+| `story` | the story, a file or a URL (required) |
 | `name` | its name on the disc, `NAME-dat`: at most 7 lower-case letters and digits (required) |
 | `title` | its title, for the readme and the installer (required) |
 | `disc-title` | the disc's title, if not the title: at most 12 characters |
 | `author`, `year` | for the readme |
 | `about` | a sentence or two for the readme, such as the terms on which the game may be copied |
 | `saves`, `save-note` | `saves = false` for a game that cannot be saved; `save-note`, the readme's words about saving, in place of the usual ones |
-| `art` | the picture, in any common format; without it a Blorb's cover is used, or CambZ's own picture |
+| `art` | the picture, a file or a URL, in any common format; without it a Blorb's cover is used, or CambZ's own picture |
 | `dither`, `fit`, `align`, `crop`, `invert` | how the picture is made black and white and fitted to the screen |
 
 `[catalogue]` is for the build, and `cambz-disc` ignores it:
@@ -75,36 +87,24 @@ from the game's folder. A flag is `true` or `false`: `invert = true`, or for
 | key | |
 |---|---|
 | `name` | the game's name in the README, such as `Déjà Vu` (required) |
-| `double-sided` | `true` for a game too big for one side of a floppy. Its disc is a `.dsd`, and the README says it must be installed. `cambz-disc` says when a story needs it, and the build stops if it is wrong. |
-| `story-url` | where the story came from: `tools/fetch-stories.sh` fetches it from there if it is missing |
-| `art-url` | where the picture came from, which `tools/fetch-stories.sh` fetches in the same way, to the file `art` names |
 
-The story and the picture are each either kept in the game's folder, committed
-with the rest, as the games here are, or fetched. With a `story-url`,
-`tools/fetch-stories.sh` fetches a missing story to where `story` says, and with
-an `art-url`, a missing picture to where `art` says. git ignores `downloads/` in
-a game's folder, so a file to be fetched rather than kept goes there:
+## Stories and pictures from URLs
 
-```toml
-story = "downloads/lighthouse.z5"
-art = "downloads/keeper.jpg"
+`tools/fetch-stories.sh` fetches each story and picture given as a URL into the
+build's cache, `build/downloads/`, where `cambz-disc` finds them; it fetches a
+file only once. If a file cannot be fetched, `fetch-stories.sh` warns, and the
+build leaves the game out, with a warning, rather than stopping. A game whose
+picture is missing is left out too, rather than shown with CambZ's own. A strict
+build stops instead, so that a release has every game the README lists. GitHub
+Actions' build is strict, because it sets `CI=true`, and `CAMBZ_STRICT=1` makes
+any build strict.
 
-[catalogue]
-name = "The Lighthouse"
-story-url = "https://example.org/games/lighthouse.z5"
-art-url = "https://example.org/games/keeper.jpg"
-```
+The games here keep their stories and pictures in their folders, and each
+`game.toml` says in a comment where its story came from, on the IF Archive.
 
-If a file cannot be fetched, `fetch-stories.sh` warns, and the build leaves
-the game out, with a warning, rather than stopping; a game whose picture is
-missing is left out too, rather than shown with CambZ's own. A strict build
-stops instead, so that a release has every game the README lists: GitHub
-Actions' is strict (it sets `CI=true`), and `CAMBZ_STRICT=1` makes any build so.
-
-Either way the story and the picture go into the release, so every game here
-must be one its author allows to be given away, and its picture one that may be
-given away with it. The games here give the `story-url` they came from, on the
-IF Archive, though the repository keeps them.
+Every story and picture, file or URL, goes into the release, so every game here
+must be one its author allows to be given away, with a picture that may be given
+away with it.
 
 ## Games of your own
 

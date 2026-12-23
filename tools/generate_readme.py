@@ -39,7 +39,9 @@ def readme():
         autoescape=False,
     )
     template = environment.get_template(TEMPLATE_FILEPATH.name)
-    return template.render(games=games.games(), version=version(), disc_version=version().replace(".", "_"))
+    # Whether each is double-sided, which cambz-disc works out from the story
+    found = [{**game, "double_sided": games.double_sided(game)} for game in games.games()]
+    return template.render(games=found, version=version(), disc_version=version().replace(".", "_"))
 
 
 def main(argv):

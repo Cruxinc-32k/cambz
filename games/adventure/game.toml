@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/advent.z3
 story = "advent.z3"
 art = "advent.png"
 dither = "threshold"
@@ -9,4 +10,3 @@ about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 
 [catalogue]
 name = "Adventure"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"

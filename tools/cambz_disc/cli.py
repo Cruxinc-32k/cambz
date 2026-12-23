@@ -2,13 +2,14 @@
 
     cambz-disc STORY [--art PICTURE] [options]     (cambz-disc make)
     cambz-disc --options game.toml [options]
-    cambz-disc template STORY|URL [--art PICTURE|URL]   write game.toml
+    cambz-disc template STORY [--art PICTURE]      write a game.toml to start from
 
 Anything not given as an option is asked for, with a default from the story,
 unless --no-input is given or the input is not a terminal: then the defaults
-are taken. A Blorb gives the story, its cover and its details. --options
-reads options from a file, as the build does for each game in games/, and
-template writes one to start from.
+are taken. A Blorb gives the story, its cover and its details. The story and
+the picture may each be a file or a URL, which is fetched into a cache
+(cambz_disc/fetch.py). --options reads options from a file, as the build does
+for each game in games/, and template writes one to start from.
 """
 import pathlib
 import sys
@@ -49,6 +50,7 @@ PREVIEW_DEFAULT = "STORY-preview.png"
 
 # The keys of an options file that are not the options' own names: the story,
 # and the options that name files, which are found from the file's folder
+# (unless they are URLs)
 OPTIONS_PARAMETERS = {"story": "story_filepath", "art": "art_filepath",
                       "preview": "preview_filepath", "output": "output_filepath"}
 OPTIONS_PATHS = set(OPTIONS_PARAMETERS)
@@ -78,7 +80,7 @@ def read_options(options_filepath, parameter_names):
         if name not in parameter_names or name in ("options", "no_input", "force"):
             raise click.BadParameter(f"{options_filepath} has {key}, which is not one of the options",
                                      param_hint="--options")
-        if option in OPTIONS_PATHS and isinstance(value, str):
+        if option in OPTIONS_PATHS and isinstance(value, str) and not fetching.is_url(value):
             value = str(options_filepath.parent / value)
         defaults[name] = value
     return defaults
@@ -89,6 +91,29 @@ def load_options(ctx, param, options_filepath):
     if options_filepath is not None:
         names = {parameter.name for parameter in ctx.command.params}
         ctx.default_map = {**(ctx.default_map or {}), **read_options(options_filepath, names)}
+
+
+class Source(click.ParamType):
+    """A file, or a URL, whose file is fetched into the cache: either way, its path."""
+    name = "file or URL"
+
+    def convert(self, value, param, ctx):
+        if isinstance(value, pathlib.Path):
+            value = str(value)
+        if fetching.is_url(value):
+            try:
+                return fetching.cached(value, echo=lambda text: click.echo(text, err=True))
+            except fetching.FetchError as error:
+                self.fail(str(error), param, ctx)
+        filepath = pathlib.Path(value)
+        if not filepath.is_file():
+            self.fail(f"{value} is not a file or a URL", param, ctx)
+        return filepath
+
+
+def from_cache(filepath):
+    """Whether a file is one fetched into the cache."""
+    return fetching.cache_dirpath().resolve() in filepath.resolve().parents
 
 
 class DefaultGroup(click.Group):
@@ -114,15 +139,15 @@ def main():
 
 
 @main.command(context_settings=CONTEXT_SETTINGS)
-@click.argument("story_filepath", metavar="STORY",
-                type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@click.argument("story_filepath", metavar="STORY", type=Source())
 @click.option("--options", "options_filepath", metavar="FILE", is_eager=True, expose_value=False,
               type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path), callback=load_options,
               help="Read options from FILE, a TOML file such as games/adventure/game.toml: each key a "
                    "long option without --, such as author or save-note, and story for STORY. Files "
-                   "it names are found from its folder. Options given here too win.")
-@click.option("--art", "art_filepath", type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path),
-              help="The picture to show while the story loads: in any common format, such as JPEG or PNG. "
+                   "it names are found from its folder, and may be URLs. Options given here too win.")
+@click.option("--art", "art_filepath", metavar="PICTURE", type=Source(),
+              help="The picture to show while the story loads, a file or a URL: in any common format, "
+                   "such as JPEG or PNG. "
                    "Without it, if STORY is a Blorb (.zblorb) with a cover picture, the cover is used.")
 @click.option("--no-art", is_flag=True, help="No picture: CambZ shows its own.")
 @click.option("--name", help="The story's name on the disc, NAME-dat: at most 7 lower-case letters and digits.")
@@ -150,7 +175,9 @@ def main():
               help="Also write the picture as the screen shows it, as a PNG, to look at: "
                    "to FILE, or without one to STORY-preview.png.")
 @click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
-              help="The disc image to write. [default: NAME.ssd]")
+              help="The disc image to write: NAME.ssd, or NAME.dsd for a story too big for one side, "
+                   "which cambz-disc works out. Without .ssd or .dsd, it adds the right one. "
+                   "[default: NAME.ssd or NAME.dsd]")
 @click.option("--force", is_flag=True, help="Replace the disc image if it is there already.")
 @click.option("--no-input", is_flag=True, help="Ask nothing: take the defaults.")
 def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
@@ -159,7 +186,9 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
 
     The disc holds the story, its picture, an installer for a hard disc or a
     file server, and a readme. STORY is Z-code, versions 1 to 5 (.z3, .z5,
-    .dat), or a Blorb (.zblorb), which can bring its cover and details.
+    .dat), or a Blorb (.zblorb), which can bring its cover and details. It
+    may be a file or a URL, such as one on the IF Archive, and so may the
+    picture: a URL's file is fetched, once, into a cache.
     """
     try:
         story = stories.read_story(story_filepath)
@@ -167,7 +196,9 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
         raise click.ClickException(str(error))
     report_story(story, story_filepath)
     if preview_filepath == pathlib.Path(PREVIEW_DEFAULT):
-        preview_filepath = story_filepath.with_name(f"{story_filepath.stem}-preview.png")
+        # Beside the story, or for a story fetched, in the current folder
+        preview_dirpath = pathlib.Path() if from_cache(story_filepath) else story_filepath.parent
+        preview_filepath = preview_dirpath / f"{story_filepath.stem}-preview.png"
     picture_file = make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert,
                                 preview_filepath)
     interactive = not no_input and terminal()
@@ -184,11 +215,10 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
     if save_note is None:
         if saves is None:
             saves = click.confirm("Can the game be saved?", default=True) if interactive else True
-        save_note = disc.SAVE_NOTE if saves else f"{title} has no save or restore."
+        save_note = default_save_note(saves, title)
 
     # Too big for one side with the rest: in two parts on a double-sided disc
-    split = disc.needs_split(story.code, picture_file, disc.readme(name, title, save_note),
-                             disc.installer(name, title, picture_file is not None))
+    split = needs_two_sides(story, picture_file, name, title, save_note)
     if split:
         click.echo(f"{story_filepath.name} is too big for one side of a disc: it goes in two parts "
                    f"on a double-sided disc, to be installed")
@@ -216,6 +246,8 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
     extension = ".dsd" if split else ".ssd"
     if output_filepath is None:
         output_filepath = pathlib.Path(f"{name}{extension}")
+    elif output_filepath.suffix.lower() not in (".ssd", ".dsd"):
+        output_filepath = output_filepath.with_name(output_filepath.name + extension)
     elif output_filepath.suffix.lower() != extension:
         kind = "a double-sided disc" if split else "a single-sided disc"
         raise click.ClickException(f"the game goes on {kind}, so its image ends {extension}, "
@@ -258,20 +290,6 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                    f"set dir dfs::1, then dfs::0.cambz {name}-dat")
 
 
-def fetched(url, dirpath, what):
-    """The file a URL names, fetched into dirpath unless it is there already."""
-    try:
-        filepath = dirpath / fetching.url_filename(url)
-        if filepath.is_file():
-            click.echo(f"{what}: {filepath}, there already")
-        else:
-            fetching.fetch(url, filepath)
-            click.echo(f"{what}: fetched {filepath}")
-    except fetching.FetchError as error:
-        raise click.ClickException(str(error))
-    return filepath
-
-
 @main.command(context_settings=CONTEXT_SETTINGS)
 @click.argument("story_source", metavar="STORY")
 @click.option("--art", "art_source", metavar="PICTURE",
@@ -280,60 +298,41 @@ def fetched(url, dirpath, what):
               path_type=pathlib.Path),
               help="The file to write, or - for the screen. [default: game.toml beside a story "
                    "file, or in the current folder for a URL]")
-@click.option("--keep", is_flag=True,
-              help="Fetch a URL's file beside game.toml, to be kept with it, not into downloads/.")
 @click.option("--force", is_flag=True, help="Replace game.toml if it is there already.")
-def template(story_source, art_source, output_filepath, keep, force):
+def template(story_source, art_source, output_filepath, force):
     """Write a game.toml for STORY, to edit and give to cambz-disc --options.
 
-    STORY is a story file, or a URL, such as one on the IF Archive. A URL's
-    story is fetched into downloads/ beside game.toml, which git ignores in
-    CambZ's games/, and game.toml gives the URL as story-url, from which the
-    build fetches it again when it is missing; with --keep it is fetched
-    beside game.toml, to be kept with it. --art may be a URL too (art-url).
+    STORY is a story file or a URL, such as one on the IF Archive, and so is
+    the picture, --art. A URL goes into game.toml as it is, for cambz-disc to
+    fetch when it makes the disc; it is fetched now, into the cache, only to
+    read what the story says of itself.
 
     What the story gives is filled in: the name on the disc and the title from
     its file name, or from a Blorb, with its author, year and headline; and a
     picture beside a story file, if there is just one, as art. The other
     options are there commented out, each with what it does. In CambZ's
     repository, put game.toml, with the story and the picture if they are
-    kept, in a folder of games/, and the build makes the disc.
+    files, in a folder of games/, and the build makes the disc.
     """
     to_screen = output_filepath == pathlib.Path("-")
     story_url = story_source if fetching.is_url(story_source) else None
-    if story_url:
-        base_dirpath = output_filepath.parent if output_filepath and not to_screen else pathlib.Path()
-    else:
-        story_filepath = pathlib.Path(story_source)
-        if not story_filepath.is_file():
-            raise click.BadParameter(f"{story_source} is not a file or a URL", param_hint="STORY")
-        base_dirpath = output_filepath.parent if output_filepath and not to_screen else story_filepath.parent
+    story_filepath = Source().convert(story_source, None, None)
     if output_filepath is None:
-        output_filepath = base_dirpath / "game.toml"
+        output_filepath = (pathlib.Path() if story_url else story_filepath.parent) / "game.toml"
     if not to_screen and output_filepath.exists() and not force:
         raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
-    fetch_dirpath = base_dirpath if keep else base_dirpath / "downloads"
-    if story_url:
-        story_filepath = fetched(story_url, fetch_dirpath, "story")
     try:
         story = stories.read_story(story_filepath)
     except (OSError, stories.StoryError) as error:
         raise click.ClickException(str(error))
-
-    art_url = art_source if art_source and fetching.is_url(art_source) else None
-    art_filepath = None
-    if art_url:
-        art_filepath = fetched(art_url, fetch_dirpath, "picture")
-    elif art_source:
-        art_filepath = pathlib.Path(art_source)
-        if not art_filepath.is_file():
-            raise click.BadParameter(f"{art_source} is not a file or a URL", param_hint="--art")
+    art_url = art_source if fetching.is_url(art_source) else None
+    art_filepath = Source().convert(art_source, None, None) if art_source else None
     if art_filepath:
         try:
             with Image.open(art_filepath) as image:
                 image.verify()
         except (OSError, UnidentifiedImageError) as error:
-            raise click.ClickException(f"cannot read the picture {art_filepath}: {error}")
+            raise click.ClickException(f"cannot read the picture {art_source}: {error}")
 
     text = templates.template(story_filepath, story, None if to_screen else output_filepath, make.params,
                               art_filepath=art_filepath, story_url=story_url, art_url=art_url,
@@ -350,6 +349,38 @@ def template(story_source, art_source, output_filepath, keep, force):
     click.echo(f"made {output_filepath}: edit it, then cambz-disc --options {output_filepath}")
 
 
+def default_save_note(saves, title):
+    return disc.SAVE_NOTE if saves else f"{title} has no save or restore."
+
+
+def needs_two_sides(story, picture_file, name, title, save_note):
+    """Whether the story is too big for one side with the rest, and so goes on a
+    double-sided disc. The readme here is the shortest it can be."""
+    return disc.needs_split(story.code, picture_file, disc.readme(name, title, save_note),
+                            disc.installer(name, title, picture_file is not None))
+
+
+def double_sided(options_filepath):
+    """Whether cambz-disc --options FILE --no-input makes a double-sided disc,
+    for CambZ's build, which names the disc before it is made: the story and
+    the picture, files or URLs, are read as make reads them, and the defaults
+    taken for what the file does not give."""
+    try:
+        with make.make_context("make", ["--options", str(options_filepath), "--no-input"]) as ctx:
+            options = ctx.params
+        story = stories.read_story(options["story_filepath"])
+    except (click.ClickException, OSError, stories.StoryError) as error:
+        raise disc.DiscError(f"{options_filepath}: {getattr(error, 'message', None) or error}") from error
+    picture_file = make_picture(story, options["art_filepath"], options["no_art"], options["dither"],
+                                options["fit"], options["align"], options["crop"], options["invert"],
+                                None, echo=None)
+    stem = options["story_filepath"].stem
+    name = options["name"] or disc.default_name(stem)
+    title = options["title"] or story.title or disc.default_title(stem)
+    save_note = options["save_note"] or default_save_note(options["saves"] is not False, title)
+    return needs_two_sides(story, picture_file, name, title, save_note)
+
+
 def report_story(story, story_filepath):
     click.echo(f"{story_filepath.name}: version {story.version}, release {story.release}, "
                f"serial {story.serial}, {len(story.code):,} bytes")
@@ -362,8 +393,10 @@ def report_story(story, story_filepath):
         click.secho("  its checksum is wrong: the story may be damaged", fg="yellow", err=True)
 
 
-def make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert, preview_filepath):
-    """title-dat, from --art or the Blorb's cover, or None."""
+def make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert, preview_filepath,
+                 echo=click.echo):
+    """title-dat, from --art or the Blorb's cover, or None. echo None says nothing."""
+    echo = echo or (lambda text: None)
     if no_art:
         return None
     try:
@@ -384,12 +417,12 @@ def make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert, 
             raise click.BadParameter(str(error), param_hint="--crop")
     screen, used = picture.screen_image(image, dither, fit, invert, box, align)
     data, codes, packed = picture.title_file(screen)
-    click.echo(f"picture: {source}, {image.width} by {image.height}, made 1-bit by {used}: "
-               f"{codes:,} bytes of VDU codes in {packed:,}")
+    echo(f"picture: {source}, {image.width} by {image.height}, made 1-bit by {used}: "
+         f"{codes:,} bytes of VDU codes in {packed:,}")
     if preview_filepath:
         try:
             picture.preview(screen).save(preview_filepath)
         except (OSError, ValueError) as error:
             raise click.ClickException(f"cannot write the preview {preview_filepath}: {error}")
-        click.echo(f"preview: {preview_filepath}")
+        echo(f"preview: {preview_filepath}")
     return data

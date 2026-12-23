@@ -264,18 +264,32 @@ shape. The disc is made as well, so try `--dither`, `--fit` and `--crop` with
 ### Big games
 
 A story too big for one side of a disc, about 200 KB, such as Christminster,
-goes in two parts on the two sides of a double-sided disc, `NAME.dsd`. It is
-played once installed: its `install` joins the parts on the hard disc or file
-server.
+goes in two parts on the two sides of a double-sided disc, `NAME.dsd`, which
+`cambz-disc` works out for itself. It is played once installed: its `install`
+joins the parts on the hard disc or file server. Given `-o` without `.ssd` or
+`.dsd`, `cambz-disc` adds the one the disc needs.
+
+### Stories and pictures from URLs
+
+The story may be a URL rather than a file, such as one on the IF Archive, and
+so may `--art`, the picture. `cambz-disc` fetches the file into a cache the
+first time, and finds it there after: `~/Library/Caches/cambz-disc` on a Mac,
+`~/.cache/cambz-disc` on Linux, or `$CAMBZ_DISC_CACHE`.
+
+```
+$ cambz-disc https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb --no-input
+```
 
 ### Options from a file
 
 `--options FILE` reads the options from a TOML file, so that a disc can be made
 again without typing them. Each key is a long option without its `--`, and
-`story` is the story file; files are named from the options file's folder.
-Adventure's, `games/adventure/game.toml`, holds the answers typed above:
+`story` is the story; files are named from the options file's folder, and the
+story and the picture may be URLs. Adventure's, `games/adventure/game.toml`,
+holds the answers typed above:
 
 ```toml
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/advent.z3
 story = "advent.z3"
 art = "advent.png"
 dither = "threshold"
@@ -287,48 +301,52 @@ about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 
 [catalogue]
 name = "Adventure"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
 ```
 
 `cambz-disc --options games/adventure/game.toml` makes the disc and asks
 nothing. An option given on the command line as well wins over the file's.
 `cambz-disc` ignores the `[catalogue]` table, which is for the build.
 
-`cambz-disc template STORY` writes a `game.toml` beside the story to start from
-(`-o FILE` puts it elsewhere, and `-o -` on the screen). It fills in what the
-story gives: the name on the disc and the title, from the file's name or from a
-Blorb, with a Blorb's author, year and headline, and the picture beside the
-story, if there is just one. Every other option is there too, commented out,
-with what it does. Edit it, then make the disc with `--options`.
-
-The story may be a URL instead, and so may `--art`, the picture. A URL's file is
-fetched into `downloads/` beside `game.toml`, and `game.toml` gives the URL as
-`story-url` or `art-url`, from which the build fetches it again if it goes
-missing; with `--keep` the file is fetched beside `game.toml`, to be kept with
-it. For Glass, from the IF Archive, in a new folder of `games/`:
+`cambz-disc template STORY` writes a `game.toml` to start from. It fills in what
+the story gives: the name on the disc and the title, from the file's name or
+from a Blorb, with a Blorb's author, year and headline, and the picture beside
+the story, if there is just one. Every other option is there too, commented
+out, with what it does. Edit it, then make the disc with `--options`. STORY and
+`--art` may be URLs, which go into `game.toml` as they are: the template fetches
+the story only to read it. `game.toml` goes beside a story file, or for a URL,
+in the current folder (`-o FILE` puts it elsewhere, and `-o -` on the screen).
+For Glass, in a new folder of `games/`:
 
 ```
-$ cd games/glass
+$ mkdir games/glass && cd games/glass
 $ cambz-disc template https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
-story: fetched downloads/Glass.zblorb
 made game.toml: edit it, then cambz-disc --options game.toml
+$ grep -v '^#' game.toml | grep .
+story = "https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb"
+name = "glass"
+title = "Glass"
+author = "Emily Short"
+year = 2006
+about = "A fractured fairy tale"
+saves = true
+[catalogue]
+name = "Glass"
 ```
 
 ### Adding a game to the release
 
 Each game in the release is a folder in [`games/`](games/README.md), named for
-its disc, holding `game.toml`, its story and its picture, if it has one. To add
-one, put the story and its picture in a new folder, run `cambz-disc template`
-on the story, and edit the `game.toml` it writes; `tools/make-discs.sh games`
-then makes its disc, and the games' zip and this
-README take it in. Its `[catalogue]` gives its name in this README, says whether
-it is double-sided, and may give the `story-url` and `art-url` the story and
-the picture came from. A file with a url need not be kept in the repository:
-`tools/fetch-stories.sh` fetches it if it is missing, and if `story` or `art`
-puts it in `downloads/`, git ignores it there. A game whose story or picture
+its disc, holding `game.toml`, and its story and its picture unless they are
+URLs. To add one, run `cambz-disc template` on the story, a file in the new
+folder or a URL, and edit the `game.toml` it writes; `tools/make-discs.sh games`
+then makes its disc, and the games' zip and this README take it in. Its
+`[catalogue]` gives its name in this README. [games/README.md](games/README.md)
+lists the keys.
+
+The build fetches the stories and pictures that are URLs into
+`build/downloads/` (`tools/fetch-stories.sh`). A game whose story or picture
 cannot be fetched is left out of the build with a warning, except on GitHub
 Actions, or with `CAMBZ_STRICT=1`, where it stops the build.
-[games/README.md](games/README.md) lists the keys.
 
 A game here goes into the release, so it must be one its author allows to be
 given away. A game you may only play goes in `games-local/`, in the same form.

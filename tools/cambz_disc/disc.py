@@ -291,3 +291,27 @@ def make_disc(output_filepath, name, disc_title, code, picture, readme_lines, in
     finally:
         partial_filepath.unlink(missing_ok=True)
     return free
+
+
+def read_disc(filepath, name):
+    """A game's disc read back: (its story's Z-code, its picture or None).
+
+    The disc is .ssd, or .dsd for a story in two parts, as make_disc writes
+    them. The layout is given, not guessed: a single-sided 80-track image is
+    the size of a double-sided 40-track one, and oaknut's disc command, which
+    guesses, can read a nearly empty .ssd as the other (2026-12, oaknut-disc
+    16.1.2).
+    """
+    split = filepath.suffix.lower() == ".dsd"
+    disc_format = ACORN_DFS_80T_DOUBLE_SIDED_INTERLEAVED if split else ACORN_DFS_80T_SINGLE_SIDED
+    try:
+        with DFS.from_file(filepath, disc_format, side=0) as disc:
+            code = disc.path(f"d.{PARTS[0] if split else name}").read_bytes()
+            title_path = disc.path("d.title")
+            picture = title_path.read_bytes() if title_path.exists() else None
+        if split:
+            with DFS.from_file(filepath, disc_format, side=1) as disc:
+                code += disc.path(f"d.{PARTS[1]}").read_bytes()
+    except (DFSError, OSError) as error:
+        raise DiscError(f"cannot read {filepath}: {error}") from error
+    return code, picture

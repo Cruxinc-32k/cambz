@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/catseye.z3
 story = "catseye.z3"
 art = "catseye.png"
 dither = "threshold"
@@ -9,4 +10,3 @@ save-note = "Cat's Eye is a short game, with no save or restore."
 
 [catalogue]
 name = "Cat's Eye"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/catseye.z3"

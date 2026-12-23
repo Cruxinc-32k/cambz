@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/Zokoban.z5
 story = "Zokoban.z5"
 name = "zokoban"
 title = "ZOKOBAN"
@@ -7,4 +8,3 @@ save-note = "Zokoban is played with single keys, listed at the top of the screen
 
 [catalogue]
 name = "Zokoban"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/Zokoban.z5"

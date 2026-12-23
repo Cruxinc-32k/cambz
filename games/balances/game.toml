@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/Balances.z5
 story = "Balances.z5"
 name = "balance"
 title = "BALANCES"
@@ -6,4 +7,3 @@ year = 1996
 
 [catalogue]
 name = "Balances"
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/Balances.z5"

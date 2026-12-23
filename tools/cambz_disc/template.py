@@ -11,14 +11,15 @@ from cambz_disc import disc
 # Pictures cambz-disc can read, for a picture beside the story
 PICTURE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff"}
 
-STORY_HELP = "The story file: Z-code, versions 1 to 5 (.z3, .z5, .dat), or a Blorb (.zblorb)."
+STORY_HELP = ("The story, a file or a URL: Z-code, versions 1 to 5 (.z3, .z5, .dat), or a "
+              "Blorb (.zblorb).")
 
 HEADER = """\
 # The game's disc, for CambZ on Panos: cambz-disc --options {filename} makes it.
 # Each key is one of cambz-disc's long options without its --; cambz-disc make
-# --help lists them. Files are named from this file's folder. A key commented
-# out (#) is left to cambz-disc, which asks for it, or takes its default with
-# --no-input."""
+# --help lists them. Files are named from this file's folder, or may be URLs,
+# which cambz-disc fetches. A key commented out (#) is left to cambz-disc,
+# which asks for it, or takes its default with --no-input."""
 
 CATALOGUE = """\
 # For CambZ's build, when this file is games/GAME/game.toml (GAME being the
@@ -51,7 +52,8 @@ def template(story_filepath, story, output_filepath, parameters, art_filepath=No
 
     art_filepath is the picture, if one was given; otherwise, with
     pictures_beside, the one picture beside the story is. story_url and
-    art_url are where they were fetched from.
+    art_url, if they were URLs, are what game.toml gives for them, rather
+    than the files fetched from them.
     """
     base_dirpath = (output_filepath.parent if output_filepath else pathlib.Path.cwd()).resolve()
 
@@ -63,7 +65,7 @@ def template(story_filepath, story, output_filepath, parameters, art_filepath=No
     year = int(story.year) if story.year and story.year.isdigit() else story.year
     pictures = [art_filepath] if art_filepath else (
         find_pictures(story_filepath) if pictures_beside else [])
-    art = relative(pictures[0]) if len(pictures) == 1 else None
+    art = art_url or (relative(pictures[0]) if len(pictures) == 1 else None)
     art_note = None
     if len(pictures) > 1:
         art_note = "Pictures beside the story: " + ", ".join(path.name for path in pictures) + "."
@@ -80,7 +82,7 @@ def template(story_filepath, story, output_filepath, parameters, art_filepath=No
 
     # (key, value, whether it is given, a note before it)
     entries = [
-        ("story", relative(story_filepath), True, STORY_HELP),
+        ("story", story_url or relative(story_filepath), True, STORY_HELP),
         ("name", disc.default_name(stem), True, help_texts["name"]),
         ("title", title, True, help_texts["title"]),
         ("disc-title", disc.default_disc_title(title), False, help_texts["disc_title"]),
@@ -101,17 +103,7 @@ def template(story_filepath, story, output_filepath, parameters, art_filepath=No
     for key, value, given, note in entries:
         lines += ["", comment(note), f"{'' if given else '# '}{key} = {quote(value)}"]
 
-    split = disc.needs_split(story.code, None, disc.readme("story", title, disc.SAVE_NOTE),
-                             disc.installer("story", title, False))
     lines += ["", "[catalogue]", CATALOGUE, "",
               "# The game's name in CambZ's README.",
-              f"name = {quote(title)}", "",
-              comment("Whether the story is too big for one side of a floppy, so that its disc is a "
-                      ".dsd. cambz-disc says if it is."),
-              f"{'' if split else '# '}double-sided = true", "",
-              comment("Where the story and the picture came from: tools/fetch-stories.sh fetches "
-                      "either from there if it is missing. To be fetched rather than kept, a file "
-                      "goes in downloads/, which git ignores."),
-              f"{'' if story_url else '# '}story-url = {quote(story_url or 'https://')}",
-              f"{'' if art_url else '# '}art-url = {quote(art_url or 'https://')}"]
+              f"name = {quote(title)}"]
     return "\n".join(lines) + "\n"

@@ -10,6 +10,9 @@ import games  # noqa: E402
 
 from cambz_disc import cli, disc  # noqa: E402
 
+# A version 3 story, enough to pass for one
+STORY = bytes([3]) + bytes(0x11) + b"261221" + bytes(4096 - 0x18)
+
 
 @pytest.mark.parametrize("game", games.games(), ids=lambda game: game["disc"])
 def test_each_game_toml_is_good(game):
@@ -41,7 +44,9 @@ def write_game(dirpath, text):
     ('story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\nsides = 2\n',
      "[catalogue] has sides"),
     ('story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\n'
-     'art-url = "https://example.org/z.png"\n', "art-url needs art"),
+     'story-url = "https://example.org/z.z3"\n', "[catalogue] has story-url"),
+    ('story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\ndouble-sided = true\n',
+     "cambz-disc now works out"),
     ('story = "z.z3\n', "game.toml"),
 ])
 def test_a_bad_game(tmp_path, text, message):
@@ -49,17 +54,29 @@ def test_a_bad_game(tmp_path, text, message):
         games.read_game(write_game(tmp_path / "zork", text))
 
 
-def test_downloads_are_the_files_with_a_url(tmp_path, monkeypatch):
-    write_game(tmp_path / "games" / "kept", 'story = "k.z3"\nname = "kept"\ntitle = "KEPT"\n'
-               '[catalogue]\nname = "Kept"\n')
-    write_game(tmp_path / "games" / "fetched", 'story = "downloads/f.z5"\nart = "downloads/f.jpg"\n'
-               'name = "fetched"\ntitle = "FETCHED"\n[catalogue]\nname = "Fetched"\n'
-               'story-url = "https://example.org/f.z5"\nart-url = "https://example.org/f.jpg"\n')
+def test_a_url_is_fetched_into_the_cache(tmp_path, monkeypatch):
+    (tmp_path / "f.z5").write_bytes(b"\5")
+    (tmp_path / "f.png").write_bytes(b"png")
+    story_url, art_url = (tmp_path / "f.z5").as_uri(), (tmp_path / "f.png").as_uri()
+    game_dirpath = write_game(tmp_path / "games" / "fetched", f'story = "{story_url}"\nart = "{art_url}"\n'
+                              'name = "fetched"\ntitle = "FETCHED"\n[catalogue]\nname = "Fetched"\n')
     monkeypatch.setattr(games, "GAMES_DIRPATH", tmp_path / "games")
     monkeypatch.setattr(games, "LOCAL_GAMES_DIRPATH", tmp_path / "games-local")
-    fetched_dirpath = tmp_path / "games" / "fetched" / "downloads"
-    assert games.downloads().splitlines() == [f"https://example.org/f.z5\t{fetched_dirpath}/f.z5",
-                                              f"https://example.org/f.jpg\t{fetched_dirpath}/f.jpg"]
+    monkeypatch.setenv("CAMBZ_DISC_CACHE", str(tmp_path / "cache"))
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("CAMBZ_STRICT", raising=False)
+    game = games.read_game(game_dirpath)
+    assert games.missing(game) == [story_url, art_url]
+    assert games.fetch(echo=lambda text: None, warn=pytest.fail)
+    assert games.missing(game) == []
+    assert games.story_filepath(game) == tmp_path / "cache" / games.story_filepath(game).parent.name / "f.z5"
+    assert games.story_filepath(game).read_bytes() == b"\5"
+    # One that cannot be fetched
+    write_game(tmp_path / "games" / "gone", f'story = "{(tmp_path / "gone.z5").as_uri()}"\nname = "gone"\n'
+               'title = "GONE"\n[catalogue]\nname = "Gone"\n')
+    warnings = []
+    assert not games.fetch(echo=lambda text: None, warn=warnings.append)
+    assert len(warnings) == 1 and "gone: cannot fetch" in warnings[0]
 
 
 def test_local_games_join_the_others(tmp_path, monkeypatch):
@@ -78,10 +95,10 @@ def test_local_games_join_the_others(tmp_path, monkeypatch):
 def test_a_game_without_its_files_is_left_out(tmp_path, monkeypatch):
     kept = write_game(tmp_path / "games" / "kept", 'story = "k.z3"\nname = "kept"\ntitle = "KEPT"\n'
                       '[catalogue]\nname = "Kept"\n')
-    (kept / "k.z3").write_bytes(b"\3")
+    (kept / "k.z3").write_bytes(STORY)
     nopic = write_game(tmp_path / "games" / "nopic", 'story = "n.z3"\nart = "downloads/n.png"\n'
                        'name = "nopic"\ntitle = "NOPIC"\n[catalogue]\nname = "No picture"\n')
-    (nopic / "n.z3").write_bytes(b"\3")
+    (nopic / "n.z3").write_bytes(STORY)
     write_game(tmp_path / "games" / "gone", 'story = "downloads/g.z5"\nname = "gone"\ntitle = "GONE"\n'
                '[catalogue]\nname = "Gone"\n')
     monkeypatch.setattr(games, "GAMES_DIRPATH", tmp_path / "games")

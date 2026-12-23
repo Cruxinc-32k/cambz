@@ -1,3 +1,4 @@
+# The story is from https://www.ifarchive.org/if-archive/games/zcode/photopia.z5
 story = "photopia.z5"
 name = "photopi"
 title = "PHOTOPIA"
@@ -6,5 +7,3 @@ year = 2012
 
 [catalogue]
 name = "Photopia"
-double-sided = true
-story-url = "https://www.ifarchive.org/if-archive/games/zcode/photopia.z5"
