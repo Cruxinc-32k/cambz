@@ -64,24 +64,29 @@ from the game's folder. A flag is `true` or `false`: `invert = true`, or for
 |---|---|
 | `name` | the game's name in the README, such as `Déjà Vu` (required) |
 | `double-sided` | `true` for a game too big for one side of a floppy. Its disc is a `.dsd`, and the README says it must be installed. `cambz-disc` says when a story needs it, and the build stops if it is wrong. |
-| `url` | where the story came from: `tools/fetch-stories.sh` fetches it from there if it is missing |
+| `story-url` | where the story came from: `tools/fetch-stories.sh` fetches it from there if it is missing |
+| `art-url` | where the picture came from, which `tools/fetch-stories.sh` fetches in the same way, to the file `art` names |
 
-A story is either kept in the game's folder, committed with the rest, as the
-games here are, or fetched: with a `url`, `tools/fetch-stories.sh` fetches a
-missing story to where `story` says. git ignores `downloads/` in a game's folder,
-so a story to be fetched rather than kept goes there:
+The story and the picture are each either kept in the game's folder, committed
+with the rest, as the games here are, or fetched. With a `story-url`,
+`tools/fetch-stories.sh` fetches a missing story to where `story` says, and with
+an `art-url`, a missing picture to where `art` says. git ignores `downloads/` in
+a game's folder, so a file to be fetched rather than kept goes there:
 
 ```toml
 story = "downloads/lighthouse.z5"
+art = "downloads/keeper.jpg"
 
 [catalogue]
 name = "The Lighthouse"
-url = "https://example.org/games/lighthouse.z5"
+story-url = "https://example.org/games/lighthouse.z5"
+art-url = "https://example.org/games/keeper.jpg"
 ```
 
-Either way the story goes into the release, so every game here must be one its
-author allows to be given away. The games here give the `url` they came from,
-on the IF Archive, though the repository keeps them.
+Either way the story and the picture go into the release, so every game here
+must be one its author allows to be given away, and its picture one that may be
+given away with it. The games here give the `story-url` they came from, on the
+IF Archive, though the repository keeps them.
 
 ## Games of your own
 

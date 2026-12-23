@@ -9,4 +9,4 @@ about = "Type help licence in the game for the terms on which it may be copied."
 [catalogue]
 name = "Christminster"
 double-sided = true
-url = "https://www.ifarchive.org/if-archive/games/zcode/minster.z5"
+story-url = "https://www.ifarchive.org/if-archive/games/zcode/minster.z5"

@@ -2,8 +2,9 @@
 
     python tools/games.py shell        the shell function each_game, for
                                        tools/make-discs.sh to eval
-    python tools/games.py downloads    each story with a url: the url and where
-                                       the story goes, a tab between, for
+    python tools/games.py downloads    each story and picture with a url
+                                       (story-url, art-url): the url and where
+                                       the file goes, a tab between, for
                                        tools/fetch-stories.sh to fetch those
                                        not there
 
@@ -35,7 +36,7 @@ GAME_FILENAME = "game.toml"
 
 # The keys each_game passes on, for the zip's list of games
 README_OPTIONS = ("disc-title", "author", "year", "about", "save-note")
-CATALOGUE_KEYS = {"name", "double-sided", "url"}
+CATALOGUE_KEYS = {"name", "double-sided", "story-url", "art-url"}
 DISC_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
@@ -67,6 +68,8 @@ def read_game(game_dirpath):
             problems.append(f"it needs {key}")
     if "name" not in catalogue:
         problems.append("it needs name in [catalogue], the game's name in README.md")
+    if "art-url" in catalogue and "art" not in options:
+        problems.append("art-url needs art, the picture's file, for it to be fetched to")
     if unknown := set(catalogue) - CATALOGUE_KEYS:
         problems.append(f"[catalogue] has {', '.join(sorted(unknown))}: it may have "
                         f"{', '.join(sorted(CATALOGUE_KEYS))}")
@@ -77,7 +80,8 @@ def read_game(game_dirpath):
         "dirpath": game_dirpath,
         "name": catalogue["name"],
         "double_sided": bool(catalogue.get("double-sided")),
-        "url": catalogue.get("url"),
+        "story_url": catalogue.get("story-url"),
+        "art_url": catalogue.get("art-url"),
         "options": options,
     }
 
@@ -137,8 +141,13 @@ def shell_function():
 
 
 def downloads():
-    return "\n".join(f"{game['url']}\t{relative(story_filepath(game))}"
-                     for game in games(local=True) if game["url"])
+    lines = []
+    for game in games(local=True):
+        if game["story_url"]:
+            lines.append(f"{game['story_url']}\t{relative(story_filepath(game))}")
+        if game["art_url"]:
+            lines.append(f"{game['art_url']}\t{relative(art_filepath(game))}")
+    return "\n".join(lines)
 
 
 def main(argv):

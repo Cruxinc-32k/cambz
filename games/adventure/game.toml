@@ -9,4 +9,4 @@ about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 
 [catalogue]
 name = "Adventure"
-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
+story-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"

@@ -291,7 +291,7 @@ about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 
 [catalogue]
 name = "Adventure"
-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
+story-url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
 ```
 
 `cambz-disc --options games/adventure/game.toml` makes the disc and asks
@@ -305,9 +305,10 @@ its disc, holding `game.toml`, its story and its picture, if it has one. To add
 one, make a folder with the story, its picture and a `game.toml`;
 `tools/make-discs.sh games` then makes its disc, and the games' zip and this
 README take it in. Its `[catalogue]` gives its name in this README, says whether
-it is double-sided, and may give the `url` the story came from. A story with a
-`url` need not be kept in the repository: `tools/fetch-stories.sh` fetches it
-if it is missing, and if `story` puts it in `downloads/`, git ignores it there.
+it is double-sided, and may give the `story-url` and `art-url` the story and
+the picture came from. A file with a url need not be kept in the repository:
+`tools/fetch-stories.sh` fetches it if it is missing, and if `story` or `art`
+puts it in `downloads/`, git ignores it there.
 [games/README.md](games/README.md) lists the keys.
 
 A game here goes into the release, so it must be one its author allows to be
