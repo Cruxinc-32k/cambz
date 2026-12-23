@@ -24,19 +24,19 @@ own floppy, and each game on another. Each disc's name has the version, 2026.2:
 |---|---|
 | `cambz-2026_2.ssd` | the program, `install` and a readme |
 | `cambz-source-2026_2.dsd` | the source, with `install` and `build`, to build CambZ under Panos |
+| `905-2026_2.ssd` | 9:05 |
 | `adventure-2026_2.ssd` | Adventure |
+| `balances-2026_2.ssd` | Balances |
 | `catseye-2026_2.ssd` | Cat's Eye |
 | `dejavu-2026_2.ssd` | Déjà Vu |
 | `moonglow-2026_2.ssd` | Moonglow |
-| `905-2026_2.ssd` | 9:05 |
-| `balances-2026_2.ssd` | Balances |
+| `samegame-2026_2.ssd` | SameGame |
 | `shade-2026_2.ssd` | Shade |
 | `zokoban-2026_2.ssd` | Zokoban |
 | `zsnake-2026_2.ssd` | ZSnake |
-| `samegame-2026_2.ssd` | SameGame |
-| `photopia-2026_2.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
-| `minster-2026_2.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 | `curses-2026_2.dsd` | Curses: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `minster-2026_2.dsd` | Christminster: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
+| `photopia-2026_2.dsd` | Photopia: a game too big for a single-sided floppy, to be installed on a hard disc or file server |
 
 Many of the games can be played from a floppy, but each game's disc also has
 an `install` script, to install it from the floppy onto a hard disc, and a
@@ -186,12 +186,13 @@ without installing it.
 ### A story file, with a picture of your own
 
 The release's Adventure disc is made this way. `tools/fetch-stories.sh` fetches
-`advent.z3` from the IF Archive; the picture, drawn for CambZ, is in this
-repository. Being black and white, it is made 1-bit by `--dither threshold`.
-A story file carries no author or year, so they are typed in:
+`advent.z3` from the IF Archive into `games/adventure/downloads/`; the picture,
+drawn for CambZ, is in `games/adventure/`. Being black and white, it is made
+1-bit by `--dither threshold`. A story file carries no author or year, so they
+are typed in:
 
 ```
-$ cambz-disc external/stories/advent.z3 --art docs/images/stories/advent.png \
+$ cambz-disc games/adventure/downloads/advent.z3 --art games/adventure/advent.png \
       --dither threshold --preview advent-preview.png
 advent.z3: version 3, release 1, serial 151001, 66,414 bytes
 picture: advent.png, 1402 by 1122, made 1-bit by threshold: 26,379 bytes of VDU codes in 16,654
@@ -272,6 +273,48 @@ goes in two parts on the two sides of a double-sided disc, `NAME.dsd`. It is
 played once installed: its `install` joins the parts on the hard disc or file
 server.
 
+### Options from a file
+
+`--options FILE` reads the options from a TOML file, so that a disc can be made
+again without typing them. Each key is a long option without its `--`, and
+`story` is the story file; files are named from the options file's folder.
+Adventure's, `games/adventure/game.toml`, holds the answers typed above:
+
+```toml
+story = "downloads/advent.z3"
+art = "advent.png"
+dither = "threshold"
+name = "advent"
+title = "ADVENTURE"
+author = "Jesse McGrew"
+year = 2015
+about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
+
+[catalogue]
+name = "Adventure"
+url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"
+```
+
+`cambz-disc --options games/adventure/game.toml` makes the disc and asks
+nothing. An option given on the command line as well wins over the file's.
+`cambz-disc` ignores the `[catalogue]` table, which is for the build.
+
+### Adding a game to the release
+
+Each game in the release is a folder in [`games/`](games/README.md), named for
+its disc, holding `game.toml` and, if it has them, its picture and its story.
+To add one, make a folder with the story, its picture and a `game.toml`;
+`tools/make-discs.sh games` then makes its disc, and the games' zip and this
+README take it in. Its `[catalogue]` gives its name in this README, says whether
+it is double-sided, and may give a `url` from which `tools/fetch-stories.sh`
+fetches the story, rather than keeping it in the repository.
+[games/README.md](games/README.md) lists the keys.
+
+A game here goes into the release, so it must be one its author allows to be
+given away. A game you may only play goes in `games-local/`, in the same form.
+git ignores that folder. The build makes the game's disc and puts it in the
+games' zip, but it is not in this README or in a release.
+
 ## Building
 
 The discs are made on a modern machine, with [uv](https://docs.astral.sh/uv/)
@@ -279,7 +322,7 @@ for the Python tools and [oaknut](https://pypi.org/project/oaknut-disc/) for
 the DFS images:
 
 ```sh
-tools/fetch-stories.sh          # the stories and the conformance tests, from the IF Archive
+tools/fetch-stories.sh          # the games' stories and the conformance tests, from the IF Archive
 tools/build-panos.sh            # build CambZ with Acorn's compiler, on an emulated machine
 tools/make-discs.sh program     # dist/cambz-2026_2.ssd
 tools/make-discs.sh games       # dist/adventure-2026_2.ssd and the others
@@ -300,7 +343,7 @@ most like Acorn's compiler:
 ```sh
 tools/check-host.sh             # build with make, play each test, compare transcripts
 tools/check-panos.sh            # play the same tests on Panos; the transcripts must match
-uv run pytest tests             # test cambz-disc
+uv run pytest tests             # test cambz-disc and the games' game.toml
 ```
 
 The tests play Adventure, Cat's Eye, Déjà Vu and ZSnake, the conformance tests
@@ -337,7 +380,7 @@ git push --follow-tags
 | `tests/` | the commands and the expected transcripts; `ext.z5`, made by `tools/make-ext-test.py` |
 | `.github/workflows/` | the build, the tests and the release, in GitHub Actions |
 | `.bumpversion.toml` | where the version is kept |
-| `games.toml` | the games, for their discs, their zip and this README |
+| `games/` | the games, a folder each, for their discs, their zip and this README ([games/README.md](games/README.md)) |
 | `README.md.j2` | this README's source: `tools/generate_readme.py` makes `README.md` from it, and a pre-commit hook (`uv run pre-commit install`) keeps it up to date |
 | `docs/` | why ITF 4.02 was chosen, and the pictures |
 

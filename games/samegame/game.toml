@@ -1,0 +1,10 @@
+story = "downloads/SameGame.z5"
+name = "samegam"
+title = "SAMEGAME"
+author = "Kevin Bracey"
+year = 1998
+save-note = "SameGame is played with the cursor keys and RETURN. It keeps its high scores in samegam-txt, in the current directory."
+
+[catalogue]
+name = "SameGame"
+url = "https://www.ifarchive.org/if-archive/games/zcode/SameGame.z5"

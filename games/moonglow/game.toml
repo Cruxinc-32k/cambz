@@ -1,0 +1,11 @@
+story = "downloads/moonglow.z3"
+art = "moonglow.png"
+dither = "threshold"
+name = "moonglo"
+title = "MOONGLOW"
+author = "Dave Bernazzani"
+year = 2004
+
+[catalogue]
+name = "Moonglow"
+url = "https://www.ifarchive.org/if-archive/games/zcode/moonglow.z3"

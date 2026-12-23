@@ -1,0 +1,11 @@
+story = "downloads/curses.z5"
+name = "curses"
+title = "CURSES"
+author = "Graham Nelson"
+year = 1995
+about = "It may be given away, as long as no one makes a profit on it."
+
+[catalogue]
+name = "Curses"
+double-sided = true
+url = "https://www.ifarchive.org/if-archive/games/zcode/curses.z5"

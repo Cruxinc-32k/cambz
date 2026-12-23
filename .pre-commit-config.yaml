@@ -2,12 +2,12 @@
 repos:
   - repo: local
     hooks:
-      # README.md is made from README.md.j2, games.toml and src/version.h. The
+      # README.md is made from README.md.j2, games/*/game.toml and src/version.h. The
       # hook remakes it; if that changes it, the commit stops, to be made again
       # with README.md added.
       - id: generate-readme
         name: Make README.md from README.md.j2
         entry: uv run --quiet --locked python tools/generate_readme.py
         language: system
-        files: ^(README\.md\.j2|README\.md|games\.toml|src/version\.h|tools/generate_readme\.py|tools/games\.py)$
+        files: ^(README\.md\.j2|README\.md|games/[^/]+/game\.toml|src/version\.h|tools/generate_readme\.py|tools/games\.py)$
         pass_filenames: false

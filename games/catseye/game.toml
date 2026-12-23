@@ -1,0 +1,12 @@
+story = "downloads/catseye.z3"
+art = "catseye.png"
+dither = "threshold"
+name = "catseye"
+title = "CATS EYE"
+author = "Dave Bernazzani"
+year = 2004
+save-note = "Cat's Eye is a short game, with no save or restore."
+
+[catalogue]
+name = "Cat's Eye"
+url = "https://www.ifarchive.org/if-archive/games/zcode/catseye.z3"

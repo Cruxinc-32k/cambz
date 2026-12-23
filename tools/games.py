@@ -1,52 +1,156 @@
-"""The games, from games.toml, for the other tools.
+"""The games, one folder each in games/ (and games-local/), for the other tools.
 
-    python tools/games.py shell     the shell function each_game, for
-                                    tools/make-discs.sh to eval
+    python tools/games.py shell        the shell function each_game, for
+                                       tools/make-discs.sh to eval
+    python tools/games.py downloads    each story to fetch: its URL and where it
+                                       goes, a tab between, for
+                                       tools/fetch-stories.sh
 
-"each_game FUNCTION" calls the function with each game's disc file name, its
-story file, its name on the disc, its title, and cambz-disc's options for its
-readme, as make-discs.sh's own list did.
+A game is a folder holding game.toml: cambz-disc's options for its disc (read
+by cambz-disc --options), and a table [catalogue] for the build. The folder's
+name is the disc's, before the version: games/adventure makes
+adventure-2026_1.ssd. games/README.md says what goes in game.toml.
+
+The games in games/ are published, in the release and in README.md. Those in
+games-local/, which git ignores, are made into discs and zipped with the
+others by tools/make-discs.sh, but are not in README.md: they are for games
+that may not be given away.
+
+"each_game FUNCTION" calls the function with each game's folder, its disc's
+file name, its story file, its name on the disc, its title, its picture (or
+""), and cambz-disc's options for its readme (--author and the others).
 """
 
+import re
 import shlex
 import sys
 import tomllib
 from pathlib import Path
 
 ROOT_DIRPATH = Path(__file__).resolve().parent.parent
-GAMES_FILEPATH = ROOT_DIRPATH / "games.toml"
+GAMES_DIRPATH = ROOT_DIRPATH / "games"
+LOCAL_GAMES_DIRPATH = ROOT_DIRPATH / "games-local"
+GAME_FILENAME = "game.toml"
 
-OPTIONS = (("disc_title", "--disc-title"), ("author", "--author"), ("year", "--year"),
-           ("about", "--about"), ("save_note", "--save-note"))
+# The keys each_game passes on, for the zip's list of games
+README_OPTIONS = ("disc-title", "author", "year", "about", "save-note")
+CATALOGUE_KEYS = {"name", "double-sided", "url"}
+DISC_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
-def games():
-    with GAMES_FILEPATH.open("rb") as games_file:
-        return tomllib.load(games_file)["game"]
+class GameError(Exception):
+    pass
+
+
+def options_key(key):
+    """A key of game.toml as cambz-disc's long option, without --: save-note."""
+    return key.replace("_", "-")
+
+
+def read_game(game_dirpath):
+    """The game in a folder: a dict with its disc, folder, options and catalogue."""
+    game_filepath = game_dirpath / GAME_FILENAME
+    try:
+        with game_filepath.open("rb") as game_file:
+            data = tomllib.load(game_file)
+    except tomllib.TOMLDecodeError as error:
+        raise GameError(f"{game_filepath}: {error}")
+    catalogue = {options_key(key): value for key, value in data.pop("catalogue", {}).items()}
+    options = {options_key(key): value for key, value in data.items()}
+    problems = []
+    if not DISC_NAME.fullmatch(game_dirpath.name):
+        problems.append("the folder's name, the disc's, should be lower-case letters, "
+                        "digits, - and _")
+    for key in ("story", "name", "title"):
+        if key not in options:
+            problems.append(f"it needs {key}")
+    if "name" not in catalogue:
+        problems.append("it needs name in [catalogue], the game's name in README.md")
+    if unknown := set(catalogue) - CATALOGUE_KEYS:
+        problems.append(f"[catalogue] has {', '.join(sorted(unknown))}: it may have "
+                        f"{', '.join(sorted(CATALOGUE_KEYS))}")
+    if problems:
+        raise GameError(f"{game_filepath}: " + "; ".join(problems))
+    return {
+        "disc": game_dirpath.name,
+        "dirpath": game_dirpath,
+        "name": catalogue["name"],
+        "double_sided": bool(catalogue.get("double-sided")),
+        "url": catalogue.get("url"),
+        "options": options,
+    }
+
+
+def games(local=False):
+    """The games, in the order of their folders' names: with local, games-local's after."""
+    dirpaths = [GAMES_DIRPATH] + ([LOCAL_GAMES_DIRPATH] if local else [])
+    found = {}
+    for dirpath in dirpaths:
+        for game_filepath in sorted(dirpath.glob(f"*/{GAME_FILENAME}")):
+            game = read_game(game_filepath.parent)
+            if game["disc"] in found:
+                raise GameError(f"{game_filepath}: a game called {game['disc']} is in "
+                                f"{found[game['disc']]['dirpath']} already")
+            found[game["disc"]] = game
+    return list(found.values())
 
 
 def disc_extension(game):
-    return "dsd" if game.get("double_sided") else "ssd"
+    return "dsd" if game["double_sided"] else "ssd"
+
+
+def relative(path):
+    """A path from the project's folder, as make-discs.sh uses it."""
+    try:
+        return str(path.relative_to(ROOT_DIRPATH))
+    except ValueError:
+        return str(path)
+
+
+def story_filepath(game):
+    return game["dirpath"] / game["options"]["story"]
+
+
+def art_filepath(game):
+    art = game["options"].get("art")
+    return game["dirpath"] / art if art else None
 
 
 def shell_function():
     lines = ["each_game() {"]
-    for game in games():
-        words = ['"$1"', f'"{game["disc"]}-$disc_version.{disc_extension(game)}"',
-                 shlex.quote(f'external/stories/{game["story"]}'),
-                 shlex.quote(game["story_name"]), shlex.quote(game["title"])]
-        for key, option in OPTIONS:
-            if key in game:
-                words += [option, shlex.quote(str(game[key]))]
+    for game in games(local=True):
+        options = game["options"]
+        art = art_filepath(game)
+        words = ['"$1"', shlex.quote(relative(game["dirpath"])),
+                 f'"{game["disc"]}-$disc_version.{disc_extension(game)}"',
+                 shlex.quote(relative(story_filepath(game))),
+                 shlex.quote(options["name"]), shlex.quote(options["title"]),
+                 shlex.quote(relative(art) if art else "")]
+        for key in README_OPTIONS:
+            if key in options:
+                words += [f"--{key}", shlex.quote(str(options[key]))]
         lines.append("    " + " ".join(words))
+    lines.append("    :")
     lines.append("}")
     return "\n".join(lines)
 
 
+def downloads():
+    return "\n".join(f"{game['url']}\t{relative(story_filepath(game))}"
+                     for game in games(local=True) if game["url"])
+
+
 def main(argv):
-    if argv == ["shell"]:
-        print(shell_function())
-        return 0
+    try:
+        if argv == ["shell"]:
+            print(shell_function())
+            return 0
+        if argv == ["downloads"]:
+            print(downloads())
+            return 0
+    except GameError as error:
+        print(f"games: {error}", file=sys.stderr)
+        return 1
     print(__doc__, file=sys.stderr)
     return 2
 

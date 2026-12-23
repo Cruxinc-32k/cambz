@@ -1,0 +1,80 @@
+# The games
+
+Each folder here is one of the games CambZ is published with. The build
+(`tools/make-discs.sh games`) makes each folder into a disc, `FOLDER-VERSION.ssd`,
+or `.dsd` for a game too big for one side. The games' zip for an Econet file
+server (`tools/make-discs.sh archives`) holds them all, and the README lists
+them (`tools/generate_readme.py`).
+
+To add a game, make a folder named for its disc, in lower-case letters, digits,
+`-` and `_`, holding:
+
+- the story file: `.z3`, `.z5` or another version from 1 to 5, or a `.zblorb`;
+- a picture to show while it loads, if it is to have one;
+- `game.toml`, which says what to do with them.
+
+```
+games/lighthouse/
+    game.toml
+    lighthouse.z5
+    keeper.jpg
+```
+
+```toml
+story = "lighthouse.z5"
+art = "keeper.jpg"
+name = "lightho"
+title = "THE LIGHTHOUSE"
+author = "A. N. Author"
+year = 2026
+about = "It may be given away, but not sold."
+
+[catalogue]
+name = "The Lighthouse"
+```
+
+Then `tools/make-discs.sh games` makes `dist/lighthouse-VERSION.ssd`. To try the
+disc first, run `cambz-disc --options games/lighthouse/game.toml`. It asks for
+nothing `game.toml` gives, so add `--preview` to see the picture, and
+`--no-input` to ask nothing at all.
+
+## game.toml
+
+Apart from `[catalogue]`, `game.toml` holds options for `cambz-disc`. Each key
+is a long option without its `--`, such as `author` for `--author` or
+`save-note` for `--save-note`, and `story` is the story file. Files are named
+from the game's folder. A flag is `true` or `false`: `invert = true`, or for
+`--saves`/`--no-saves`, `saves = false`. `cambz-disc --help` lists the options.
+
+| key | |
+|---|---|
+| `story` | the story file (required) |
+| `name` | its name on the disc, `NAME-dat`: at most 7 lower-case letters and digits (required) |
+| `title` | its title, for the readme and the installer (required) |
+| `disc-title` | the disc's title, if not the title: at most 12 characters |
+| `author`, `year` | for the readme |
+| `about` | a sentence or two for the readme, such as the terms on which the game may be copied |
+| `saves`, `save-note` | `saves = false` for a game that cannot be saved; `save-note`, the readme's words about saving, in place of the usual ones |
+| `art` | the picture, in any common format; without it a Blorb's cover is used, or CambZ's own picture |
+| `dither`, `fit`, `align`, `crop`, `invert` | how the picture is made black and white and fitted to the screen |
+
+`[catalogue]` is for the build, and `cambz-disc` ignores it:
+
+| key | |
+|---|---|
+| `name` | the game's name in the README, such as `Déjà Vu` (required) |
+| `double-sided` | `true` for a game too big for one side of a floppy. Its disc is a `.dsd`, and the README says it must be installed. `cambz-disc` says when a story needs it, and the build stops if it is wrong. |
+| `url` | where `tools/fetch-stories.sh` fetches the story from, into `downloads/` in the game's folder, which git ignores |
+
+The games here have a `url` and fetch their stories from the IF Archive, so the
+repository does not keep them. Without a `url`, the story is kept in the folder
+and committed with the rest. Either way it goes into the release. Every game
+here must be one its author allows to be given away.
+
+## Games of your own
+
+A game you may play but not give away, such as one of Infocom's, goes in
+`games-local/`, beside `games/`, in a folder like those here. git ignores
+`games-local/`. The build makes its disc and puts it in the games' zip, but it
+is not in the README, and it is never in a release, because the release is
+built from the repository.

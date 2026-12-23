@@ -1,0 +1,9 @@
+story = "downloads/905.z5"
+name = "game905"
+title = "9:05"
+author = "Adam Cadre"
+year = 2012
+
+[catalogue]
+name = "9:05"
+url = "https://www.ifarchive.org/if-archive/games/zcode/905.z5"

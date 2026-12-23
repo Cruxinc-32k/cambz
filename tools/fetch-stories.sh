@@ -1,38 +1,34 @@
 #!/bin/sh
-# Fetch the story files used to test CambZ into external/stories/.
-# They are not kept in the repository: their licences vary.
+# Fetch the stories: each game's, from the URL in its game.toml (games/*/ and
+# games-local/*/), into its folder's downloads/, and the conformance tests,
+# CZECH and Praxix, into external/stories/. git ignores both: the stories are
+# their authors', on terms that vary. A file already there is kept.
 set -eu
 
 repo_dirpath=$(cd "$(dirname "$0")/.." && pwd)
-stories_dirpath="$repo_dirpath/external/stories"
+cd "$repo_dirpath"
 archive_url="https://www.ifarchive.org/if-archive"
 
-mkdir -p "$stories_dirpath"
-cd "$stories_dirpath"
-
 fetch() {
-    # fetch URL [FILENAME]
-    filename=${2:-$(basename "$1")}
-    if [ ! -f "$filename" ]; then
-        curl -sfL -o "$filename" "$1"
-        echo "fetched $filename"
+    # fetch URL FILEPATH
+    if [ ! -f "$2" ]; then
+        mkdir -p "$(dirname "$2")"
+        curl -sfL -o "$2.partial" "$1"
+        mv "$2.partial" "$2"
+        echo "fetched $2"
     fi
 }
 
-# Version 3 games
-for name in advent catseye dejavu moonglow; do
-    fetch "$archive_url/games/zcode/$name.z3"
-done
-
-# Version 5 games, on discs of their own (tools/make-discs.sh games). ZSnake,
-# which plays in real time, is also a test of timed reads ("`" in a test's
-# commands is a key not pressed: the time runs out there)
-for name in 905 Balances photopia shade minster curses Zokoban zsnake SameGame; do
-    fetch "$archive_url/games/zcode/$name.z5"
+# The games' stories
+tab=$(printf '\t')
+downloads=$(uv run --quiet --locked python -I tools/games.py downloads)
+printf '%s\n' "$downloads" | while IFS=$tab read -r url story_filepath; do
+    [ -z "$url" ] || fetch "$url" "$story_filepath"
 done
 
 # Conformance tests: CZECH (with its expected output) and Praxix
-fetch "$archive_url/infocom/interpreters/tools/czech_0_8.zip"
-fetch "$archive_url/infocom/interpreters/tools/praxix.zip"
-unzip -qo czech_0_8.zip -d czech
-unzip -qo praxix.zip -d praxix
+stories_dirpath=external/stories
+fetch "$archive_url/infocom/interpreters/tools/czech_0_8.zip" "$stories_dirpath/czech_0_8.zip"
+fetch "$archive_url/infocom/interpreters/tools/praxix.zip" "$stories_dirpath/praxix.zip"
+unzip -qo "$stories_dirpath/czech_0_8.zip" -d "$stories_dirpath/czech"
+unzip -qo "$stories_dirpath/praxix.zip" -d "$stories_dirpath/praxix"

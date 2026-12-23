@@ -1,0 +1,9 @@
+story = "downloads/Balances.z5"
+name = "balance"
+title = "BALANCES"
+author = "Graham Nelson"
+year = 1996
+
+[catalogue]
+name = "Balances"
+url = "https://www.ifarchive.org/if-archive/games/zcode/Balances.z5"

@@ -1,13 +1,16 @@
 """cambz-disc: make a game's disc for CambZ from a Z-machine story and a picture.
 
     cambz-disc STORY [--art PICTURE] [options]
+    cambz-disc --options game.toml [options]
 
 Anything not given as an option is asked for, with a default from the story,
 unless --no-input is given or the input is not a terminal: then the defaults
-are taken. A Blorb gives the story, its cover and its details.
+are taken. A Blorb gives the story, its cover and its details. --options
+reads options from a file, as the build does for each game in games/.
 """
 import pathlib
 import sys
+import tomllib
 
 import click
 from PIL import Image, UnidentifiedImageError
@@ -42,10 +45,58 @@ def asker(interactive):
 # What --preview given without a file name means: STORY-preview.png
 PREVIEW_DEFAULT = "STORY-preview.png"
 
+# The keys of an options file that are not the options' own names: the story,
+# and the options that name files, which are found from the file's folder
+OPTIONS_PARAMETERS = {"story": "story_filepath", "art": "art_filepath",
+                      "preview": "preview_filepath", "output": "output_filepath"}
+OPTIONS_PATHS = set(OPTIONS_PARAMETERS)
+# Tables an options file may have for other tools, which cambz-disc ignores
+OPTIONS_IGNORED = {"catalogue"}
+
+
+def read_options(options_filepath, parameter_names):
+    """An options file's options, as the parameters' defaults: {name: value}.
+
+    Its keys are the long options without --, such as art and save-note (or
+    save_note), and story for STORY. A file it names is found from the options
+    file's folder, unless its path is absolute. A flag is true or false; for
+    --saves/--no-saves, saves = true or false.
+    """
+    try:
+        with options_filepath.open("rb") as options_file:
+            data = tomllib.load(options_file)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise click.BadParameter(f"cannot read {options_filepath}: {error}", param_hint="--options")
+    defaults = {}
+    for key, value in data.items():
+        if key in OPTIONS_IGNORED:
+            continue
+        option = key.replace("_", "-")
+        name = OPTIONS_PARAMETERS.get(option, option.replace("-", "_"))
+        if name not in parameter_names or name in ("options", "no_input", "force"):
+            raise click.BadParameter(f"{options_filepath} has {key}, which is not one of the options",
+                                     param_hint="--options")
+        if option in OPTIONS_PATHS and isinstance(value, str):
+            value = str(options_filepath.parent / value)
+        defaults[name] = value
+    return defaults
+
+
+def load_options(ctx, param, options_filepath):
+    """--options: the file's options become the defaults, under the command line's."""
+    if options_filepath is not None:
+        names = {parameter.name for parameter in ctx.command.params}
+        ctx.default_map = {**(ctx.default_map or {}), **read_options(options_filepath, names)}
+
 
 @click.command(context_settings={"help_option_names": ["-h", "--help"]})
 @click.argument("story_filepath", metavar="STORY",
                 type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path))
+@click.option("--options", "options_filepath", metavar="FILE", is_eager=True, expose_value=False,
+              type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path), callback=load_options,
+              help="Read options from FILE, a TOML file such as games/adventure/game.toml: each key a "
+                   "long option without --, such as author or save-note, and story for STORY. Files "
+                   "it names are found from its folder. Options given here too win.")
 @click.option("--art", "art_filepath", type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path),
               help="The picture to show while the story loads: in any common format, such as JPEG or PNG. "
                    "Without it, if STORY is a Blorb (.zblorb) with a cover picture, the cover is used.")

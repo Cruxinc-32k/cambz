@@ -214,7 +214,8 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
   story, with the story's name and the type `-pic`: `adfs::0.$.games.advent-dat`
   has `adfs::0.$.games.advent-pic`. Next it looks for `title-dat` beside the
   story, and last for `title-dat` beside the program, which is CambZ's own.
-  `tools/make-title.py --out` makes them from `docs/images/stories/STORY.png`.
+  `cambz-disc` makes a game's from its picture in `games/GAME/`, and
+  `tools/make-title.py --out` the test disc's.
   On ADFS and NFS a new type such as `-pic` needs nothing, but on DFS it needs a
   letter of its own, which Panos does not have for `-pic` ([Files][files]); so on
   a game's own floppy the picture is `title-dat`.

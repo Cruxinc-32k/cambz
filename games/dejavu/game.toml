@@ -1,0 +1,11 @@
+story = "downloads/dejavu.z3"
+art = "dejavu.png"
+dither = "threshold"
+name = "dejavu"
+title = "DEJA VU"
+author = "Graham Nelson"
+year = 1993
+
+[catalogue]
+name = "Déjà Vu"
+url = "https://www.ifarchive.org/if-archive/games/zcode/dejavu.z3"

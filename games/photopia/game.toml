@@ -1,0 +1,10 @@
+story = "downloads/photopia.z5"
+name = "photopi"
+title = "PHOTOPIA"
+author = "Adam Cadre"
+year = 2012
+
+[catalogue]
+name = "Photopia"
+double-sided = true
+url = "https://www.ifarchive.org/if-archive/games/zcode/photopia.z5"

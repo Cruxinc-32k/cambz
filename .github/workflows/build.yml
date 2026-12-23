@@ -52,8 +52,8 @@ jobs:
       - name: Check the program on this machine
         run: tools/check-host.sh $TESTS
 
-      - name: Check cambz-disc
-        run: uv run --locked pytest -q tests/test_cambz_disc.py
+      - name: Check cambz-disc and the games' game.toml
+        run: uv run --locked pytest -q tests
 
       - name: Compile it in Panos
         run: tools/build-panos.sh

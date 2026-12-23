@@ -1,0 +1,12 @@
+story = "downloads/advent.z3"
+art = "advent.png"
+dither = "threshold"
+name = "advent"
+title = "ADVENTURE"
+author = "Jesse McGrew"
+year = 2015
+about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
+
+[catalogue]
+name = "Adventure"
+url = "https://www.ifarchive.org/if-archive/games/zcode/advent.z3"

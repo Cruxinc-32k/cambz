@@ -1,0 +1,10 @@
+story = "downloads/shade.z5"
+name = "shade"
+title = "SHADE"
+author = "Andrew Plotkin"
+year = 2000
+about = "It may be given away, but not sold or put in a collection for profit."
+
+[catalogue]
+name = "Shade"
+url = "https://www.ifarchive.org/if-archive/games/zcode/shade.z5"

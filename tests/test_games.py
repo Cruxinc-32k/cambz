@@ -1,0 +1,60 @@
+"""Tests of the games' folders, games/*/game.toml, and tools/games.py: uv run pytest tests"""
+import pathlib
+import sys
+
+import pytest
+
+root_dirpath = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(root_dirpath / "tools"))
+import games  # noqa: E402
+
+from cambz_disc import cli, disc  # noqa: E402
+
+
+@pytest.mark.parametrize("game", games.games(), ids=lambda game: game["disc"])
+def test_each_game_toml_is_good(game):
+    """Each game's options are cambz-disc's, its picture is there, and its names fit."""
+    names = {parameter.name for parameter in cli.main.params}
+    cli.read_options(game["dirpath"] / games.GAME_FILENAME, names)
+    options = game["options"]
+    assert not disc.name_problem(options["name"])
+    assert not disc.disc_title_problem(options.get("disc-title") or disc.default_disc_title(options["title"]))
+    if art := games.art_filepath(game):
+        assert art.is_file()
+    assert game["url"] or games.story_filepath(game).is_file()
+
+
+def test_names_on_the_disc_are_all_different():
+    names = [game["options"]["name"] for game in games.games()]
+    assert len(names) == len(set(names))
+
+
+def write_game(dirpath, text):
+    dirpath.mkdir(parents=True)
+    (dirpath / games.GAME_FILENAME).write_text(text)
+    return dirpath
+
+
+@pytest.mark.parametrize("text, message", [
+    ('name = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\n', "it needs story"),
+    ('story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n', "it needs name in [catalogue]"),
+    ('story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\nsides = 2\n',
+     "[catalogue] has sides"),
+    ('story = "z.z3\n', "game.toml"),
+])
+def test_a_bad_game(tmp_path, text, message):
+    with pytest.raises(games.GameError, match=message.replace("[", r"\[")):
+        games.read_game(write_game(tmp_path / "zork", text))
+
+
+def test_local_games_join_the_others(tmp_path, monkeypatch):
+    good = 'story = "z.z3"\nname = "zork"\ntitle = "ZORK"\n[catalogue]\nname = "Zork"\n'
+    write_game(tmp_path / "games" / "zork", good)
+    write_game(tmp_path / "games-local" / "hhgttg", good.replace("Zork", "HHGTTG"))
+    monkeypatch.setattr(games, "GAMES_DIRPATH", tmp_path / "games")
+    monkeypatch.setattr(games, "LOCAL_GAMES_DIRPATH", tmp_path / "games-local")
+    assert [game["disc"] for game in games.games()] == ["zork"]
+    assert [game["disc"] for game in games.games(local=True)] == ["zork", "hhgttg"]
+    write_game(tmp_path / "games-local" / "zork", good)
+    with pytest.raises(games.GameError, match="a game called zork"):
+        games.games(local=True)

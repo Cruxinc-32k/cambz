@@ -1,6 +1,8 @@
 build/
 dist/
 external/
+games/*/downloads/
+games-local/
 .DS_Store
 __pycache__/
 .venv/

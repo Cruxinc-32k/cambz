@@ -13,16 +13,18 @@
 #   tools/make-discs.sh archives  cambz-VERSION.zip, cambz-games-VERSION.zip and
 #                                 cambz-source-VERSION.zip, for an Econet file
 #                                 server: the program, the games and the source
-#   tools/make-discs.sh games     GAME-VERSION.ssd for each game, single-sided, made
-#                                 by cambz-disc: the story, its picture as
+#   tools/make-discs.sh games     GAME-VERSION.ssd for each game in games/ and
+#                                 games-local/, made by cambz-disc from its
+#                                 game.toml: the story, its picture as
 #                                 title-dat, "install", which copies it to a
 #                                 hard disc or file server beside CAMBZ, and
 #                                 readme-txt
 #
-# The title screen, build/title/title-dat, is made by tools/make-title.py, and so
-# is each story's own picture, build/title/STORY-pic, from
-# docs/images/stories/STORY.png if there is one. Panos's type -pic is the
-# directory k on DFS, which Panos must be told: set var file$dfs:-pic "k.-".
+# The games' zip takes each game's picture from its disc, so "games" comes
+# before "archives". The title screen, build/title/title-dat, is made by
+# tools/make-title.py, and so is each game's own picture for the test disc,
+# build/title/NAME-pic. Panos's type -pic is the directory k on DFS, which
+# Panos must be told: set var file$dfs:-pic "k.-".
 #
 # The discs are Acorn DFS, 80 tracks. The source does not fit on one side, so its
 # disc is double-sided: Panos reads the sides as dfs::0 and dfs::2.
@@ -34,22 +36,19 @@ disc() { tools/disc.sh "$@"; }
 version=$(tools/version.sh)
 disc_version=$(tools/version.sh --file)
 uv run --quiet --locked python -I tools/make-title.py >/dev/null
-for picture_filepath in docs/images/stories/*.png; do
-    [ -e "$picture_filepath" ] || continue
-    story_name=$(basename "$picture_filepath" .png)
-    uv run --quiet --locked python -I tools/make-title.py "$picture_filepath" \
-        --out "build/title/$story_name-pic" >/dev/null
-done
 
 # Modules on each side of the source disc, about half the source on each
 side0_modules="cambz plusfns czio input czfile options"
 side2_modules="message object globals init jump prop interp page print enhance vars support fns status"
 
-# Each game, from games.toml: "each_game FUNCTION" calls the function with its
-# disc's file name, the story, its name on the disc, its title, and cambz-disc's
-# options for the readme, for the discs ("play") and the games' zip
-# ("archive_game"). tools/games.py makes each_game.
-eval "$(uv run --quiet --locked python -I tools/games.py shell)"
+# Each game, from games/*/game.toml and games-local/*/game.toml: "each_game
+# FUNCTION" calls the function with its folder, its disc's file name, the
+# story, its name on the disc, its title, its picture (or ""), and cambz-disc's
+# options for the readme, for the discs ("play"), the games' zip
+# ("archive_game") and the test disc ("test_picture"). tools/games.py makes
+# each_game.
+each_game_function=$(uv run --quiet --locked python -I tools/games.py shell)
+eval "$each_game_function"
 
 case $1 in
 source)
@@ -81,15 +80,21 @@ test)
     add 0.d.title build/title/title-dat
     add 0.d.ext tests/ext.z5            # side 2 is full
     stories_dirpath=external/stories
-    add 2.d.advent "$stories_dirpath/advent.z3"
-    add 2.d.catseye "$stories_dirpath/catseye.z3"
-    add 2.d.dejavu "$stories_dirpath/dejavu.z3"
+    add 2.d.advent games/adventure/downloads/advent.z3
+    add 2.d.catseye games/catseye/downloads/catseye.z3
+    add 2.d.dejavu games/dejavu/downloads/dejavu.z3
     add 2.d.czech "$stories_dirpath/czech/czech.z5"
     add 2.d.praxix "$stories_dirpath/praxix/praxix.z5"
-    add 2.d.zsnake "$stories_dirpath/zsnake.z5"
-    for name in advent catseye dejavu; do
-        [ -e "build/title/$name-pic" ] && add "2.k.$name" "build/title/$name-pic"
-    done
+    add 2.d.zsnake games/zsnake/downloads/zsnake.z5
+    test_picture() {
+        name=$4 picture_filepath=$6
+        case $name in advent|catseye|dejavu) ;; *) return 0 ;; esac
+        [ -n "$picture_filepath" ] || return 0
+        uv run --quiet --locked python -I tools/make-title.py "$picture_filepath" \
+            --out "build/title/$name-pic" >/dev/null
+        add "2.k.$name" "build/title/$name-pic"
+    }
+    each_game test_picture
     for cmds_filepath in tests/*.cmds; do
         add "0.t.$(basename "$cmds_filepath" .cmds)" "$cmds_filepath"
     done
@@ -151,28 +156,20 @@ program)
     add t.readme "$readme_filepath"
     ;;
 games)
-    # A disc for each game, made by cambz-disc (tools/cambz_disc): the story,
-    # its picture as title-dat, "install", which copies them to a hard disc
-    # or a file server beside CAMBZ, and readme-txt. The program is on
-    # cambz-VERSION.ssd. With CAMBZ in drive 0, after *Panos:
+    # A disc for each game, made by cambz-disc (tools/cambz_disc) from its
+    # game.toml: the story, its picture as title-dat, "install", which copies
+    # them to a hard disc or a file server beside CAMBZ, and readme-txt. The
+    # program is on cambz-VERSION.ssd. With CAMBZ in drive 0, after *Panos:
     #     set dir dfs::1
     #     dfs::0.cambz advent-dat
     # A story too big for one side goes on a double-sided disc,
-    # GAME-VERSION.dsd, in two parts, to be installed (cambz-disc); the rest
-    # are GAME-VERSION.ssd. A
-    # game with no picture in docs/images/stories/ shows CambZ's own.
+    # GAME-VERSION.dsd, in two parts, to be installed: its game.toml says
+    # double-sided, and cambz-disc stops if it is wrong. The rest are
+    # GAME-VERSION.ssd. A game with no picture shows CambZ's own.
     play() {
-        disc_filename=$1 story_filepath=$2 name=$3 title=$4; shift 4
-        story_filename=$(basename "$story_filepath")
-        picture_filepath="docs/images/stories/${story_filename%.*}.png"
-        if [ -e "$picture_filepath" ]; then
-            set -- --art "$picture_filepath" --dither threshold "$@"
-        else
-            set -- --no-art "$@"
-        fi
-        uv run --quiet --locked cambz-disc --no-input --force \
-            -o "dist/$disc_filename" "$story_filepath" \
-            --name "$name" --title "$title" "$@"
+        game_dirpath=$1 disc_filename=$2
+        uv run --quiet --locked cambz-disc --options "$game_dirpath/game.toml" \
+            --no-input --force -o "dist/$disc_filename"
     }
     each_game play
     exit 0
@@ -263,7 +260,7 @@ archives)
             "The games are their authors', who allow them to be given away."
     } > "$games_readme_filepath"
     archive_game() {
-        story_filepath=$2 name=$3 title=$4; shift 4
+        disc_filename=$2 story_filepath=$3 name=$4 title=$5; shift 6
         author="" year="" about="" save_note=""
         while [ $# -gt 0 ]; do
             case $1 in
@@ -275,9 +272,15 @@ archives)
             esac
         done
         zip_put "$zip_filepath" "CambZ._dat.$name" "$story_filepath"
-        story_filename=$(basename "$story_filepath")
-        picture_filepath="build/title/${story_filename%.*}-pic"
-        [ -e "$picture_filepath" ] && zip_put "$zip_filepath" "CambZ._pic.$name" "$picture_filepath"
+        # Its picture, if it has one, as it is on its disc
+        disc_filepath=dist/$disc_filename
+        [ -e "$disc_filepath" ] || { echo "make-discs: no $disc_filepath: make the games first" >&2; exit 1; }
+        picture_filepath=build/title/$name-pic
+        rm -f "$picture_filepath"
+        if disc ls "$disc_filepath::0.d" | grep -q "^title$(printf '\t')"; then
+            disc get --meta-format none "$disc_filepath::0.d.title" "$picture_filepath"
+            zip_put "$zip_filepath" "CambZ._pic.$name" "$picture_filepath"
+        fi
         {
             echo
             echo "$name-dat   $title, by $author, $year."

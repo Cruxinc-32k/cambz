@@ -10,8 +10,8 @@ from PIL import Image
 from cambz_disc import cli, disc, picture, story as stories
 
 root_dirpath = pathlib.Path(__file__).resolve().parent.parent
-advent_filepath = root_dirpath / "external/stories/advent.z3"
-advent_art_filepath = root_dirpath / "docs/images/stories/advent.png"
+advent_filepath = root_dirpath / "games/adventure/downloads/advent.z3"
+advent_art_filepath = root_dirpath / "games/adventure/advent.png"
 needs_stories = pytest.mark.skipif(not advent_filepath.exists(),
                                    reason="no stories: tools/fetch-stories.sh fetches them")
 
@@ -304,8 +304,8 @@ def test_too_big_for_both_sides_leaves_nothing(tmp_path, monkeypatch):
 @needs_stories
 def test_adventure_as_make_discs_makes_it(tmp_path, monkeypatch):
     output_filepath = tmp_path / "adventure.ssd"
-    result = run([advent_filepath, "--art", advent_art_filepath, "--name", "advent", "--title", "ADVENTURE",
-                  "-o", output_filepath, "--no-input"], monkeypatch=monkeypatch)
+    result = run(["--options", root_dirpath / "games/adventure/game.toml", "-o", output_filepath,
+                  "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
     assert result.exit_code == 0, result.output
     assert "made 1-bit by threshold" in result.output
     with DFS.from_file(output_filepath) as dfs:
@@ -450,3 +450,71 @@ def test_a_readme_too_long_is_a_warning_without_questions(tmp_path, monkeypatch)
                   "A gloriously absurd adventure. " * 16], monkeypatch=monkeypatch)
     assert result.exit_code == 0, result.output
     assert "will scroll off the top" in result.output
+
+
+# --options
+
+def write_options(dirpath, text):
+    options_filepath = dirpath / "game.toml"
+    options_filepath.write_text(text)
+    return options_filepath
+
+
+def test_options_from_a_file(tmp_path, monkeypatch):
+    game_dirpath = tmp_path / "zork"
+    game_dirpath.mkdir()
+    (game_dirpath / "zork1.z3").write_bytes(z_code(3))
+    Image.new("L", (320, 256), 255).save(game_dirpath / "zork.png")
+    options_filepath = write_options(game_dirpath, """
+story = "zork1.z3"
+art = "zork.png"
+name = "zork"
+title = "ZORK I"
+disc-title = "ZORK ONE"
+author = "Infocom"
+year = 1980
+saves = false
+dither = "threshold"
+
+[catalogue]
+name = "Zork I"
+""")
+    # From elsewhere: the files are found from the options file's folder
+    result = run(["--options", options_filepath, "-o", tmp_path / "out.ssd"],
+                 monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code == 0, result.output
+    assert "made 1-bit by threshold" in result.output
+    with DFS.from_file(tmp_path / "out.ssd") as dfs:
+        assert dfs.title == "ZORK ONE"
+        assert dfs.path("d.zork").read_bytes() == z_code(3)
+        assert dfs.path("d.title").exists()
+        readme_lines = dfs.path("t.readme").read_bytes().decode().splitlines()
+    assert readme_lines[:2] == ["ZORK I. Play on a Z-machine interpreter, such as CAMBZ.", "By Infocom, 1980."]
+    assert readme_lines[-1] == "ZORK I has no save or restore."
+
+
+def test_the_command_line_wins_over_the_options_file(tmp_path, monkeypatch):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    other_filepath = tmp_path / "other.z3"
+    other_filepath.write_bytes(z_code(5))
+    options_filepath = write_options(tmp_path, 'story = "zork1.z3"\nname = "zork"\ntitle = "ZORK I"\n')
+    result = run([other_filepath, "--options", options_filepath, "--title", "OTHER",
+                  "-o", tmp_path / "out.ssd", "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    with DFS.from_file(tmp_path / "out.ssd") as dfs:
+        assert dfs.title == "OTHER"
+        assert dfs.path("d.zork").read_bytes() == z_code(5)
+
+
+@pytest.mark.parametrize("text, message", [
+    ('story = "zork1.z3"\nauthr = "Infocom"\n', "has authr, which is not one of the options"),
+    ('story = "zork1.z3"\nno-input = true\n', "has no-input, which is not one of the options"),
+    ('story = "zork1.z3\n', "cannot read"),
+    ('story = "missing.z3"\n', "does not exist"),
+])
+def test_a_bad_options_file(tmp_path, monkeypatch, text, message):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    options_filepath = write_options(tmp_path, text)
+    result = run(["--options", options_filepath, "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code != 0 and message in result.output, result.output
+    assert not list(tmp_path.glob("*.ssd"))

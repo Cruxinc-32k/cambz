@@ -1,0 +1,10 @@
+story = "downloads/zsnake.z5"
+name = "zsnake"
+title = "ZSNAKE"
+author = "Zach Matley"
+year = 2001
+save-note = "ZSnake is played with single keys. S saves its settings and scores to a file you name, such as zsnake1-dat; R restores them."
+
+[catalogue]
+name = "ZSnake"
+url = "https://www.ifarchive.org/if-archive/games/zcode/zsnake.z5"

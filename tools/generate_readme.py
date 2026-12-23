@@ -1,6 +1,6 @@
-"""Make README.md from README.md.j2, with the games in games.toml and the
-version in src/version.h, so that the README's list of discs is the list
-the discs are made from.
+"""Make README.md from README.md.j2, with the games in games/*/game.toml (not
+games-local/) and the version in src/version.h, so that the README's list of
+discs is the list the discs are made from.
 
     uv run python tools/generate_readme.py            remake README.md
     uv run python tools/generate_readme.py --check    fail if it is out of date
