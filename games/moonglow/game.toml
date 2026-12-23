@@ -1,4 +1,4 @@
-story = "downloads/moonglow.z3"
+story = "moonglow.z3"
 art = "moonglow.png"
 dither = "threshold"
 name = "moonglo"

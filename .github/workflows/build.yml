@@ -46,7 +46,7 @@ jobs:
       - name: See that README.md is made from README.md.j2
         run: uv run --locked python tools/generate_readme.py --check
 
-      - name: Fetch the stories, from the IF Archive
+      - name: Fetch the conformance tests, and any game's story not kept here
         run: tools/fetch-stories.sh
 
       - name: Check the program on this machine

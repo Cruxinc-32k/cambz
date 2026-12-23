@@ -2,9 +2,10 @@
 
     python tools/games.py shell        the shell function each_game, for
                                        tools/make-discs.sh to eval
-    python tools/games.py downloads    each story to fetch: its URL and where it
-                                       goes, a tab between, for
-                                       tools/fetch-stories.sh
+    python tools/games.py downloads    each story with a url: the url and where
+                                       the story goes, a tab between, for
+                                       tools/fetch-stories.sh to fetch those
+                                       not there
 
 A game is a folder holding game.toml: cambz-disc's options for its disc (read
 by cambz-disc --options), and a table [catalogue] for the build. The folder's

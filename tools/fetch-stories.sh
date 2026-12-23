@@ -1,8 +1,9 @@
 #!/bin/sh
-# Fetch the stories: each game's, from the URL in its game.toml (games/*/ and
-# games-local/*/), into its folder's downloads/, and the conformance tests,
-# CZECH and Praxix, into external/stories/. git ignores both: the stories are
-# their authors', on terms that vary. A file already there is kept.
+# Fetch the stories that are not kept here: the conformance tests, CZECH and
+# Praxix, into external/stories/, which git ignores, and any game's story that
+# is missing and has a url in its game.toml (games/*/ and games-local/*/),
+# to where its story says, such as downloads/ in its folder, which git also
+# ignores. A file already there is kept.
 set -eu
 
 repo_dirpath=$(cd "$(dirname "$0")/.." && pwd)
@@ -19,7 +20,7 @@ fetch() {
     fi
 }
 
-# The games' stories
+# The games' stories, those not there
 tab=$(printf '\t')
 downloads=$(uv run --quiet --locked python -I tools/games.py downloads)
 printf '%s\n' "$downloads" | while IFS=$tab read -r url story_filepath; do

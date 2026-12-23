@@ -8,8 +8,8 @@
 #
 # Each test is tests/NAME.cmds, the commands typed, and tests/NAME.out, the
 # transcript expected. The story for each is in the table below: a game's, in
-# games/GAME/downloads/, or a conformance test's, in external/stories/. The
-# stories are fetched by tools/fetch-stories.sh. Transcripts are left in build/host/.
+# games/GAME/, or a conformance test's, in external/stories/, which
+# tools/fetch-stories.sh fetches. Transcripts are left in build/host/.
 set -eu
 project_dirpath=$(cd "$(dirname "$0")/.." && pwd)
 cd "$project_dirpath"
@@ -17,19 +17,19 @@ update=false
 [ "${1:-}" = "--update" ] && { update=true; shift; }
 
 stories_dirpath=external/stories
-[ -d "$stories_dirpath" ] && [ -d games/adventure/downloads ] || tools/fetch-stories.sh
+[ -d "$stories_dirpath" ] || tools/fetch-stories.sh
 make --quiet build/cambz-host
 mkdir -p build/host
 
 story_for() {
     case "$1" in
-        advent)  echo games/adventure/downloads/advent.z3 ;;
+        advent)  echo games/adventure/advent.z3 ;;
         ext)     echo tests/ext.z5 ;;      # made by tools/make-ext-test.py
-        catseye) echo games/catseye/downloads/catseye.z3 ;;
-        dejavu)  echo games/dejavu/downloads/dejavu.z3 ;;
+        catseye) echo games/catseye/catseye.z3 ;;
+        dejavu)  echo games/dejavu/dejavu.z3 ;;
         czech)   echo "$stories_dirpath/czech/czech.z5" ;;
         praxix)  echo "$stories_dirpath/praxix/praxix.z5" ;;
-        zsnake)  echo games/zsnake/downloads/zsnake.z5 ;;
+        zsnake)  echo games/zsnake/zsnake.z5 ;;
         *)       echo "check-host: no story for test $1" >&2; exit 1 ;;
     esac
 }

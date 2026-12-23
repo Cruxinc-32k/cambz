@@ -64,12 +64,24 @@ from the game's folder. A flag is `true` or `false`: `invert = true`, or for
 |---|---|
 | `name` | the game's name in the README, such as `Déjà Vu` (required) |
 | `double-sided` | `true` for a game too big for one side of a floppy. Its disc is a `.dsd`, and the README says it must be installed. `cambz-disc` says when a story needs it, and the build stops if it is wrong. |
-| `url` | where `tools/fetch-stories.sh` fetches the story from, into `downloads/` in the game's folder, which git ignores |
+| `url` | where the story came from: `tools/fetch-stories.sh` fetches it from there if it is missing |
 
-The games here have a `url` and fetch their stories from the IF Archive, so the
-repository does not keep them. Without a `url`, the story is kept in the folder
-and committed with the rest. Either way it goes into the release. Every game
-here must be one its author allows to be given away.
+A story is either kept in the game's folder, committed with the rest, as the
+games here are, or fetched: with a `url`, `tools/fetch-stories.sh` fetches a
+missing story to where `story` says. git ignores `downloads/` in a game's folder,
+so a story to be fetched rather than kept goes there:
+
+```toml
+story = "downloads/lighthouse.z5"
+
+[catalogue]
+name = "The Lighthouse"
+url = "https://example.org/games/lighthouse.z5"
+```
+
+Either way the story goes into the release, so every game here must be one its
+author allows to be given away. The games here give the `url` they came from,
+on the IF Archive, though the repository keeps them.
 
 ## Games of your own
 

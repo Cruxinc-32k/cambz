@@ -1,4 +1,4 @@
-story = "downloads/curses.z5"
+story = "curses.z5"
 name = "curses"
 title = "CURSES"
 author = "Graham Nelson"

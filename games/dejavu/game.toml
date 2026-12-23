@@ -1,4 +1,4 @@
-story = "downloads/dejavu.z3"
+story = "dejavu.z3"
 art = "dejavu.png"
 dither = "threshold"
 name = "dejavu"

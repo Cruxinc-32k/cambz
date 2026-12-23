@@ -80,12 +80,12 @@ test)
     add 0.d.title build/title/title-dat
     add 0.d.ext tests/ext.z5            # side 2 is full
     stories_dirpath=external/stories
-    add 2.d.advent games/adventure/downloads/advent.z3
-    add 2.d.catseye games/catseye/downloads/catseye.z3
-    add 2.d.dejavu games/dejavu/downloads/dejavu.z3
+    add 2.d.advent games/adventure/advent.z3
+    add 2.d.catseye games/catseye/catseye.z3
+    add 2.d.dejavu games/dejavu/dejavu.z3
     add 2.d.czech "$stories_dirpath/czech/czech.z5"
     add 2.d.praxix "$stories_dirpath/praxix/praxix.z5"
-    add 2.d.zsnake games/zsnake/downloads/zsnake.z5
+    add 2.d.zsnake games/zsnake/zsnake.z5
     test_picture() {
         name=$4 picture_filepath=$6
         case $name in advent|catseye|dejavu) ;; *) return 0 ;; esac

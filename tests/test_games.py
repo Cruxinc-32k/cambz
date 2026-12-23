@@ -21,7 +21,7 @@ def test_each_game_toml_is_good(game):
     assert not disc.disc_title_problem(options.get("disc-title") or disc.default_disc_title(options["title"]))
     if art := games.art_filepath(game):
         assert art.is_file()
-    assert game["url"] or games.story_filepath(game).is_file()
+    assert games.story_filepath(game).is_file(), "tools/fetch-stories.sh fetches a story with a url"
 
 
 def test_names_on_the_disc_are_all_different():
@@ -45,6 +45,16 @@ def write_game(dirpath, text):
 def test_a_bad_game(tmp_path, text, message):
     with pytest.raises(games.GameError, match=message.replace("[", r"\[")):
         games.read_game(write_game(tmp_path / "zork", text))
+
+
+def test_downloads_are_the_stories_with_a_url(tmp_path, monkeypatch):
+    write_game(tmp_path / "games" / "kept", 'story = "k.z3"\nname = "kept"\ntitle = "KEPT"\n'
+               '[catalogue]\nname = "Kept"\n')
+    write_game(tmp_path / "games" / "fetched", 'story = "downloads/f.z5"\nname = "fetched"\n'
+               'title = "FETCHED"\n[catalogue]\nname = "Fetched"\nurl = "https://example.org/f.z5"\n')
+    monkeypatch.setattr(games, "GAMES_DIRPATH", tmp_path / "games")
+    monkeypatch.setattr(games, "LOCAL_GAMES_DIRPATH", tmp_path / "games-local")
+    assert games.downloads() == f"https://example.org/f.z5\t{tmp_path}/games/fetched/downloads/f.z5"
 
 
 def test_local_games_join_the_others(tmp_path, monkeypatch):

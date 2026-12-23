@@ -1,4 +1,4 @@
-story = "downloads/advent.z3"
+story = "advent.z3"
 art = "advent.png"
 dither = "threshold"
 name = "advent"

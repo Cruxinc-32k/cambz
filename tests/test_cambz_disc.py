@@ -10,7 +10,7 @@ from PIL import Image
 from cambz_disc import cli, disc, picture, story as stories
 
 root_dirpath = pathlib.Path(__file__).resolve().parent.parent
-advent_filepath = root_dirpath / "games/adventure/downloads/advent.z3"
+advent_filepath = root_dirpath / "games/adventure/advent.z3"
 advent_art_filepath = root_dirpath / "games/adventure/advent.png"
 needs_stories = pytest.mark.skipif(not advent_filepath.exists(),
                                    reason="no stories: tools/fetch-stories.sh fetches them")

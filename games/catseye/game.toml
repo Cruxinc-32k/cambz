@@ -1,4 +1,4 @@
-story = "downloads/catseye.z3"
+story = "catseye.z3"
 art = "catseye.png"
 dither = "threshold"
 name = "catseye"
