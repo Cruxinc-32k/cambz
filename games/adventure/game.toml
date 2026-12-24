@@ -1,7 +1,7 @@
 # The story is from https://www.ifarchive.org/if-archive/games/zcode/advent.z3
 story = "advent.z3"
 art = "advent.png"
-dither = "threshold"
+dither = "floyd"
 name = "advent"
 title = "ADVENTURE"
 author = "Tara McGrew"
