@@ -150,11 +150,18 @@ DFS floppy, as `title-dat`).
 
 `cambz-disc` makes a disc like those above from any Z-machine story file of
 versions 1 to 5, whether written in Infocom's ZIL or in Inform, and, if you
-like, a picture: the story, its picture, the installer and a readme. It asks
-for anything not given as an option (the name on the disc, the title, the
-author, the year, a line about the game and whether it saves), offering a
-default from the story in brackets, which RETURN takes. `--no-input` takes the
-defaults without asking.
+like, a picture: the story, its picture, the installer and a readme, with the
+game as a zip and an ADFS floppy beside it for a hard disc or a file server.
+There are two ways to use it:
+
+- [**With a template**](#with-a-template): `cambz-disc template` writes a
+  file of the game's settings, `game.toml`; you edit it in a text editor; and
+  `cambz-disc --options game.toml` makes the disc. To change something, edit
+  the file and make the disc again.
+- [**On the command line**](#on-the-command-line): give the story and the
+  settings in one command, and `cambz-disc` asks for anything not given.
+
+Either way, [give each game a folder of its own](#a-folder-for-each-game).
 
 ### Installing cambz-disc
 
@@ -165,6 +172,13 @@ GitHub:
 
 ```
 uv tool install git+https://github.com/rob-smallshire/cambz
+cambz-disc --help
+```
+
+or, without Git, as on Windows, from GitHub's zip of it:
+
+```
+uv tool install https://github.com/rob-smallshire/cambz/archive/refs/heads/master.zip
 cambz-disc --help
 ```
 
@@ -183,7 +197,92 @@ This puts `cambz-disc` in `~/.local/bin`; if your shell does not find it, run
 `uv tool uninstall cambz` removes it. In a clone, `uv run cambz-disc` runs it
 without installing it.
 
-### A story file, with a picture of your own
+### A folder for each game
+
+Make a folder for each game and work in it. Every game's settings file is
+called `game.toml`, so two games in one folder would need the same file. With
+a folder each, a game's settings, its story and picture, if they are files, and
+the disc, zip and ADFS floppy made from them stay together. `cambz-disc
+template` will not replace a `game.toml` that is there already, unless given
+`--force`. `cambz-disc --options game.toml` puts what it makes beside
+`game.toml`, wherever it is run from, unless `-o` says where.
+
+### With a template
+
+Here is [Glass](https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb),
+by Emily Short, made from the IF Archive. First a folder for it, and in it, a
+template:
+
+```
+$ mkdir glass
+$ cd glass
+$ cambz-disc template https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
+fetched https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
+made game.toml: edit it, then cambz-disc --options game.toml
+```
+
+`game.toml` has every setting `cambz-disc` takes, each with a comment saying
+what it does. What the story gives is filled in: here, from the Blorb, the
+title, author, year and a line about the game. The rest are commented out with
+`#`, and `cambz-disc` takes its default for them. Open `game.toml` in a text
+editor, such as Notepad on Windows (`notepad game.toml`) or TextEdit on a Mac
+(`open -e game.toml`). To use a setting, take away its `#` and change its
+value. Glass's cover has shades of grey, so `auto` would make it black and
+white by `floyd`; to try `ordered` instead, change
+
+```toml
+# dither = "auto"
+```
+
+to
+
+```toml
+dither = "ordered"
+```
+
+and save the file. Text goes in double quotes; a longer text, such as `about`,
+may run over several lines between triple quotes, `"""`. Then make the disc,
+with a preview of the picture:
+
+```
+$ cambz-disc --options game.toml --preview
+Glass.zblorb: version 5, release 1, serial 061008, 184,320 bytes
+  from its Blorb: Glass, by Emily Short, 2006, with a cover
+picture: the Blorb's cover, 960 by 960, made 1-bit by ordered: 23,000 bytes of VDU codes in 5,817
+preview: Glass-preview.png
+a saved game takes 87 sectors, and this disc has 50 free: the readme says to save on another disc, or to install the game
+made glass.ssd: GLASS, with glass-dat, its picture, install and readme; 50 sectors free
+to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz glass-dat
+made glass.zip, a zip for a hard disc or file server: CambZ, with glass-dat, its picture and readme
+made glass.adl, an ADFS floppy for a hard disc or file server: CambZ, with glass-dat, its picture and readme
+```
+
+The folder `glass` now holds `game.toml`, the disc `glass.ssd`, the zip
+`glass.zip`, the ADFS floppy `glass.adl` and `Glass-preview.png`, the picture
+as CambZ will show it. If the picture is not right, change `dither` or
+another setting in `game.toml`, and make the disc again with `--force`, which
+replaces what was made before:
+
+```
+$ cambz-disc --options game.toml --preview --force
+```
+
+For a story file rather than a URL, put the story, and a picture if you have
+one, in the game's folder and give the story's file name:
+`cambz-disc template mystory.z5`. The picture is filled in if it is the only
+one in the folder, or give it with `--art`. They may be elsewhere too:
+`game.toml` names them from its own folder.
+
+### On the command line
+
+Without a template, give the story and any settings, as options, in one
+command. `cambz-disc` asks for anything not given (the name on the disc, the
+title, the author, the year, a line about the game and whether it saves),
+offering a default from the story in brackets, which RETURN takes.
+`--no-input` takes the defaults without asking. What it makes goes in the
+current folder.
+
+#### A story file, with a picture of your own
 
 The release's Adventure disc is made this way, from `advent.z3`, from the IF
 Archive, and a picture drawn for CambZ, both in `games/adventure/`. Being black and white, it is made
@@ -213,7 +312,7 @@ made advent.adl, an ADFS floppy for a hard disc or file server: CambZ, with adve
 
 ![Adventure's picture as CambZ shows it](docs/images/examples/advent-preview.png)
 
-### A Blorb, with its own cover
+#### A Blorb, with its own cover
 
 A story may come as a Blorb file (`.zblorb`): a package of the story with,
 often, a cover picture and details such as its title and author. Given a Blorb,
@@ -340,44 +439,37 @@ name = "Adventure"
 ```
 
 `cambz-disc --options games/adventure/game.toml` makes the disc and asks
-nothing. An option given on the command line as well wins over the file's.
-`cambz-disc` ignores the `[catalogue]` table, which is for the build.
+nothing, and puts it, its zip and its ADFS floppy beside the file, in
+`games/adventure/`, unless `-o` says where. An option given on the command line
+as well wins over the file's. `cambz-disc` ignores the `[catalogue]` table,
+which is for the build.
 
-`cambz-disc template STORY` writes a `game.toml` to start from. It fills in what
-the story gives: the name on the disc and the title, from the file's name or
-from a Blorb, with a Blorb's author, year and headline, and the picture beside
-the story, if there is just one. Every other option is there too, commented
-out, with what it does. Edit it, then make the disc with `--options`. STORY and
-`--art` may be URLs, which go into `game.toml` as they are: the template fetches
-the story only to read it. `game.toml` goes beside a story file, or for a URL,
-in the current folder (`-o FILE` puts it elsewhere, and `-o -` on the screen).
-For Glass, in a new folder of `games/`:
-
-```
-$ mkdir games/glass && cd games/glass
-$ cambz-disc template https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
-made game.toml: edit it, then cambz-disc --options game.toml
-$ grep -v '^#' game.toml | grep .
-story = "https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb"
-name = "glass"
-title = "Glass"
-author = "Emily Short"
-year = 2006
-about = "A fractured fairy tale"
-saves = true
-[catalogue]
-name = "Glass"
-```
+`cambz-disc template STORY` writes a `game.toml` to start from, as
+[With a template](#with-a-template) shows. It fills in what the story gives:
+the name on the disc and the title, from the file's name or from a Blorb, with
+a Blorb's author, year and headline, and the picture beside the story, if
+there is just one. STORY and `--art` may be URLs, which go into `game.toml` as
+they are: the template fetches the story only to read it. `game.toml` goes
+beside a story file, or for a URL, in the current folder (`-o FILE` puts it
+elsewhere, and `-o -` on the screen).
 
 ### Adding a game to the release
 
 Each game in the release is a folder in [`games/`](games/README.md), named for
 its disc, holding `game.toml`, and its story and its picture unless they are
-URLs. To add one, run `cambz-disc template` on the story, a file in the new
-folder or a URL, and edit the `game.toml` it writes; `tools/make-discs.sh games`
-then makes its disc, and the games' zip and this README take it in. Its
-`[catalogue]` gives its name in this README. [games/README.md](games/README.md)
-lists the keys.
+URLs. To add one, make its folder and run `cambz-disc template` there on the
+story, a file in the folder or a URL, as [With a template](#with-a-template)
+does, and edit the `game.toml` it writes:
+
+```
+$ mkdir games/glass
+$ cd games/glass
+$ cambz-disc template https://www.ifarchive.org/if-archive/games/zcode/Glass.zblorb
+```
+
+`tools/make-discs.sh games` then makes its disc, and the games' zip and this
+README take it in. Its `[catalogue]` gives its name in this README.
+[games/README.md](games/README.md) lists the keys.
 
 The build fetches the stories and pictures that are URLs into
 `build/downloads/` (`tools/fetch-stories.sh`). A game whose story or picture
