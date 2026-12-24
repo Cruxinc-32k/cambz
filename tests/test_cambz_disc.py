@@ -780,3 +780,30 @@ def test_template_without_a_story_or_a_picture(tmp_path, monkeypatch, make_args,
     assert result.exit_code != 0 and message in result.output, result.output
     assert not (game_dirpath / "game.toml").exists() and not (tmp_path / "game.toml").exists()
     assert not list(game_dirpath.glob("downloads/*.partial"))
+
+
+def test_with_options_what_is_made_goes_beside_the_options_file(tmp_path, monkeypatch):
+    game_dirpath = tmp_path / "zork"
+    game_dirpath.mkdir()
+    (game_dirpath / "zork1.z3").write_bytes(z_code(3))
+    (game_dirpath / "zork.png").write_bytes(png((50, 40), 0))
+    (game_dirpath / "game.toml").write_text('story = "zork1.z3"\nart = "zork.png"\n')
+    elsewhere_dirpath = tmp_path / "elsewhere"
+    elsewhere_dirpath.mkdir()
+    result = run(["--options", "../zork/game.toml", "--no-input", "--preview"],
+                 monkeypatch=monkeypatch, cwd=elsewhere_dirpath)
+    assert result.exit_code == 0, result.output
+    assert sorted(path.name for path in game_dirpath.iterdir()) == [
+        "game.toml", "zork.png", "zork1-preview.png", "zork1.adl", "zork1.ssd", "zork1.z3", "zork1.zip"]
+    assert not any(elsewhere_dirpath.iterdir())
+
+
+def test_with_options_o_still_says_where(tmp_path, monkeypatch):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    (tmp_path / "game.toml").write_text('story = "zork1.z3"\n')
+    output_dirpath = tmp_path / "out"
+    output_dirpath.mkdir()
+    result = run(["--options", tmp_path / "game.toml", "--no-input", "-o", output_dirpath / "zork"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert sorted(path.name for path in output_dirpath.iterdir()) == ["zork.adl", "zork.ssd", "zork.zip"]

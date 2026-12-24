@@ -55,6 +55,8 @@ OPTIONS_PARAMETERS = {"story": "story_filepath", "art": "art_filepath",
                       "preview": "preview_filepath", "output": "output_filepath",
                       "zip": "make_zip", "adfs": "make_adfs"}
 OPTIONS_PATHS = {"story", "art", "preview", "output"}
+# Where make finds the options file's folder, in the click context's meta
+OPTIONS_DIRPATH_KEY = "cambz_disc.options_dirpath"
 # Tables an options file may have for other tools, which cambz-disc ignores
 OPTIONS_IGNORED = {"catalogue"}
 
@@ -88,10 +90,12 @@ def read_options(options_filepath, parameter_names):
 
 
 def load_options(ctx, param, options_filepath):
-    """--options: the file's options become the defaults, under the command line's."""
+    """--options: the file's options become the defaults, under the command line's,
+    and its folder where make writes what it makes, unless told otherwise."""
     if options_filepath is not None:
         names = {parameter.name for parameter in ctx.command.params}
         ctx.default_map = {**(ctx.default_map or {}), **read_options(options_filepath, names)}
+        ctx.meta[OPTIONS_DIRPATH_KEY] = options_filepath.parent
 
 
 class Source(click.ParamType):
@@ -145,7 +149,8 @@ def main():
               type=click.Path(exists=True, dir_okay=False, path_type=pathlib.Path), callback=load_options,
               help="Read options from FILE, a TOML file such as games/adventure/game.toml: each key a "
                    "long option without --, such as author or save-note, and story for STORY. Files "
-                   "it names are found from its folder, and may be URLs. Options given here too win.")
+                   "it names are found from its folder, and may be URLs. Options given here too win. "
+                   "What cambz-disc makes goes in its folder, unless -o or --preview says where.")
 @click.option("--art", "art_filepath", metavar="PICTURE", type=Source(),
               help="The picture to show while the story loads, a file or a URL: in any common format, "
                    "such as JPEG or PNG. "
@@ -174,11 +179,13 @@ def main():
 @click.option("--preview", "preview_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
               is_flag=False, flag_value=PREVIEW_DEFAULT,
               help="Also write the picture as the screen shows it, as a PNG, to look at: "
-                   "to FILE, or without one to STORY-preview.png.")
+                   "to FILE, or without one to STORY-preview.png: beside the options file, or "
+                   "without one, beside the story, or for a URL, here.")
 @click.option("-o", "--output", "output_filepath", type=click.Path(dir_okay=False, path_type=pathlib.Path),
               help="The disc image to write: NAME.ssd, or NAME.dsd for a story too big for one side, "
                    "which cambz-disc works out. Without .ssd or .dsd, it adds the right one. "
-                   "[default: NAME.ssd or NAME.dsd]")
+                   "The zip and the ADFS floppy go beside it. [default: NAME.ssd or NAME.dsd, "
+                   "beside the options file, or without one, here]")
 @click.option("--zip/--no-zip", "make_zip", default=True, show_default=True,
               help="Also write a zip for a RISC OS or other Acorn file server, beside the disc "
                    "image as NAME.zip: the game whole, in a directory CambZ, to unpack where "
@@ -209,9 +216,17 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
     except (OSError, stories.StoryError) as error:
         raise click.ClickException(str(error))
     report_story(story, story_filepath)
+    # With --options, what is made goes beside the options file, unless told otherwise
+    options_dirpath = click.get_current_context().meta.get(OPTIONS_DIRPATH_KEY)
     if preview_filepath == pathlib.Path(PREVIEW_DEFAULT):
-        # Beside the story, or for a story fetched, in the current folder
-        preview_dirpath = pathlib.Path() if from_cache(story_filepath) else story_filepath.parent
+        # Beside the options file; without one, beside the story, or for a story
+        # fetched, in the current folder
+        if options_dirpath is not None:
+            preview_dirpath = options_dirpath
+        elif from_cache(story_filepath):
+            preview_dirpath = pathlib.Path()
+        else:
+            preview_dirpath = story_filepath.parent
         preview_filepath = preview_dirpath / f"{story_filepath.stem}-preview.png"
     picture_file = make_picture(story, art_filepath, no_art, dither, fit, align, crop, invert,
                                 preview_filepath)
@@ -259,7 +274,7 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
 
     extension = ".dsd" if split else ".ssd"
     if output_filepath is None:
-        output_filepath = pathlib.Path(f"{name}{extension}")
+        output_filepath = (options_dirpath or pathlib.Path()) / f"{name}{extension}"
     elif output_filepath.suffix.lower() not in (".ssd", ".dsd"):
         output_filepath = output_filepath.with_name(output_filepath.name + extension)
     elif output_filepath.suffix.lower() != extension:
