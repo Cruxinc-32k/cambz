@@ -4,7 +4,7 @@ art = "advent.png"
 dither = "threshold"
 name = "advent"
 title = "ADVENTURE"
-author = "Jesse McGrew"
+author = "Tara McGrew"
 year = 2015
 about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 
