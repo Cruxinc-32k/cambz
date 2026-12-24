@@ -298,7 +298,7 @@ preview: advent-preview.png
 Name on the disc [advent]:
 Title [Advent]: ADVENTURE
 Disc title [ADVENTURE]:
-Author: Jesse McGrew
+Author: Tara McGrew
 Year: 2015
 About the game: Adapted from Adventure by Willie Crowther and Don Woods (1977).
 Can the game be saved? [Y/n]:
@@ -430,7 +430,7 @@ art = "advent.png"
 dither = "threshold"
 name = "advent"
 title = "ADVENTURE"
-author = "Jesse McGrew"
+author = "Tara McGrew"
 year = 2015
 about = "Adapted from Adventure by Willie Crowther and Don Woods (1977)."
 

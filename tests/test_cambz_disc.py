@@ -13,7 +13,8 @@ from cambz_disc import cli, disc, picture, story as stories
 
 root_dirpath = pathlib.Path(__file__).resolve().parent.parent
 advent_filepath = root_dirpath / "games/adventure/advent.z3"
-advent_art_filepath = root_dirpath / "games/adventure/advent.png"
+# Stippled black and white art, which no game's picture is relied on to stay
+stippled_art_filepath = root_dirpath / "docs/images/CambZ Punting Beneath King's College.png"
 needs_stories = pytest.mark.skipif(not advent_filepath.exists(),
                                    reason="no stories: tools/fetch-stories.sh fetches them")
 
@@ -204,9 +205,8 @@ def test_auto_chooses_floyd_for_a_smooth_picture():
     assert picture.choose_dither(gradient) == "floyd"
 
 
-@pytest.mark.skipif(not advent_art_filepath.exists(), reason="no art")
 def test_auto_chooses_threshold_for_stippled_art():
-    assert picture.choose_dither(Image.open(advent_art_filepath)) == "threshold"
+    assert picture.choose_dither(Image.open(stippled_art_filepath)) == "threshold"
 
 
 # The command
@@ -426,11 +426,15 @@ def test_too_big_for_both_sides_leaves_nothing(tmp_path, monkeypatch):
 
 @needs_stories
 def test_adventure_as_make_discs_makes_it(tmp_path, monkeypatch):
+    options_filepath = root_dirpath / "games/adventure/game.toml"
+    dither = tomllib.loads(options_filepath.read_text()).get("dither", "auto")
     output_filepath = tmp_path / "adventure.ssd"
-    result = run(["--options", root_dirpath / "games/adventure/game.toml", "-o", output_filepath,
+    result = run(["--options", options_filepath, "-o", output_filepath,
                   "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
     assert result.exit_code == 0, result.output
-    assert "made 1-bit by threshold" in result.output
+    assert "made 1-bit by" in result.output
+    if dither != "auto":
+        assert f"made 1-bit by {dither}" in result.output
     with DFS.from_file(output_filepath) as dfs:
         assert dfs.path("d.advent").read_bytes() == advent_filepath.read_bytes()
         installer_text = dfs.path("e.install").read_bytes().decode()
