@@ -262,8 +262,19 @@ set_cursor_posn ()
 
 	if ( data_head.z_code_version >= VERSION_5 )
 	{
+		/*
+		**	CambZ: in version 5 the cursor is moved only in the upper
+		**	window; the opcode has no effect when the lower window is
+		**	selected (Standard 1.0, 8.7.2.3), as Frotz, Bocfel, ifvms.js
+		**	and fizmo have it. ITF moved it, and on Panos, where the line
+		**	decides the window, Theatre's "set_cursor 1 20" in the lower
+		**	window put the lower window's text in the one-line upper
+		**	window, where each line scrolled away as it was written.
+		*/
+
 		flush_prt_buff ( TRUE ) ;
-		GOTO_XY ( (int)(--param_stack[2]),(int)(--param_stack[1]) ) ;
+		if (( data_head.z_code_version > VERSION_5 ) || ( current_window != 0 ))
+			GOTO_XY ( (int)(--param_stack[2]),(int)(--param_stack[1]) ) ;
 	}
 	else
 	{
