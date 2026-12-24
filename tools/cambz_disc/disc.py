@@ -28,10 +28,13 @@ copy does, which appends each file after the first to the one it makes:
 copy part1-dat,dfs::3.part2-dat -to DIR.NAME-dat. A version 5 story is at
 most 256 KB, so the two sides, 400 KB, are always enough.
 
-Beside the disc goes a zip for a RISC OS or other Acorn file server, with the
-game as the installer leaves it there, the story whole, in a directory CambZ
-to unpack where CAMBZ is (make_zip). It is made with oaknut's zip filesystem,
-as oaknut's disc command makes CambZ's release zips.
+Beside the disc go a zip and an ADFS L floppy (.adl, 640 KB, which a BBC
+Micro's ADFS and RISC OS both read), for a hard disc or a file server: each
+holds the game as the installer leaves it there, the story whole, in a
+directory CambZ to put where CAMBZ is (make_tree). Panos keeps name-type on
+ADFS and a file server as the file name in the directory _type, so the tree
+is laid out that way. They are made with oaknut's filesystems, as oaknut's
+disc command makes CambZ's release zips.
 """
 import datetime
 import re
@@ -42,7 +45,7 @@ from oaknut.dfs import ACORN_DFS_80T_DOUBLE_SIDED_INTERLEAVED, ACORN_DFS_80T_SIN
 from oaknut.dfs.exceptions import DFSError
 from oaknut.disc.mount import resolve_mount
 from oaknut.file import AcornMeta
-from oaknut.filesystem import FilesystemError, create_filesystem
+from oaknut.filesystem import FilesystemError, create_filesystem, creating_filesystem
 from oaknut.filesystem.host import import_host_file
 
 NAME_LENGTH = 7                     # DFS names
@@ -56,19 +59,22 @@ DISC_SECTORS = 80 * 10 - 2          # on a side, less the catalogue
 SECTOR = 256
 STACK_WORDS = 0x400                 # STACK_SIZE_N, in src/infocom.h
 
-# The zip, as CambZ's release zips (tools/make-discs.sh): each file of RISC OS
-# type Text, which Panos gives every file, read and write for its owner and
-# read for others, and dated in 1986, as Panos 1.40 shows no date in 2026
-ZIP_DIRNAME = "CambZ"
-ZIP_FILETYPE = 0xFFF
-ZIP_ACCESS = 0x13                   # WR/R
-ZIP_DATESTAMP = datetime.datetime(1986, 12, 20, 12, 0)
+# The zip and the ADFS floppy, as CambZ's release zips (tools/make-discs.sh):
+# each file of RISC OS type Text, which Panos gives every file, read and write
+# for its owner and read for others, and dated in 1986, as Panos 1.40 shows no
+# date in 2026
+TREE_DIRNAME = "CambZ"
+TREE_FILETYPE = 0xFFF
+TREE_ACCESS = 0x13                  # WR/R
+TREE_DATESTAMP = datetime.datetime(1986, 12, 20, 12, 0)
+ZIP_SUFFIX = ".zip"
+ADFS_SUFFIX = ".adl"                # ADFS L, oaknut's name for it
 
 SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
              "restore asks for it again. Games are saved in the current directory.")
 
 # On a file server, where a player may not write to the current directory
-ZIP_SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
+SERVER_SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
                  "restore asks for it again. Games are saved in the current directory;\n"
                  "if you may not write there, save to your own, such as nfs:&.game1-dat.")
 
@@ -211,51 +217,69 @@ def readme_problems(lines):
     return problems
 
 
-def zip_readme(name, title, save_note, author=None, year=None, about=None):
-    """The zip's NAME-txt, as lines, which must fit one screen, as the disc's readme."""
+def tree_readme(name, title, save_note, author=None, year=None, about=None, suffix=ZIP_SUFFIX):
+    """NAME-txt in the zip, or on the ADFS floppy (suffix .adl), as lines,
+    which must fit one screen, as the disc's readme."""
     lines = textwrap.wrap(f"{title}. Play on a Z-machine interpreter, such as CAMBZ.", WRAP_WIDTH)
     if byline(author, year):
         lines += textwrap.wrap(byline(author, year), WRAP_WIDTH)
     if about:
         lines += textwrap.wrap(about, WRAP_WIDTH)
+    lines.append("")
+    if suffix == ADFS_SUFFIX:
+        lines += [
+            f"Copy the directory {TREE_DIRNAME} from this disc to where CAMBZ is on a",
+            "hard disc or a file server, so that its files join CAMBZ's. Then, in",
+            f"Panos, if {TREE_DIRNAME} is at the root of the file server:",
+        ]
+    else:
+        lines += [
+            "Unpack the zip where CAMBZ is on the file server, with an archiver",
+            "that keeps the files' types, such as SparkFS. Then, in Panos, if",
+            f"{TREE_DIRNAME} is at the root of the server:",
+        ]
     lines += [
-        "",
-        "Unpack the zip where CAMBZ is on the file server, with an archiver",
-        "that keeps the files' types, such as SparkFS. Then, in Panos, if",
-        f"{ZIP_DIRNAME} is at the root of the server:",
-        f"   set dir nfs:$.{ZIP_DIRNAME}",
+        f"   set dir nfs:$.{TREE_DIRNAME}",
         f"   cambz {name}-dat",
         "Type commands at the > prompt and press RETURN. Type quit to leave.",
         "",
     ]
     if save_note == SAVE_NOTE:
-        save_note = ZIP_SAVE_NOTE
+        save_note = SERVER_SAVE_NOTE
     for line in save_note.splitlines():                # a blank line kept
         lines += textwrap.wrap(line, WRAP_WIDTH) or [""]
     return [ascii_text(line) for line in lines]
 
 
-def make_zip(output_filepath, name, code, picture, readme_lines):
-    """Write the zip for a file server: in CambZ, the story whole as NAME-dat,
-    the picture, if there is one, as NAME-pic, and the readme as NAME-txt,
-    each in the directory of its type, as Panos keeps them on a file server.
+def make_tree(output_filepath, name, code, picture, readme_lines, disc_title=""):
+    """Write a zip, or an ADFS L floppy, by output_filepath's suffix, for a
+    hard disc or a file server: in CambZ, the story whole as NAME-dat, the
+    picture, if there is one, as NAME-pic, and the readme as NAME-txt, each
+    in the directory of its type, as Panos keeps them there. The floppy has
+    the disc's title; a zip has none.
 
-    Like the disc, it is written beside output_filepath and then renamed.
+    It is made as oaknut's disc create makes an image of that suffix, and,
+    like the disc, written beside output_filepath and then renamed.
     """
     files = [("dat", code), ("pic", picture), ("txt", text_file(readme_lines))]
-    partial_filepath = output_filepath.with_name(output_filepath.name + ".partial")
+    suffix = output_filepath.suffix.lower()
+    partial_filepath = output_filepath.with_name(f"{output_filepath.stem}.partial{suffix}")
     try:
-        create_filesystem("zip").create(partial_filepath, None, title="")
+        filesystem = create_filesystem(creating_filesystem(suffix))
+        filesystem.create(partial_filepath, filesystem.default_geometry(suffix),
+                          title="" if suffix == ZIP_SUFFIX else disc_title)
         with resolve_mount(f"{partial_filepath}:", writable=True) as resolved:
             mount = resolved.mount
-            mount.make_directory(ZIP_DIRNAME, datestamp=ZIP_DATESTAMP)
+            directory = mount.join(mount.default_directory(), TREE_DIRNAME)
+            mount.make_directory(directory, datestamp=TREE_DATESTAMP)
             for file_type, data in files:
                 if data is None:
                     continue
-                directory = f"{ZIP_DIRNAME}._{file_type}"
-                mount.make_directory(directory, datestamp=ZIP_DATESTAMP)
-                import_host_file(mount, f"{directory}.{name}", data, AcornMeta(access=ZIP_ACCESS),
-                                 filetype=ZIP_FILETYPE, datestamp=ZIP_DATESTAMP)
+                type_directory = mount.join(directory, f"_{file_type}")
+                mount.make_directory(type_directory, datestamp=TREE_DATESTAMP)
+                import_host_file(mount, mount.join(type_directory, name), data,
+                                 AcornMeta(access=TREE_ACCESS), filetype=TREE_FILETYPE,
+                                 datestamp=TREE_DATESTAMP)
         partial_filepath.replace(output_filepath)
     except (FilesystemError, OSError) as error:
         raise DiscError(f"cannot make {output_filepath}: {error}") from error

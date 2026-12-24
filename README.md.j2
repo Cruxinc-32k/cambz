@@ -201,7 +201,8 @@ About the game: Adapted from Adventure by Willie Crowther and Don Woods (1977).
 Can the game be saved? [Y/n]:
 made advent.ssd: ADVENTURE, with advent-dat, its picture, install and readme; 467 sectors free
 to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz advent-dat
-made advent.zip, for a file server: CambZ, with advent-dat, its picture and readme
+made advent.zip, a zip for a hard disc or file server: CambZ, with advent-dat, its picture and readme
+made advent.adl, an ADFS floppy for a hard disc or file server: CambZ, with advent-dat, its picture and readme
 ```
 
 `advent-preview.png` is the picture as CambZ shows it while the game loads:
@@ -233,7 +234,8 @@ Can the game be saved? [Y/n]:
 a saved game takes 87 sectors, and this disc has 47 free: the readme says to save on another disc, or to install the game
 made glass.ssd: GLASS, with glass-dat, its picture, install and readme; 47 sectors free
 to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz glass-dat
-made glass.zip, for a file server: CambZ, with glass-dat, its picture and readme
+made glass.zip, a zip for a hard disc or file server: CambZ, with glass-dat, its picture and readme
+made glass.adl, an ADFS floppy for a hard disc or file server: CambZ, with glass-dat, its picture and readme
 ```
 
 `glass-preview.png` is the cover as CambZ shows it, made 1-bit by `floyd`,
@@ -269,26 +271,35 @@ A story too big for one side of a disc, about 200 KB, such as Christminster,
 goes in two parts on the two sides of a double-sided disc, `NAME.dsd`, which
 `cambz-disc` works out for itself. It is played once installed: its `install`
 joins the parts on the hard disc or file server. Given `-o` without `.ssd` or
-`.dsd`, `cambz-disc` adds the one the disc needs. The zip beside it has the
-story whole, so a file server needs no joining.
+`.dsd`, `cambz-disc` adds the one the disc needs. The zip and the ADFS floppy
+beside it have the story whole, so they need no joining.
 
-### A zip for a file server
+### A zip and an ADFS floppy, for a hard disc or a file server
 
-Beside the disc, `cambz-disc` writes a zip, `NAME.zip`, for a RISC OS or other
-Acorn file server: the game as `install` would leave it there, in a directory
-`CambZ`, as the release's zips have it. It holds `NAME-dat`, the story whole,
-`NAME-pic`, the picture, if there is one, and `NAME-txt`, a readme, each as
-Panos keeps it on a file server, in the directory of its type (`_dat.NAME`),
-with the RISC OS type Text. Unzip it where CAMBZ is, with !SparkFS or
-!SparkPlug, which keep the files' types; then, in Panos:
+Beside the disc, `cambz-disc` writes the game twice more, as `install` would
+leave it on a hard disc or a file server, in a directory `CambZ`, as the
+release's zips have it:
+
+- `NAME.zip`, a zip, for a RISC OS or other Acorn file server;
+- `NAME.adl`, an ADFS L floppy, 640 KB, which a BBC Micro's ADFS and RISC OS
+  both read, to copy from onto a Level 3 or RISC OS file server.
+
+Each holds `NAME-dat`, the story whole, `NAME-pic`, the picture, if there is
+one, and `NAME-txt`, a readme, each as Panos keeps it on ADFS or a file server,
+in the directory of its type (`_dat.NAME`), with the RISC OS type Text. Unzip
+the zip where CAMBZ is with !SparkFS or !SparkPlug, which keep the files'
+types, or copy `CambZ` from the floppy there; then, in Panos:
 
 ```
 set dir nfs:$.CambZ
 cambz NAME-dat
 ```
 
-`--no-zip` leaves it out, as `zip = false` does in an options file, and
-`--force` replaces it, as it replaces the disc.
+Pandora, the 32016's firmware, cannot yet read an ADFS floppy for Panos, so
+the floppy is for copying from on another machine for now, not for playing.
+
+`--no-zip` and `--no-adfs` leave them out, as `zip = false` and `adfs = false`
+do in an options file, and `--force` replaces them, as it replaces the disc.
 
 ### Stories and pictures from URLs
 

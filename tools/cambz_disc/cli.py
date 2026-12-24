@@ -53,7 +53,7 @@ PREVIEW_DEFAULT = "STORY-preview.png"
 # (unless they are URLs)
 OPTIONS_PARAMETERS = {"story": "story_filepath", "art": "art_filepath",
                       "preview": "preview_filepath", "output": "output_filepath",
-                      "zip": "make_zip"}
+                      "zip": "make_zip", "adfs": "make_adfs"}
 OPTIONS_PATHS = {"story", "art", "preview", "output"}
 # Tables an options file may have for other tools, which cambz-disc ignores
 OPTIONS_IGNORED = {"catalogue"}
@@ -183,18 +183,23 @@ def main():
               help="Also write a zip for a RISC OS or other Acorn file server, beside the disc "
                    "image as NAME.zip: the game whole, in a directory CambZ, to unpack where "
                    "CAMBZ is, with an archiver that keeps the files' types, such as SparkFS.")
-@click.option("--force", is_flag=True, help="Replace the disc image and the zip if they are there already.")
+@click.option("--adfs/--no-adfs", "make_adfs", default=True, show_default=True,
+              help="Also write an ADFS L floppy, 640 KB, which a BBC Micro's ADFS and RISC OS both "
+                   "read, beside the disc image as NAME.adl: the game whole, in a directory CambZ, "
+                   "to copy where CAMBZ is on a hard disc or a file server.")
+@click.option("--force", is_flag=True,
+              help="Replace the disc image, the zip and the ADFS floppy if they are there already.")
 @click.option("--no-input", is_flag=True, help="Ask nothing: take the defaults.")
 def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
          save_note, dither, fit, align, crop, invert, preview_filepath, output_filepath, make_zip,
-         force, no_input):
+         make_adfs, force, no_input):
     """Make an Acorn DFS disc image of a Z-machine STORY for CambZ on Panos,
-    and a zip of it for a file server.
+    and a zip and an ADFS floppy of it for a hard disc or a file server.
 
     The disc holds the story, its picture, an installer for a hard disc or a
-    file server, and a readme. The zip, beside it, holds the story whole, its
-    picture and a readme, laid out as Panos keeps them on a RISC OS or other
-    Acorn file server. STORY is Z-code, versions 1 to 5 (.z3, .z5, .dat), or
+    file server, and a readme. The zip and the ADFS L floppy, beside it, hold
+    the story whole, its picture and a readme, laid out as Panos keeps them on
+    a hard disc or a RISC OS or other Acorn file server. STORY is Z-code, versions 1 to 5 (.z3, .z5, .dat), or
     a Blorb (.zblorb), which can bring its cover and details. It may be a file
     or a URL, such as one on the IF Archive, and so may the picture: a URL's
     file is fetched, once, into a cache.
@@ -261,16 +266,20 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
         kind = "a double-sided disc" if split else "a single-sided disc"
         raise click.ClickException(f"the game goes on {kind}, so its image ends {extension}, "
                                    f"not {output_filepath.suffix or 'without one'}")
-    zip_filepath = output_filepath.with_suffix(".zip") if make_zip else None
-    for filepath in filter(None, [output_filepath, zip_filepath]):
+    # The zip and the ADFS floppy, each with its readme
+    trees = {output_filepath.with_suffix(suffix): disc.tree_readme(name, title, save_note, author, year,
+                                                                   about, suffix)
+             for suffix, wanted in [(disc.ZIP_SUFFIX, make_zip), (disc.ADFS_SUFFIX, make_adfs)]
+             if wanted}
+    for filepath in [output_filepath, *trees]:
         if filepath.exists() and not force:
             if not (interactive and click.confirm(f"{filepath} is there already. Replace it?")):
                 raise click.ClickException(f"{filepath} is there already: --force replaces it")
-    zip_readme_lines = disc.zip_readme(name, title, save_note, author, year, about)
-    if zip_filepath and (problems := disc.readme_problems(zip_readme_lines)):
-        for problem in problems:
-            click.secho(problem, fg="red", err=True)
-        raise click.ClickException("the zip's readme does not fit")
+    for filepath, tree_readme_lines in trees.items():
+        if problems := disc.readme_problems(tree_readme_lines):
+            for problem in problems:
+                click.secho(problem, fg="red", err=True)
+            raise click.ClickException(f"the readme for {filepath} does not fit")
     try:
         free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file, readme_lines,
                               disc.installer(name, title, picture_file is not None, split), split)
@@ -304,15 +313,17 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                    f"{free} sectors free")
         click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
                    f"set dir dfs::1, then dfs::0.cambz {name}-dat")
-    if zip_filepath:
+    for filepath, tree_readme_lines in trees.items():
         try:
-            disc.make_zip(zip_filepath, name, story.code, picture_file, zip_readme_lines)
+            disc.make_tree(filepath, name, story.code, picture_file, tree_readme_lines, disc_title)
         except disc.DiscError as error:
             raise click.ClickException(str(error))
-        click.echo(f"made {zip_filepath}, for a file server: {disc.ZIP_DIRNAME}, with {name}-dat"
-                   f"{' whole' if split else ''}{', its picture' if picture_file else ''} and readme")
-        if warning := disc.readme_too_long(zip_readme_lines):
-            click.secho(f"the zip's {warning[4:]}", fg="yellow", err=True)
+        kind = "an ADFS floppy" if filepath.suffix == disc.ADFS_SUFFIX else "a zip"
+        click.echo(f"made {filepath}, {kind} for a hard disc or file server: {disc.TREE_DIRNAME}, "
+                   f"with {name}-dat{' whole' if split else ''}"
+                   f"{', its picture' if picture_file else ''} and readme")
+        if warning := disc.readme_too_long(tree_readme_lines):
+            click.secho(f"in {filepath}, {warning}", fg="yellow", err=True)
 
 
 @main.command(context_settings=CONTEXT_SETTINGS)
