@@ -281,15 +281,16 @@ current folder.
 #### A story file, with a picture of your own
 
 The release's Adventure disc is made this way, from `advent.z3`, from the IF
-Archive, and a picture drawn for CambZ, both in `games/adventure/`. Being black and white, it is made
-1-bit by `--dither threshold`. A story file carries no author or year, so they
+Archive, and a photograph of a lantern in a cave, both in `games/adventure/`.
+Being a photograph, it is made 1-bit by `--dither floyd`, which keeps its shades
+of grey as patterns of dots. A story file carries no author or year, so they
 are typed in:
 
 ```
 $ cambz-disc games/adventure/advent.z3 --art games/adventure/advent.png \
-      --dither threshold --preview advent-preview.png
+      --dither floyd --preview advent-preview.png
 advent.z3: version 3, release 1, serial 151001, 66,414 bytes
-picture: advent.png, 1402 by 1122, made 1-bit by threshold: 26,379 bytes of VDU codes in 16,654
+picture: advent.png, 1200 by 900, made 1-bit by floyd: 11,347 bytes of VDU codes in 6,682
 preview: advent-preview.png
 Name on the disc [advent]:
 Title [Advent]: ADVENTURE
@@ -298,7 +299,7 @@ Author: Tara McGrew
 Year: 2015
 About the game: Adapted from Adventure by Willie Crowther and Don Woods (1977).
 Can the game be saved? [Y/n]:
-made advent.ssd: ADVENTURE, with advent-dat, its picture, install and readme; 467 sectors free
+made advent.ssd: ADVENTURE, with advent-dat, its picture, install and readme; 506 sectors free
 to play, with CAMBZ in drive 0 and this in drive 1: set dir dfs::1, then dfs::0.cambz advent-dat
 made advent.zip, a zip for a hard disc or file server: CambZ, with advent-dat, its picture and readme
 made advent.adl, an ADFS floppy for a hard disc or file server: CambZ, with advent-dat, its picture and readme
@@ -423,7 +424,7 @@ holds the answers typed above:
 # The story is from https://www.ifarchive.org/if-archive/games/zcode/advent.z3
 story = "advent.z3"
 art = "advent.png"
-dither = "threshold"
+dither = "floyd"
 name = "advent"
 title = "ADVENTURE"
 author = "Tara McGrew"
