@@ -27,13 +27,23 @@ Such a game is played only once installed: "install" joins the parts, as
 copy does, which appends each file after the first to the one it makes:
 copy part1-dat,dfs::3.part2-dat -to DIR.NAME-dat. A version 5 story is at
 most 256 KB, so the two sides, 400 KB, are always enough.
+
+Beside the disc goes a zip for a RISC OS or other Acorn file server, with the
+game as the installer leaves it there, the story whole, in a directory CambZ
+to unpack where CAMBZ is (make_zip). It is made with oaknut's zip filesystem,
+as oaknut's disc command makes CambZ's release zips.
 """
+import datetime
 import re
 import textwrap
 import unicodedata
 
 from oaknut.dfs import ACORN_DFS_80T_DOUBLE_SIDED_INTERLEAVED, ACORN_DFS_80T_SINGLE_SIDED, DFS
 from oaknut.dfs.exceptions import DFSError
+from oaknut.disc.mount import resolve_mount
+from oaknut.file import AcornMeta
+from oaknut.filesystem import FilesystemError, create_filesystem
+from oaknut.filesystem.host import import_host_file
 
 NAME_LENGTH = 7                     # DFS names
 DISC_TITLE_LENGTH = 12
@@ -46,8 +56,21 @@ DISC_SECTORS = 80 * 10 - 2          # on a side, less the catalogue
 SECTOR = 256
 STACK_WORDS = 0x400                 # STACK_SIZE_N, in src/infocom.h
 
+# The zip, as CambZ's release zips (tools/make-discs.sh): each file of RISC OS
+# type Text, which Panos gives every file, read and write for its owner and
+# read for others, and dated in 1986, as Panos 1.40 shows no date in 2026
+ZIP_DIRNAME = "CambZ"
+ZIP_FILETYPE = 0xFFF
+ZIP_ACCESS = 0x13                   # WR/R
+ZIP_DATESTAMP = datetime.datetime(1986, 12, 20, 12, 0)
+
 SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
              "restore asks for it again. Games are saved in the current directory.")
+
+# On a file server, where a player may not write to the current directory
+ZIP_SAVE_NOTE = ("To save, type save and a name ending in -dat, such as game1-dat;\n"
+                 "restore asks for it again. Games are saved in the current directory;\n"
+                 "if you may not write there, save to your own, such as nfs:&.game1-dat.")
 
 
 def save_note_elsewhere(name, sectors):
@@ -186,6 +209,58 @@ def readme_problems(lines):
         if len(line) > LINE_WIDTH:
             problems.append(f"this line of the readme is over {LINE_WIDTH} characters: {line}")
     return problems
+
+
+def zip_readme(name, title, save_note, author=None, year=None, about=None):
+    """The zip's NAME-txt, as lines, which must fit one screen, as the disc's readme."""
+    lines = textwrap.wrap(f"{title}. Play on a Z-machine interpreter, such as CAMBZ.", WRAP_WIDTH)
+    if byline(author, year):
+        lines += textwrap.wrap(byline(author, year), WRAP_WIDTH)
+    if about:
+        lines += textwrap.wrap(about, WRAP_WIDTH)
+    lines += [
+        "",
+        "Unpack the zip where CAMBZ is on the file server, with an archiver",
+        "that keeps the files' types, such as SparkFS. Then, in Panos, if",
+        f"{ZIP_DIRNAME} is at the root of the server:",
+        f"   set dir nfs:$.{ZIP_DIRNAME}",
+        f"   cambz {name}-dat",
+        "Type commands at the > prompt and press RETURN. Type quit to leave.",
+        "",
+    ]
+    if save_note == SAVE_NOTE:
+        save_note = ZIP_SAVE_NOTE
+    for line in save_note.splitlines():                # a blank line kept
+        lines += textwrap.wrap(line, WRAP_WIDTH) or [""]
+    return [ascii_text(line) for line in lines]
+
+
+def make_zip(output_filepath, name, code, picture, readme_lines):
+    """Write the zip for a file server: in CambZ, the story whole as NAME-dat,
+    the picture, if there is one, as NAME-pic, and the readme as NAME-txt,
+    each in the directory of its type, as Panos keeps them on a file server.
+
+    Like the disc, it is written beside output_filepath and then renamed.
+    """
+    files = [("dat", code), ("pic", picture), ("txt", text_file(readme_lines))]
+    partial_filepath = output_filepath.with_name(output_filepath.name + ".partial")
+    try:
+        create_filesystem("zip").create(partial_filepath, None, title="")
+        with resolve_mount(f"{partial_filepath}:", writable=True) as resolved:
+            mount = resolved.mount
+            mount.make_directory(ZIP_DIRNAME, datestamp=ZIP_DATESTAMP)
+            for file_type, data in files:
+                if data is None:
+                    continue
+                directory = f"{ZIP_DIRNAME}._{file_type}"
+                mount.make_directory(directory, datestamp=ZIP_DATESTAMP)
+                import_host_file(mount, f"{directory}.{name}", data, AcornMeta(access=ZIP_ACCESS),
+                                 filetype=ZIP_FILETYPE, datestamp=ZIP_DATESTAMP)
+        partial_filepath.replace(output_filepath)
+    except (FilesystemError, OSError) as error:
+        raise DiscError(f"cannot make {output_filepath}: {error}") from error
+    finally:
+        partial_filepath.unlink(missing_ok=True)
 
 
 def installer(name, title, picture, split=False):

@@ -52,8 +52,9 @@ PREVIEW_DEFAULT = "STORY-preview.png"
 # and the options that name files, which are found from the file's folder
 # (unless they are URLs)
 OPTIONS_PARAMETERS = {"story": "story_filepath", "art": "art_filepath",
-                      "preview": "preview_filepath", "output": "output_filepath"}
-OPTIONS_PATHS = set(OPTIONS_PARAMETERS)
+                      "preview": "preview_filepath", "output": "output_filepath",
+                      "zip": "make_zip"}
+OPTIONS_PATHS = {"story", "art", "preview", "output"}
 # Tables an options file may have for other tools, which cambz-disc ignores
 OPTIONS_IGNORED = {"catalogue"}
 
@@ -178,17 +179,25 @@ def main():
               help="The disc image to write: NAME.ssd, or NAME.dsd for a story too big for one side, "
                    "which cambz-disc works out. Without .ssd or .dsd, it adds the right one. "
                    "[default: NAME.ssd or NAME.dsd]")
-@click.option("--force", is_flag=True, help="Replace the disc image if it is there already.")
+@click.option("--zip/--no-zip", "make_zip", default=True, show_default=True,
+              help="Also write a zip for a RISC OS or other Acorn file server, beside the disc "
+                   "image as NAME.zip: the game whole, in a directory CambZ, to unpack where "
+                   "CAMBZ is, with an archiver that keeps the files' types, such as SparkFS.")
+@click.option("--force", is_flag=True, help="Replace the disc image and the zip if they are there already.")
 @click.option("--no-input", is_flag=True, help="Ask nothing: take the defaults.")
 def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, year, about, saves,
-         save_note, dither, fit, align, crop, invert, preview_filepath, output_filepath, force, no_input):
-    """Make an Acorn DFS disc image of a Z-machine STORY for CambZ on Panos.
+         save_note, dither, fit, align, crop, invert, preview_filepath, output_filepath, make_zip,
+         force, no_input):
+    """Make an Acorn DFS disc image of a Z-machine STORY for CambZ on Panos,
+    and a zip of it for a file server.
 
     The disc holds the story, its picture, an installer for a hard disc or a
-    file server, and a readme. STORY is Z-code, versions 1 to 5 (.z3, .z5,
-    .dat), or a Blorb (.zblorb), which can bring its cover and details. It
-    may be a file or a URL, such as one on the IF Archive, and so may the
-    picture: a URL's file is fetched, once, into a cache.
+    file server, and a readme. The zip, beside it, holds the story whole, its
+    picture and a readme, laid out as Panos keeps them on a RISC OS or other
+    Acorn file server. STORY is Z-code, versions 1 to 5 (.z3, .z5, .dat), or
+    a Blorb (.zblorb), which can bring its cover and details. It may be a file
+    or a URL, such as one on the IF Archive, and so may the picture: a URL's
+    file is fetched, once, into a cache.
     """
     try:
         story = stories.read_story(story_filepath)
@@ -252,9 +261,16 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
         kind = "a double-sided disc" if split else "a single-sided disc"
         raise click.ClickException(f"the game goes on {kind}, so its image ends {extension}, "
                                    f"not {output_filepath.suffix or 'without one'}")
-    if output_filepath.exists() and not force:
-        if not (interactive and click.confirm(f"{output_filepath} is there already. Replace it?")):
-            raise click.ClickException(f"{output_filepath} is there already: --force replaces it")
+    zip_filepath = output_filepath.with_suffix(".zip") if make_zip else None
+    for filepath in filter(None, [output_filepath, zip_filepath]):
+        if filepath.exists() and not force:
+            if not (interactive and click.confirm(f"{filepath} is there already. Replace it?")):
+                raise click.ClickException(f"{filepath} is there already: --force replaces it")
+    zip_readme_lines = disc.zip_readme(name, title, save_note, author, year, about)
+    if zip_filepath and (problems := disc.readme_problems(zip_readme_lines)):
+        for problem in problems:
+            click.secho(problem, fg="red", err=True)
+        raise click.ClickException("the zip's readme does not fit")
     try:
         free = disc.make_disc(output_filepath, name, disc_title, story.code, picture_file, readme_lines,
                               disc.installer(name, title, picture_file is not None, split), split)
@@ -288,6 +304,15 @@ def make(story_filepath, art_filepath, no_art, name, title, disc_title, author, 
                    f"{free} sectors free")
         click.echo(f"to play, with CAMBZ in drive 0 and this in drive 1: "
                    f"set dir dfs::1, then dfs::0.cambz {name}-dat")
+    if zip_filepath:
+        try:
+            disc.make_zip(zip_filepath, name, story.code, picture_file, zip_readme_lines)
+        except disc.DiscError as error:
+            raise click.ClickException(str(error))
+        click.echo(f"made {zip_filepath}, for a file server: {disc.ZIP_DIRNAME}, with {name}-dat"
+                   f"{' whole' if split else ''}{', its picture' if picture_file else ''} and readme")
+        if warning := disc.readme_too_long(zip_readme_lines):
+            click.secho(f"the zip's {warning[4:]}", fg="yellow", err=True)
 
 
 @main.command(context_settings=CONTEXT_SETTINGS)

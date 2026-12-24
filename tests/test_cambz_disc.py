@@ -6,6 +6,7 @@ import tomllib
 import pytest
 from click.testing import CliRunner
 from oaknut.dfs import DFS
+from oaknut.disc.mount import resolve_mount
 from PIL import Image
 
 from cambz_disc import cli, disc, picture, story as stories
@@ -290,6 +291,92 @@ def test_a_big_story_is_split_across_two_sides(tmp_path, monkeypatch):
     assert installer_text.startswith("$ .key Dir[adfs::0.$.games],Other[dfs::3]\n")
     assert "   cambz curses-dat" in readme_lines and not any("dfs::0.cambz" in line for line in readme_lines)
     assert not disc.readme_problems(readme_lines)
+
+
+def zip_files(zip_filepath):
+    """A zip's files, read by oaknut as a RISC OS archiver would: {path: (data, filetype, access)}."""
+    files = {}
+    with resolve_mount(f"{zip_filepath}:") as resolved:
+        mount = resolved.mount
+
+        def walk(path):
+            for entry in mount.iter_entries(path):
+                if entry.is_dir:
+                    walk(entry.path)
+                else:
+                    meta = mount.acorn_meta(entry.path)
+                    files[entry.path] = (mount.read_bytes(entry.path), (meta.load_address >> 8) & 0xFFF,
+                                         meta.access)
+        walk(mount.default_directory())
+    return files
+
+
+def test_a_zip_for_a_file_server_beside_the_disc(tmp_path, monkeypatch):
+    code = z_code(5)
+    blorb_filepath = tmp_path / "dejavu.zblorb"
+    blorb_filepath.write_bytes(make_blorb(code, png((300, 300), 200), IFICTION))
+    result = run([blorb_filepath, "-o", tmp_path / "out", "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    with DFS.from_file(tmp_path / "out.ssd") as dfs:
+        picture_data = dfs.path("d.title").read_bytes()
+    files = zip_files(tmp_path / "out.zip")
+    assert set(files) == {"CambZ._dat.dejavu", "CambZ._pic.dejavu", "CambZ._txt.dejavu"}
+    assert files["CambZ._dat.dejavu"][0] == code
+    assert files["CambZ._pic.dejavu"][0] == picture_data
+    # Type Text and WR/R, as the release's zips have them
+    assert {(filetype, access) for _, filetype, access in files.values()} == {(0xFFF, 0x13)}
+    readme_lines = files["CambZ._txt.dejavu"][0].decode("ascii").splitlines()
+    assert readme_lines[:3] == ["Deja Vu. Play on a Z-machine interpreter, such as CAMBZ.",
+                                "By Ann Onymous, 1999.", "An Interactive Repetition"]
+    assert "   cambz dejavu-dat" in readme_lines
+    assert readme_lines[-1].endswith("save to your own, such as nfs:&.game1-dat.")
+    assert not disc.readme_problems(readme_lines) and not disc.readme_too_long(readme_lines)
+
+
+def test_a_split_story_is_whole_in_the_zip(tmp_path, monkeypatch):
+    code = bytes(z_code(5, 64)) + bytes(range(256)) * 976          # 249,920 bytes
+    story_filepath = tmp_path / "curses.z5"
+    story_filepath.write_bytes(code)
+    result = run([story_filepath, "--no-input"], monkeypatch=monkeypatch, cwd=tmp_path)
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "curses.dsd").is_file()
+    files = zip_files(tmp_path / "curses.zip")
+    assert set(files) == {"CambZ._dat.curses", "CambZ._txt.curses"}
+    assert files["CambZ._dat.curses"][0] == code
+
+
+def test_no_zip(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "zork1.z3"
+    story_filepath.write_bytes(z_code(3))
+    result = run([story_filepath, "-o", tmp_path / "out.ssd", "--no-input", "--no-zip"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["out.ssd", "zork1.z3"]
+
+
+def test_no_zip_from_an_options_file(tmp_path, monkeypatch):
+    (tmp_path / "zork1.z3").write_bytes(z_code(3))
+    options_filepath = tmp_path / "game.toml"
+    options_filepath.write_text('story = "zork1.z3"\nzip = false\n')
+    result = run(["--options", options_filepath, "-o", tmp_path / "out.ssd", "--no-input"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert not (tmp_path / "out.zip").exists()
+
+
+def test_will_not_replace_a_zip_unasked(tmp_path, monkeypatch):
+    story_filepath = tmp_path / "zork1.z3"
+    story_filepath.write_bytes(z_code(3))
+    zip_filepath = tmp_path / "out.zip"
+    zip_filepath.write_bytes(b"precious")
+    result = run([story_filepath, "-o", tmp_path / "out.ssd", "--no-input"], monkeypatch=monkeypatch)
+    assert result.exit_code != 0 and "out.zip is there already: --force replaces it" in result.output
+    assert zip_filepath.read_bytes() == b"precious"
+    assert not (tmp_path / "out.ssd").exists()
+    result = run([story_filepath, "-o", tmp_path / "out.ssd", "--no-input", "--force"],
+                 monkeypatch=monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert zip_files(zip_filepath)["CambZ._dat.zork1"][0] == z_code(3)
 
 
 def test_a_big_story_is_not_put_on_a_single_sided_image(tmp_path, monkeypatch):

@@ -169,13 +169,15 @@ games)
     #     set dir dfs::1
     #     dfs::0.cambz advent-dat
     # A story too big for one side goes on a double-sided disc,
-    # GAME-VERSION.dsd, in two parts, to be installed: its game.toml says
-    # double-sided, and cambz-disc stops if it is wrong. The rest are
-    # GAME-VERSION.ssd. A game with no picture shows CambZ's own.
+    # GAME-VERSION.dsd, in two parts, to be installed: games.py works that
+    # out as cambz-disc does, to name the disc. The rest are GAME-VERSION.ssd.
+    # A game with no picture shows CambZ's own. cambz-disc's zip of each game
+    # is left out (--no-zip): the release has every game whole in
+    # cambz-games-VERSION.zip instead.
     play() {
         game_dirpath=$1 disc_filename=$2
         uv run --quiet --locked cambz-disc --options "$game_dirpath/game.toml" \
-            --no-input --force -o "dist/$disc_filename"
+            --no-input --no-zip --force -o "dist/$disc_filename"
     }
     each_game play
     exit 0

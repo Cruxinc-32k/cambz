@@ -97,6 +97,7 @@ def template(story_filepath, story, output_filepath, parameters, art_filepath=No
         ("align", defaults["align"], False, help_texts["align"]),
         ("crop", "0,0,100%,100%", False, help_texts["crop"]),
         ("invert", False, False, help_texts["invert"]),
+        ("zip", True, False, help_texts["make_zip"]),
     ]
     filename = output_filepath.name if output_filepath else "game.toml"
     lines = [HEADER.format(filename=filename)]
