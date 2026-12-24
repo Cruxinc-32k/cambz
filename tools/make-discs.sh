@@ -124,7 +124,7 @@ program)
         "$ . Install CAMBZ from this disc, in the current directory, to a hard" \
         "$ . disc or a file server, where its games go too:" \
         "$ .    install                         to adfs::0.\$.games" \
-        "$ .    install -dir nfs::\$.games      or to another directory" \
+        "$ .    install -dir nfs:\$.games       or to another directory" \
         "$ create -dir <Dir>" \
         "$ copy cambz-rif,title-dat -to <Dir> -force" \
         "$ copy readme-txt -to <Dir>.cambz-txt -force" \
@@ -145,7 +145,7 @@ program)
         "To install on a hard disc or a file server, with this disc in drive 0:" \
         "   set dir dfs::0" \
         "   install                     to adfs::0.\$.games, or" \
-        "   install -dir nfs::\$.games   to another directory" \
+        "   install -dir nfs:\$.games    to another directory" \
         "then install the games there from their discs, and play them there:" \
         "   set dir adfs::0.\$.games" \
         "   cambz GAME-dat" \

@@ -243,7 +243,7 @@ from C is in [The screen from C][screen] and [The keyboard from C][keyboard].
   `-other`, the other side (`dfs::2` with the disc in drive 0).
 - **Installing.** Each `install` copies from the current directory to a hard
   disc or file server, by default `adfs::0.$.games` (`install -dir
-  nfs::$.games` for another), the program and the games into one directory,
+  nfs:$.games` for another), the program and the games into one directory,
   where `cambz advent-dat` plays. There a game's picture is `STORY-pic` and its
   readme `STORY-txt`, so that games can share the directory.
 - **No command file to play a game.** After a game run from a command file

@@ -139,7 +139,7 @@ def readme(name, title, save_note, author=None, year=None, about=None, split=Fal
             "file server, beside CAMBZ. With this disc in drive 1:",
             "   set dir dfs::1",
             "   install                     to adfs::0.$.games, or",
-            "   install -dir nfs::$.games   to another directory",
+            "   install -dir nfs:$.games    to another directory",
             "(with it in drive 0, set dir dfs::0 and add: -other dfs::2)",
             "Then play it there:",
             "   set dir adfs::0.$.games",
@@ -158,7 +158,7 @@ def readme(name, title, save_note, author=None, year=None, about=None, split=Fal
             "To install on a hard disc or a file server, beside CAMBZ, from drive 1:",
             "   set dir dfs::1",
             "   install                     to adfs::0.$.games, or",
-            "   install -dir nfs::$.games   to another directory",
+            "   install -dir nfs:$.games    to another directory",
             "and play it there:",
             "   set dir adfs::0.$.games",
             f"   cambz {name}-dat",
@@ -197,7 +197,7 @@ def installer(name, title, picture, split=False):
             "$ . hard disc or a file server, where CAMBZ is, joining its two parts,",
             "$ . part1-dat on this side and part2-dat on the other:",
             "$ .    install                         to adfs::0.$.games",
-            "$ .    install -dir nfs::$.games      or to another directory",
+            "$ .    install -dir nfs:$.games       or to another directory",
             "$ .    install -other dfs::2          the other side in drive 0",
         ]
     else:
@@ -206,7 +206,7 @@ def installer(name, title, picture, split=False):
             f"$ . Install {title} from this disc, in the current directory, to a",
             "$ . hard disc or a file server, where CAMBZ is:",
             "$ .    install                         to adfs::0.$.games",
-            "$ .    install -dir nfs::$.games      or to another directory",
+            "$ .    install -dir nfs:$.games       or to another directory",
         ]
     # Without -force: with it, create replaces a directory that is there
     # already, and refuses one with files in it ("Dir not empty").
