@@ -3,7 +3,7 @@
 
 [project]
 name = "cambz"
-version = "2026.2"
+version = "2026.3"
 description = "The InfoTaskForce Z-machine interpreter for Acorn Panos"
 requires-python = ">=3.12"
 # What cambz-disc needs: all "uv tool install ." installs

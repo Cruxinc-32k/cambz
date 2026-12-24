@@ -57,7 +57,7 @@ wheels = [
 
 [[package]]
 name = "cambz"
-version = "2026.2"
+version = "2026.3"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
