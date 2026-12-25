@@ -1,7 +1,7 @@
 # The story is from https://www.ifarchive.org/if-archive/games/zcode/moonglow.z3
 story = "moonglow.z3"
 art = "moonglow.png"
-dither = "threshold"
+dither = "floyd"
 name = "moonglo"
 title = "MOONGLOW"
 author = "Dave Bernazzani"
