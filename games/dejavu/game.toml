@@ -1,7 +1,7 @@
 # The story is from https://www.ifarchive.org/if-archive/games/zcode/dejavu.z3
 story = "dejavu.z3"
 art = "dejavu.png"
-dither = "threshold"
+dither = "floyd"
 name = "dejavu"
 title = "DEJA VU"
 author = "Graham Nelson"
