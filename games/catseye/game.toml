@@ -1,7 +1,7 @@
 # The story is from https://www.ifarchive.org/if-archive/games/zcode/catseye.z3
 story = "catseye.z3"
 art = "catseye.png"
-dither = "threshold"
+dither = "floyd"
 name = "catseye"
 title = "CATS EYE"
 author = "Dave Bernazzani"
